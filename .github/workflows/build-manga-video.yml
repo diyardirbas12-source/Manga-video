@@ -24,7 +24,7 @@ jobs:
       - name: Install FFmpeg
         run: |
           sudo apt-get update
-          sudo apt-get install -y ffmpeg
+          sudo apt-get install -y ffmpeg espeak-ng
       - name: Install Python dependencies
         run: |
           python -m pip install --upgrade pip
@@ -33,10 +33,13 @@ jobs:
         run: |
           mkdir -p output
           python scripts/render_manga.py --input-dir input --output-dir output --seconds-per-page 5 --width 1920 --height 1080
+      - name: Generate Arabic narration, original music and sound effects
+        run: |
+          python scripts/audio_post.py --video-dir output --text narration_ar.txt --output-dir output/final
       - name: Upload MP4
         uses: actions/upload-artifact@v4
         with:
-          name: manga-video-mp4
-          path: output/*.mp4
+          name: manga-video-with-narration-music-sfx
+          path: output/final/*.mp4
           if-no-files-found: error
           retention-days: 14
