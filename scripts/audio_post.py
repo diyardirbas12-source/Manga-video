@@ -67,7 +67,7 @@ def main():
     p.add_argument("--video-dir", default="output")
     p.add_argument("--text", default="narration_ar.txt")
     p.add_argument("--output-dir", default="output/final")
-    p.add_argument("--voice-speed", type=int, default=148)
+    p.add_argument("--voice-speed", type=int, default=125)
     a = p.parse_args()
     for tool in ("ffmpeg", "ffprobe", "espeak-ng"):
         if not shutil.which(tool):
@@ -82,7 +82,7 @@ def main():
     with tempfile.TemporaryDirectory(prefix="manga_audio_") as td:
         td = Path(td)
         voice = td / "narration.wav"
-        run(["espeak-ng", "-v", "ar", "-s", str(a.voice_speed), "-w", str(voice), text])
+        run(["espeak-ng", "-v", "ar", "-s", str(a.voice_speed), "-a", "190", "-p", "48", "-g", "5", "-w", str(voice), text])
         for video in videos:
             length = duration(video)
             music = td / "ambience.wav"; sfx = td / "impacts.wav"
@@ -92,10 +92,14 @@ def main():
             run(["ffmpeg","-hide_banner","-loglevel","error","-y",
                  "-i",str(video),"-i",str(voice),"-i",str(music),"-i",str(sfx),
                  "-filter_complex",
-                 "[1:a]volume=1.0,aresample=48000[v];"
-                 "[2:a]volume=0.16,aresample=48000[m];"
-                 "[3:a]volume=0.20,aresample=48000[s];"
-                 "[v][m][s]amix=inputs=3:duration=longest:dropout_transition=2,"
+                 "[1:a]aresample=48000,highpass=f=100,lowpass=f=7800,"
+                 "equalizer=f=2500:t=q:w=1:g=3,"
+                 "acompressor=threshold=-22dB:ratio=3:attack=8:release=120:makeup=5,"
+                 "loudnorm=I=-16:TP=-1.5:LRA=7[v];"
+                 "[2:a]volume=0.045,aresample=48000[m0];"
+                 "[m0][v]sidechaincompress=threshold=0.025:ratio=8:attack=20:release=500[md];"
+                 "[3:a]volume=0.07,aresample=48000[s];"
+                 "[v][md][s]amix=inputs=3:duration=longest:dropout_transition=2,"
                  "alimiter=limit=0.95[a]",
                  "-map","0:v:0","-map","[a]","-c:v","copy","-c:a","aac",
                  "-b:a","192k","-movflags","+faststart","-t",f"{length:.3f}",str(target)])
