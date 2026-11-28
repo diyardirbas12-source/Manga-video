@@ -95,11 +95,11 @@ def main():
                  "[1:a]aresample=48000,highpass=f=100,lowpass=f=7800,"
                  "equalizer=f=2500:t=q:w=1:g=3,"
                  "acompressor=threshold=-22dB:ratio=3:attack=8:release=120:makeup=5,"
-                 "loudnorm=I=-16:TP=-1.5:LRA=7[v];"
+                 "loudnorm=I=-16:TP=-1.5:LRA=7,asplit=2[vsc][vmix];"
                  "[2:a]volume=0.045,aresample=48000[m0];"
-                 "[m0][v]sidechaincompress=threshold=0.025:ratio=8:attack=20:release=500[md];"
+                 "[m0][vsc]sidechaincompress=threshold=0.025:ratio=8:attack=20:release=500[md];"
                  "[3:a]volume=0.07,aresample=48000[s];"
-                 "[v][md][s]amix=inputs=3:duration=longest:dropout_transition=2,"
+                 "[vmix][md][s]amix=inputs=3:duration=longest:dropout_transition=2,"
                  "alimiter=limit=0.95[a]",
                  "-map","0:v:0","-map","[a]","-c:v","copy","-c:a","aac",
                  "-b:a","192k","-movflags","+faststart","-t",f"{length:.3f}",str(target)])
