@@ -7,6 +7,7 @@ on:
       - "input/**"
       - "scripts/**"
       - "requirements.txt"
+      - "narration_ar.txt"
       - ".github/workflows/build-manga-video.yml"
 
 permissions:
@@ -21,7 +22,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - name: Install FFmpeg
+      - name: Install FFmpeg and Arabic TTS
         run: |
           sudo apt-get update
           sudo apt-get install -y ffmpeg espeak-ng
@@ -29,14 +30,28 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
-      - name: Render chapter PDF to MP4
+      - name: Prepare video input
+        shell: bash
         run: |
+          set -euo pipefail
           mkdir -p output
-          python scripts/render_manga.py --input-dir input --output-dir output --seconds-per-page 5 --width 1920 --height 1080
+          shopt -s nullglob
+          mp4_files=(input/*.mp4 input/*.MP4)
+          pdf_files=(input/*.pdf input/*.PDF)
+          if (( ${#mp4_files[@]} > 0 )); then
+            echo "Found source MP4; skipping PDF renderer."
+            cp "${mp4_files[0]}" "output/$(basename "${mp4_files[0]}")"
+          elif (( ${#pdf_files[@]} > 0 )); then
+            echo "No MP4 found; rendering PDF pages."
+            python scripts/render_manga.py --input-dir input --output-dir output --seconds-per-page 5 --width 1920 --height 1080
+          else
+            echo "::error::No .mp4 or .pdf file found in input/."
+            exit 1
+          fi
       - name: Generate Arabic narration, original music and sound effects
         run: |
           python scripts/audio_post.py --video-dir output --text narration_ar.txt --output-dir output/final
-      - name: Upload MP4
+      - name: Upload final MP4
         uses: actions/upload-artifact@v4
         with:
           name: manga-video-with-narration-music-sfx
