@@ -1,0 +1,80 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum LedgerKind {
+  TASK_REWARD
+  WITHDRAWAL_HOLD
+  WITHDRAWAL_RELEASE
+  WITHDRAWAL_PAID
+  ADMIN_ADJUSTMENT
+}
+
+enum WithdrawalStatus {
+  PENDING_REVIEW
+  APPROVED
+  PROCESSING
+  PAID
+  REJECTED
+  FAILED
+}
+
+model User {
+  id              String   @id @default(cuid())
+  createdAt       DateTime @default(now())
+  walletAddress   String?  @unique
+  walletChainId   Int?
+  walletVerifiedAt DateTime?
+  ledgerEntries   LedgerEntry[]
+  withdrawals     Withdrawal[]
+  challenges      WalletChallenge[]
+}
+
+model WalletChallenge {
+  id        String   @id @default(cuid())
+  userId    String
+  nonce     String   @unique
+  message   String
+  expiresAt DateTime
+  consumedAt DateTime?
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, expiresAt])
+}
+
+model LedgerEntry {
+  id             String     @id @default(cuid())
+  userId         String
+  kind           LedgerKind
+  amountMicros   BigInt
+  reference      String     @unique
+  metadata       Json?
+  createdAt      DateTime   @default(now())
+  user           User       @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([userId, createdAt])
+}
+
+model Withdrawal {
+  id              String           @id @default(cuid())
+  userId          String
+  amountMicros    BigInt
+  destination     String
+  chainId         Int
+  status          WithdrawalStatus @default(PENDING_REVIEW)
+  idempotencyKey  String
+  txHash          String?          @unique
+  rejectionReason String?
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+  user            User             @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@unique([userId, idempotencyKey])
+  @@index([userId, createdAt])
+}
