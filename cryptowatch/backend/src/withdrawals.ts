@@ -1,4 +1,5 @@
 import type { FastifyInstance } from "fastify";
+import { Prisma } from "@prisma/client";
 import { isAddress } from "viem";
 import { z } from "zod";
 import { prisma } from "./db.js";
@@ -41,7 +42,7 @@ export async function withdrawalRoutes(app: FastifyInstance) {
           }
         });
         return row;
-      });
+      }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
       return reply.code(202).send({ withdrawalId: withdrawal.id, status: withdrawal.status, message: "Request queued for manual review; no blockchain transfer has occurred." });
     } catch (error) {
       const e = error as Error & { statusCode?: number };
