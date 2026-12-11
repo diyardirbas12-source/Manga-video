@@ -1,36 +1,41 @@
-# Backend contract and implementation requirements
+# CryptoWatch API
 
-This document defines the minimum server responsibilities before any real reward or withdrawal is enabled.
+Fastify + TypeScript + PostgreSQL + Prisma API foundation.
 
-## Trust boundaries
-- The Android client is untrusted. It must never calculate or authorize a reward amount.
-- The backend owns task eligibility, ad-provider callbacks, reward ledger entries, balances, withdrawal limits and transaction status.
-- Use an append-only ledger. Do not let clients submit arbitrary balance updates.
-- Store wallet addresses as public data only. Never accept seed phrases or private keys.
+## Local development
+1. Install Node.js 22 and PostgreSQL.
+2. Copy `.env.example` to `.env` and set a local database URL and a random JWT secret of at least 32 characters.
+3. Run `npm install`.
+4. Run `npx prisma migrate deploy`.
+5. Run `npx prisma generate`.
+6. Run `npm run dev`.
 
-## Suggested API
-- `GET /v1/me` — account profile and server-calculated available balance.
-- `GET /v1/tasks` — currently eligible tasks from approved providers.
-- `POST /v1/tasks/{taskId}/claim` — validate a signed/provider-supplied completion event; enforce idempotency.
-- `POST /v1/wallet/challenge` — issue a short-lived, single-use nonce.
-- `POST /v1/wallet/verify` — verify a wallet signature over the nonce and bind the public address.
-- `POST /v1/withdrawals` — create a withdrawal request after server-side eligibility, balance, risk and minimum checks.
-- `GET /v1/withdrawals` — return the authenticated user's withdrawal history.
+In non-production mode only, `POST /v1/auth/dev-session` creates a disposable test user and returns a development token. This endpoint is disabled in production. It is not a production login system.
 
-## Wallet and chain rules
-- Network: BNB Smart Chain (chain ID 56) only for the initial BEP-20 release.
-- Verify wallet ownership with a nonce signature; reject replayed, expired or cross-account challenges.
-- Validate address format and token contract against a trusted server-side configuration.
-- Never ask users to paste a private key or recovery phrase.
-- A withdrawal must require explicit user confirmation and produce an auditable transaction record.
-- Keep transaction signing in a controlled payout service or use a properly audited provider; do not embed a hot-wallet secret in the Android app or repository.
+## Endpoints
+- `GET /health`
+- `POST /v1/auth/dev-session` (development only)
+- `POST /v1/wallet/challenge`
+- `POST /v1/wallet/verify`
+- `GET /v1/me`
+- `POST /v1/withdrawals` (disabled unless explicitly enabled by server configuration)
+- `GET /v1/withdrawals`
 
-## Reward integrity and compliance
-- Only reward ad/task completions when the provider's terms explicitly permit incentivized traffic.
-- Verify callbacks server-to-server, authenticate signatures, reject duplicates and apply rate limits and fraud checks.
-- Make the reward pool's funding source and payout rules transparent. Video views alone do not create USDT.
-- Add jurisdiction, age, privacy, tax, AML/sanctions and consumer-protection review before public launch.
-- Keep balances in integer token base units (USDT has 6 decimals on BNB Smart Chain); avoid floating-point arithmetic.
+Protected endpoints require `Authorization: Bearer <accessToken>`.
 
-## Not implemented yet
-No backend server, authentication, ad-provider integration, wallet signature verification, token contract verification, payout signer, database, or live USDT transfer is included in this initial scaffold.
+## Wallet verification
+The server creates a short-lived nonce tied to the authenticated user and BNB Smart Chain chain ID. The user signs the exact message in their wallet. The server recovers the signer, compares it with the supplied address, and consumes the challenge once. The signature proves address control only; it does not authorize token transfers.
+
+## Accounting
+USDT amounts use integer micro-units (6 decimal places) in `BigInt`/PostgreSQL `BIGINT`. The client cannot set balances. Ledger references are unique to prevent duplicate accounting events.
+
+## Production blockers
+- Replace development sessions with a vetted OIDC/Firebase/Auth provider and validate issuer, audience, expiry and signing keys.
+- Add an audited ad/task provider integration with authenticated server-to-server callbacks and idempotent event processing.
+- Add serializable transactions or explicit row locking plus tested concurrent-withdrawal reservation before enabling withdrawals.
+- Add a dedicated payout service/HSM or qualified custody provider; never put signing keys in this API or Android app.
+- Configure and independently verify the official BEP-20 USDT token contract, chain RPC, confirmations and monitoring.
+- Complete security, privacy, AML/sanctions, tax, consumer and jurisdictional reviews.
+- Add backups, observability, incident response and operational limits.
+
+Withdrawals are disabled by default. No blockchain transaction is sent by this project.
