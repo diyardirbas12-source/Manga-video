@@ -75,7 +75,7 @@ Credits and chargebacks are idempotent and committed with ledger events in a ser
 - Android production login/API client and in-app video playback flow are not implemented yet; the video feed endpoint is backend-only at this stage.
 - Replace development sessions with a vetted OIDC/Firebase/Auth provider and validate issuer, audience, expiry and signing keys.
 - Configure a public HTTPS API host and trusted reverse proxy addresses.
-- Fund and reconcile the reward pool against actual provider payouts before displaying withdrawable funds.
+- Confirm the provider's actual publisher payout method and settlement currency. Its published terms say publisher payouts are primarily via FaucetPay; do not assume this is a direct BEP-20 transfer. Separately fund and reconcile CryptoWatch's user reward pool before displaying withdrawable funds.
 - Complete security review, fraud monitoring, chargeback handling and operational alerting.
 - Add a dedicated payout service/HSM or qualified custody provider; never put signing keys in this API or Android app.
 - Independently verify the official BEP-20 USDT contract, chain RPC, confirmations and monitoring.
