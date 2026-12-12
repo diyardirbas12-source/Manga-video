@@ -47,8 +47,9 @@ jobs:
       - name: Install Blender and FFmpeg
         run: |
           sudo apt-get update
-          sudo apt-get install -y blender ffmpeg libegl1 libgl1 libx11-6 libxxf86vm1 libxfixes3 libxrender1 libxkbcommon0 libsm6
+          sudo apt-get install -y blender ffmpeg python3-numpy libegl1 libgl1 libx11-6 libxxf86vm1 libxfixes3 libxrender1 libxkbcommon0 libsm6
           blender --version
+          blender -b --python-expr "import sys; print('BLENDER_PYTHON', sys.version); print('BLENDER_PATHS', sys.path); import numpy; print('NUMPY_OK', numpy.__version__)"
           ffmpeg -version | head -n 1
 
       - name: Render film with rigged characters and cinematic shots
