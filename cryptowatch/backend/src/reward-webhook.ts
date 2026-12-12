@@ -38,12 +38,14 @@ export async function rewardWebhookRoutes(app: FastifyInstance) {
           where: { providerReference: event.providerReference },
           include: { task: true }
         });
-        if (!assignment || !assignment.task.active || assignment.task.providerCode !== provider)
-          throw Object.assign(new Error("Unknown, inactive or mismatched task provider"), { statusCode: 404 });
+        if (!assignment || assignment.task.providerCode !== provider)
+          throw Object.assign(new Error("Unknown task assignment or mismatched provider"), { statusCode: 404 });
         if (assignment.task.rewardMicros <= 0n)
           throw Object.assign(new Error("Task reward is not configured"), { statusCode: 409 });
         if (assignment.status === "COMPLETED" || assignment.providerCompletionRef)
           return { duplicate: true, credited: false };
+        if (assignment.status !== "STARTED")
+          throw Object.assign(new Error("Task assignment is not eligible for completion"), { statusCode: 409 });
         await tx.userTask.update({
           where: { id: assignment.id },
           data: { status: "COMPLETED", providerCompletionRef: event.completionReference, completedAt: new Date() }
