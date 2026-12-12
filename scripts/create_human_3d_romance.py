@@ -149,8 +149,8 @@ cam.data.dof.use_dof=True; cam.data.dof.focus_object=boy; cam.data.dof.aperture_
 scene.render.image_settings.file_format="PNG"
 frame_dir=os.path.dirname(os.path.abspath(OUT))
 scene.render.filepath=os.path.join(frame_dir,"frame_")
-scene.render.resolution_percentage=75
-scene.eevee.taa_render_samples=32 if hasattr(scene,"eevee") else 32
+scene.render.resolution_percentage=50
+scene.eevee.taa_render_samples=8 if hasattr(scene,"eevee") else 8
 scene.frame_set(1)
 os.makedirs(os.path.dirname(os.path.abspath(OUT)),exist_ok=True)
 bpy.ops.render.render(animation=True)
