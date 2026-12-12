@@ -45,3 +45,6 @@ A separate Blender-based scene generator creates a 30-second rainy-street romanc
 3. Download the `romantic-human-3d-mp4` artifact when the run succeeds.
 
 The renderer uses Blender and FFmpeg on GitHub Actions. The characters and environment are generated as 3D mesh geometry by the Blender scene script; they are not scanned or photorealistic human models. The render is a stylized 3D animation, not live-action footage. GitHub Actions availability and quotas apply.
+
+
+The human 3D romance render workflow can also be started by updating this repository on the main branch.
