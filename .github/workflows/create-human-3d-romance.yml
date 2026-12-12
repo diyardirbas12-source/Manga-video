@@ -1,0 +1,44 @@
+name: Create Romantic Human 3D Film
+
+on:
+  workflow_dispatch:
+    inputs:
+      quality:
+        description: Render quality
+        required: true
+        type: choice
+        options:
+          - standard-720p
+          - high-1080p
+        default: standard-720p
+
+permissions:
+  contents: read
+
+jobs:
+  render-human-3d:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Blender and FFmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y blender ffmpeg
+      - name: Render cinematic 3D romance
+        env:
+          OUTPUT_MP4: output/romantic-human-3d.mp4
+        run: |
+          mkdir -p output
+          if [ "${{ inputs.quality }}" = "high-1080p" ]; then
+            sed -i 's/W, H, FPS, DURATION = 1280, 720/W, H, FPS, DURATION = 1920, 1080/' scripts/create_human_3d_romance.py
+          fi
+          blender -b -t 2 --python scripts/create_human_3d_romance.py
+          ffprobe -v error -show_entries format=duration,size -of default=noprint_wrappers=1 output/romantic-human-3d.mp4
+      - name: Upload finished MP4
+        uses: actions/upload-artifact@v4
+        with:
+          name: romantic-human-3d-mp4
+          path: output/romantic-human-3d.mp4
+          if-no-files-found: error
+          retention-days: 14
