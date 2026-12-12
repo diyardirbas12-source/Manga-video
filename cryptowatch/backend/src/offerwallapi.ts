@@ -87,8 +87,11 @@ export async function offerwallApiRoutes(app: FastifyInstance) {
       const video = parsed.data;
       let url: URL;
       try { url = new URL(video.url); } catch { continue; }
+      const pathParts = url.pathname.split("/").filter(Boolean);
       if (url.protocol !== "https:" || url.hostname !== "offerwallapi.com" ||
-          !url.pathname.startsWith("/ptc-view/") || url.searchParams.get("type") !== "VIDEO" ||
+          pathParts.length !== 3 || pathParts[0] !== "ptc-view" ||
+          pathParts[1] !== API_KEY || pathParts[2] !== userId ||
+          url.searchParams.get("type") !== "VIDEO" ||
           url.searchParams.get("cid") !== video.id || video.currency_name !== CURRENCY_NAME) continue;
       const amount = decimalToMicros(video.reward);
       if (amount === null) continue;
