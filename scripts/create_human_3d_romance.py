@@ -316,7 +316,6 @@ def make_camera(name, loc, target, lens):
     cam.data.dof.use_dof = True
     cam.data.dof.aperture_fstop = 3.2
     cam.rotation_euler = (Vector(target) - cam.location).to_track_quat("-Z", "Y").to_euler()
-    scene.collection.objects.link(cam)
     return cam
 
 wide = make_camera("SHOT 01 | Establishing wide", (0.2, -15.5, 5.0), (0, 0, 1.55), 42)
