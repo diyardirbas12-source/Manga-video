@@ -20,13 +20,10 @@ const videoSchema = z.object({
 
 function parseFormBody(raw: Buffer): URLSearchParams | null {
   const params = new URLSearchParams(raw.toString("utf8"));
-  const allowed = new Set([
-    "subId", "transId", "offer_name", "offer_type", "reward", "reward_name",
-    "reward_value", "payout", "userIp", "country", "status", "debug",
-    "signature", "signature2"
-  ]);
+  const seen = new Set<string>();
   for (const [key] of params) {
-    if (!allowed.has(key) || params.getAll(key).length !== 1) return null;
+    if (seen.has(key)) return null;
+    seen.add(key);
   }
   return params;
 }
