@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
@@ -61,7 +60,7 @@ private fun CryptoWatchHome() {
     ) {
         item {
             Text("CryptoWatch", fontSize = 28.sp, fontWeight = FontWeight.Bold)
-            Text("شاهد المحتوى واجمع المكافآت المؤهلة", color = Color.LightGray)
+            Text("اربح المكافآت من مشاهدة الفيديوهات الإعلانية المؤهلة فقط", color = Color.LightGray)
         }
         item {
             Card(
@@ -82,9 +81,12 @@ private fun CryptoWatchHome() {
             }
         }
         item {
-            Text("المهام المتاحة", fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
-            TaskCard("عروض BitLabs", "استبيانات وألعاب وعروض؛ تتطلب إعداد حساب الناشر وتسجيل الدخول", "بانتظار الإعداد")
-            TaskCard("مكافآت يومية", "ستُفعّل بعد ربط نظام المكافآت والتحقق", "قريباً")
+            Text("الفيديوهات المتاحة", fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+            TaskCard(
+                "مشاهدة فيديو إعلاني",
+                "تُضاف المكافأة بعد اكتمال مدة المشاهدة والتحقق منها عبر خادم مزوّد الفيديو.",
+                "بانتظار ربط المزوّد"
+            )
         }
         item {
             Text("السحوبات", fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
@@ -98,7 +100,7 @@ private fun CryptoWatchHome() {
         }
         item {
             Text(
-                "نسخة تطوير أولية — لا توجد حالياً مدفوعات أو مشاهدة إعلانية مدفوعة مفعّلة.",
+                "نسخة تطوير أولية — لم تُفعّل مشاهدة الفيديو المدفوعة أو السحوبات بعد.",
                 color = Color(0xFFFFC56B),
                 fontSize = 12.sp
             )
