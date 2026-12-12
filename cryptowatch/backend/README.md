@@ -4,38 +4,46 @@ Fastify + TypeScript + PostgreSQL + Prisma API foundation.
 
 ## Local development
 1. Install Node.js 22 and PostgreSQL.
-2. Copy `.env.example` to `.env` and set a local database URL and a random JWT secret of at least 32 characters.
+2. Copy `.env.example` to `.env`; set a database URL and a cryptographically random JWT secret of at least 32 characters.
 3. Run `npm install`.
 4. Run `npx prisma migrate deploy`.
 5. Run `npx prisma generate`.
 6. Run `npm run dev`.
 
-In non-production mode only, `POST /v1/auth/dev-session` creates a disposable test user and returns a development token. This endpoint is disabled in production. It is not a production login system.
+In non-production mode only, `POST /v1/auth/dev-session` creates a disposable test user. It is not a production login system.
 
 ## Endpoints
 - `GET /health`
 - `POST /v1/auth/dev-session` (development only)
-- `POST /v1/wallet/challenge`
-- `POST /v1/wallet/verify`
+- `POST /v1/wallet/challenge` and `POST /v1/wallet/verify`
 - `GET /v1/me`
-- `POST /v1/withdrawals` (disabled unless explicitly enabled by server configuration)
-- `GET /v1/withdrawals`
+- `GET /v1/tasks` (authenticated active tasks)
+- `POST /v1/tasks/:taskId/start` (creates a unique provider reference)
+- `POST /v1/webhooks/rewards` (provider callback; disabled until a secret is configured)
+- `POST /v1/withdrawals` and `GET /v1/withdrawals` (creation disabled by default)
 
-Protected endpoints require `Authorization: Bearer <accessToken>`.
+Protected app endpoints require `Authorization: Bearer <accessToken>`.
 
-## Wallet verification
-The server creates a short-lived nonce tied to the authenticated user and BNB Smart Chain chain ID. The user signs the exact message in their wallet. The server recovers the signer, compares it with the supplied address, and consumes the challenge once. The signature proves address control only; it does not authorize token transfers.
+## Reward callback contract
+The provider callback must send JSON with `eventId`, `providerReference`, `completionReference`, and `status: "completed"`, plus headers:
+- `x-cw-provider`: provider identifier matching the task's configured `providerCode`
+- `x-cw-timestamp`: Unix timestamp in seconds
+- `x-cw-signature`: lowercase or uppercase hex HMAC-SHA256
 
-## Accounting
-USDT amounts use integer micro-units (6 decimal places) in `BigInt`/PostgreSQL `BIGINT`. The client cannot set balances. Ledger references are unique to prevent duplicate accounting events.
+Signature input is exactly `timestamp + "." + provider + "." + rawRequestBody`, using `AD_WEBHOOK_SECRET`. The timestamp is checked against `AD_WEBHOOK_MAX_SKEW_SECONDS`. The server retains exact JSON request bytes before parsing. Event IDs, task assignments and completion references are unique; ledger credit is committed in the same serializable database transaction as completion. Reward amounts come only from the server-side Task record; callback-supplied amounts are ignored.
+
+Create and activate Task records only after a real provider contract is configured and the reward pool is funded. The current project does not include an ad SDK/provider agreement or production task catalog. No reward should be shown as withdrawable until a verified provider callback credits the ledger.
+
+## Wallet and accounting
+The wallet challenge proves control of an address by signing a server-issued nonce; it does not authorize token transfers. USDT is represented in integer micro-units (6 decimals). Client-supplied balances are never accepted.
 
 ## Production blockers
 - Replace development sessions with a vetted OIDC/Firebase/Auth provider and validate issuer, audience, expiry and signing keys.
-- Add an audited ad/task provider integration with authenticated server-to-server callbacks and idempotent event processing.
-- Add serializable transactions or explicit row locking plus tested concurrent-withdrawal reservation before enabling withdrawals.
+- Integrate and contract-test a real incentivized-ad provider; keep its webhook secret private and rotate it.
+- Complete security review, including webhook provider-specific keys, abuse controls, fraud review and operational alerting.
 - Add a dedicated payout service/HSM or qualified custody provider; never put signing keys in this API or Android app.
-- Configure and independently verify the official BEP-20 USDT token contract, chain RPC, confirmations and monitoring.
-- Complete security, privacy, AML/sanctions, tax, consumer and jurisdictional reviews.
+- Independently verify the official BEP-20 USDT contract, chain RPC, confirmations and monitoring.
+- Complete privacy, AML/sanctions, tax, consumer and jurisdictional reviews.
 - Add backups, observability, incident response and operational limits.
 
-Withdrawals are disabled by default. No blockchain transaction is sent by this project.
+Withdrawals remain disabled by default. No blockchain transaction is sent by this project.
