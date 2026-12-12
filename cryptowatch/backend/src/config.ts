@@ -9,8 +9,6 @@ const schema = z.object({
   DATABASE_URL: z.string().min(1),
   JWT_SECRET: z.string().min(32),
   WALLET_CHALLENGE_TTL_SECONDS: z.coerce.number().int().min(60).max(900).default(300),
-  AD_WEBHOOK_SECRET: z.string().min(32).optional(),
-  AD_WEBHOOK_MAX_SKEW_SECONDS: z.coerce.number().int().min(30).max(600).default(300),
   OFFERWALLAPI: z.object({
     API_KEY: z.string().min(1).max(128).optional().or(z.literal("")),
     BEARER_TOKEN: z.string().min(1).optional().or(z.literal("")),
