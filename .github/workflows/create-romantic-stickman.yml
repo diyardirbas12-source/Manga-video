@@ -1,0 +1,47 @@
+name: Create Romantic Stickman Film
+
+on:
+  workflow_dispatch:
+    inputs:
+      resolution:
+        description: Output resolution
+        required: true
+        type: choice
+        options:
+          - 1280x720
+          - 1920x1080
+        default: 1280x720
+
+permissions:
+  contents: read
+
+jobs:
+  render-romance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install FFmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+      - name: Render romantic Stickman animation
+        shell: bash
+        run: |
+          set -euo pipefail
+          IFS='x' read -r WIDTH HEIGHT <<< "${{ inputs.resolution }}"
+          python scripts/create_romantic_stickman.py --width "$WIDTH" --height "$HEIGHT" --output output/romantic-stickman.mp4
+      - name: Upload MP4
+        uses: actions/upload-artifact@v4
+        with:
+          name: romantic-stickman-film
+          path: output/romantic-stickman.mp4
+          if-no-files-found: error
+          retention-days: 14
