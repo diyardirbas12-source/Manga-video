@@ -25,19 +25,24 @@ jobs:
     timeout-minutes: 180
     steps:
       - uses: actions/checkout@v4
-      - name: Install Blender and FFmpeg
+      - name: Install Blender, FFmpeg and headless graphics libraries
         run: |
           sudo apt-get update
-          sudo apt-get install -y blender ffmpeg
+          sudo apt-get install -y blender ffmpeg libegl1 libgl1 libx11-6 libxxf86vm1 libxfixes3 libxrender1 libxkbcommon0 libsm6
+          ldconfig -p | grep -E 'libEGL.so.1|libGL.so.1'
       - name: Render cinematic 3D romance
         env:
           OUTPUT_MP4: output/romantic-human-3d.mp4
         run: |
+          set -euo pipefail
           mkdir -p output
+          blender --version
+          ffmpeg -version | head -n 1
           if [ "${{ inputs.quality }}" = "high-1080p" ]; then
             sed -i 's/W, H, FPS, DURATION = 1280, 720, 24, 30/W, H, FPS, DURATION = 1920, 1080, 24, 30/' scripts/create_human_3d_romance.py
           fi
           blender -b -t 2 --python scripts/create_human_3d_romance.py
+          test -s output/romantic-human-3d.mp4
           ffprobe -v error -show_entries format=duration,size -of default=noprint_wrappers=1 output/romantic-human-3d.mp4
       - name: Upload finished MP4
         uses: actions/upload-artifact@v4
