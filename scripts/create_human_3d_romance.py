@@ -348,18 +348,9 @@ animate_camera(medium, 181, 360, (0.18, 0.0, 0.0))
 animate_camera(close, 361, 540, (-0.12, 0.0, 0.0))
 animate_camera(final, 541, 720, (0.0, 0.45, -0.08))
 
-# Subtle vignette and film grain in the compositor.
-scene.use_nodes = True
-nodes = scene.node_tree.nodes
-nodes.clear()
-rl = nodes.new("CompositorNodeRLayers")
-glare = nodes.new("CompositorNodeGlare")
-glare.glare_type = "FOG_GLOW"
-glare.threshold = 1.6
-glare.quality = "MEDIUM"
-comp = nodes.new("CompositorNodeComposite")
-scene.node_tree.links.new(rl.outputs["Image"], glare.inputs["Image"])
-scene.node_tree.links.new(glare.outputs["Image"], comp.inputs["Image"])
+# Blender 5.0 moved compositor setup away from the legacy Scene.node_tree API.
+# Keep the film render compatible across Blender 4.x/5.x; AgX, practical lights,
+# atmospheric haze and exposure provide the final cinematic grade without nodes.
 
 # Render one representative still first, then the full film.
 scene.frame_set(420)
