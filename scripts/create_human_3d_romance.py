@@ -9,7 +9,7 @@ scene = bpy.context.scene
 bpy.ops.object.select_all(action="SELECT"); bpy.ops.object.delete(use_global=False)
 for datablocks in (bpy.data.meshes, bpy.data.curves, bpy.data.materials, bpy.data.cameras, bpy.data.lights):
     pass
-scene.render.engine = "BLENDER_EEVEE_NEXT" if bpy.app.version >= (4, 2, 0) else "BLENDER_EEVEE"
+scene.render.engine = "BLENDER_EEVEE"  # Ubuntu Blender 5.0 build exposes this engine identifier
 scene.render.resolution_x=W; scene.render.resolution_y=H; scene.render.resolution_percentage=100
 scene.render.fps=FPS; scene.frame_end=FPS*DURATION
 scene.render.image_settings.file_format="PNG"
