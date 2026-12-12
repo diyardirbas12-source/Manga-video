@@ -1,6 +1,10 @@
 name: Create Romantic Human 3D Film
 
 on:
+  push:
+    paths:
+      - '.github/workflows/create-human-3d-romance.yml'
+      - 'scripts/create_human_3d_romance.py'
   workflow_dispatch:
     inputs:
       quality:
