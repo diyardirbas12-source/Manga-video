@@ -1,4 +1,4 @@
-import bpy, math, os
+import bpy, math, os, subprocess
 from mathutils import Vector
 from math import radians
 
@@ -146,13 +146,15 @@ for i in range(150):
     o=limb("rain streak",(x,y,1.5+((i*13)%45)/10),(x-.035,y,1.8+((i*13)%45)/10),.006,.006,rainmat)
 # subtle depth of field
 cam.data.dof.use_dof=True; cam.data.dof.focus_object=boy; cam.data.dof.aperture_fstop=5.6
-scene.render.image_settings.file_format="FFMPEG"; scene.render.ffmpeg.format="MPEG4"; scene.render.ffmpeg.codec="H264"; scene.render.ffmpeg.constant_rate_factor="MEDIUM"; scene.render.ffmpeg.ffmpeg_preset="GOOD"
-scene.render.filepath=os.path.abspath(OUT)
+scene.render.image_settings.file_format="PNG"
+frame_dir=os.path.dirname(os.path.abspath(OUT))
+scene.render.filepath=os.path.join(frame_dir,"frame_")
 scene.render.resolution_percentage=75
 scene.eevee.taa_render_samples=32 if hasattr(scene,"eevee") else 32
 scene.frame_set(1)
 os.makedirs(os.path.dirname(os.path.abspath(OUT)),exist_ok=True)
 bpy.ops.render.render(animation=True)
+subprocess.run(["ffmpeg","-y","-framerate",str(FPS),"-i",os.path.join(frame_dir,"frame_%04d.png"),"-c:v","libx264","-preset","veryfast","-crf","20","-pix_fmt","yuv420p","-movflags","+faststart",OUT],check=True)
 if not os.path.exists(OUT) or os.path.getsize(OUT)<100000:
     raise RuntimeError("Render failed: MP4 missing or unexpectedly small")
 print("VIDEO_CREATED",OUT,os.path.getsize(OUT))
