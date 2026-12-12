@@ -11,6 +11,10 @@ on:
           - 1280x720
           - 1920x1080
         default: 1280x720
+  push:
+    paths:
+      - "scripts/create_romantic_stickman.py"
+      - ".github/workflows/create-romantic-stickman.yml"
 
 permissions:
   contents: read
