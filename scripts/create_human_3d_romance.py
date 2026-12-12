@@ -37,10 +37,14 @@ scene.render.threads = 4
 scene.render.use_compositing = True
 scene.render.use_sequencer = False
 if hasattr(scene, "eevee"):
-    scene.eevee.taa_render_samples = 16
-    scene.eevee.use_gtao = True
-    scene.eevee.gtao_distance = 3
-    scene.eevee.gtao_factor = 1.35
+    if hasattr(scene.eevee, "taa_render_samples"):
+        scene.eevee.taa_render_samples = 16
+    if hasattr(scene.eevee, "use_gtao"):
+        scene.eevee.use_gtao = True
+        if hasattr(scene.eevee, "gtao_distance"):
+            scene.eevee.gtao_distance = 3
+        if hasattr(scene.eevee, "gtao_factor"):
+            scene.eevee.gtao_factor = 1.35
 scene.render.image_settings.file_format = "PNG"
 
 def material(name, color, roughness=0.5, metallic=0.0):
