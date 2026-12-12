@@ -16,6 +16,24 @@ on:
 jobs:
   checks:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: cryptowatch
+          POSTGRES_PASSWORD: cryptowatch-test
+          POSTGRES_DB: cryptowatch
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U cryptowatch -d cryptowatch"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      DATABASE_URL: postgresql://cryptowatch:cryptowatch-test@localhost:5432/cryptowatch?schema=public
+      JWT_SECRET: test-only-secret-change-before-production-000000000000
+      AD_WEBHOOK_SECRET: test-only-webhook-secret-change-before-production
     defaults:
       run:
         working-directory: cryptowatch/backend
@@ -28,5 +46,6 @@ jobs:
           cache-dependency-path: cryptowatch/backend/package.json
       - run: npm install
       - run: npx prisma generate
+      - run: npx prisma migrate deploy
       - run: npm run build
       - run: npm test
