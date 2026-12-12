@@ -36,7 +36,7 @@ jobs:
           set -euo pipefail
           npx -y "ara3d@$ARA3D_VERSION" presets
           npx -y "ara3d@$ARA3D_VERSION" export \
-            --preset "The Gentleman" \
+            --preset "Detective" \
             --preset "The Female Executive" \
             --detail high \
             --animations idle,walk,emotes \
