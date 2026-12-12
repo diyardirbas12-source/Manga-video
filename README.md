@@ -34,3 +34,14 @@ mkdir -p output
 cp input/your-video.mp4 output/
 python scripts/audio_post.py --video-dir output --text narration_ar.txt --output-dir output/final
 ```
+
+
+## Create a human-character 3D romantic short
+
+A separate Blender-based scene generator creates a 30-second rainy-street romance with two human-shaped 3D characters, cinematic lighting, a rose, and an H.264 MP4 output.
+
+1. Open **Actions → Create Romantic Human 3D Film**.
+2. Select **standard-720p** or **high-1080p** and run the workflow.
+3. Download the `romantic-human-3d-mp4` artifact when the run succeeds.
+
+The renderer uses Blender and FFmpeg on GitHub Actions. The characters and environment are generated as 3D mesh geometry by the Blender scene script; they are not scanned or photorealistic human models. The render is a stylized 3D animation, not live-action footage. GitHub Actions availability and quotas apply.
