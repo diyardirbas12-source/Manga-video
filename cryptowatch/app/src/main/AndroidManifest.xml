@@ -6,7 +6,6 @@
         android:label="CryptoWatch"
         android:supportsRtl="true"
         android:theme="@android:style/Theme.Material.Light.NoActionBar">
-        <activity android:name=".BitLabsOfferwallActivity" android:exported="false" />
         <activity
             android:name=".MainActivity"
             android:exported="true">
