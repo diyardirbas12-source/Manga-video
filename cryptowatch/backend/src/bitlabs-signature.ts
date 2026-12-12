@@ -44,7 +44,7 @@ export function verifyBitLabsCallback(
 }
 
 export function decimalToMicros(value: string): bigint | null {
-  if (!/^-?\d+(?:\.\d{1,6})?$/.test(value)) return null;
+  if (value.length > 20 || !/^-?\d+(?:\.\d{1,6})?$/.test(value)) return null;
   const negative = value.startsWith("-");
   const unsigned = negative ? value.slice(1) : value;
   const [whole, fraction = ""] = unsigned.split(".");
