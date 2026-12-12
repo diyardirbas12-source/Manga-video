@@ -158,3 +158,5 @@ if not os.path.exists(OUT) or os.path.getsize(OUT)<100000:
 print("VIDEO_CREATED",OUT,os.path.getsize(OUT))
 
 # GitHub Actions render trigger.
+
+# Render workflow trigger enabled.
