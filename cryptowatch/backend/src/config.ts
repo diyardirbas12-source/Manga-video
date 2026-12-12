@@ -13,7 +13,7 @@ const schema = z.object({
   BITLABS_APP_TOKEN: z.string().min(1).optional().or(z.literal("")),
   BITLABS_APP_SECRET: z.string().min(1).optional().or(z.literal("")),
   BITLABS_CALLBACK_URL: z.string().url().optional().or(z.literal("")),
-  BITLABS_USDT_PER_CURRENCY_UNIT: z.string().regex(/^\\d+(?:\\.\\d{1,6})?$/).optional().or(z.literal("")),
+  BITLABS_USDT_PER_CURRENCY_UNIT: z.string().regex(/^\d+(?:\.\d{1,6})?$/).optional().or(z.literal("")),
   BSC_CHAIN_ID: z.coerce.number().int().default(56),
   USDT_BEP20_CONTRACT: z.string().optional(),
   WITHDRAWALS_ENABLED: z.string().default("false").transform(v => v === "true")
