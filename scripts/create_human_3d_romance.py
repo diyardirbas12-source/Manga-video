@@ -156,3 +156,5 @@ bpy.ops.render.render(animation=True)
 if not os.path.exists(OUT) or os.path.getsize(OUT)<100000:
     raise RuntimeError("Render failed: MP4 missing or unexpectedly small")
 print("VIDEO_CREATED",OUT,os.path.getsize(OUT))
+
+# GitHub Actions render trigger.
