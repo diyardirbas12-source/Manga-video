@@ -12,11 +12,11 @@ const eventSchema = z.object({
   status: z.literal("completed")
 });
 
-function validSignature(raw: Buffer, timestamp: string, signature: string, secret: string): boolean {
-  if (!/^\d{10}$/.test(timestamp) || !/^[a-f0-9]{64}$/i.test(signature)) return false;
+function validSignature(raw: Buffer, provider: string, timestamp: string, signature: string, secret: string): boolean {
+  if (!/^[a-z0-9_-]{2,40}$/.test(provider) || !/^\\d{10}$/.test(timestamp) || !/^[a-f0-9]{64}$/i.test(signature)) return false;
   const seconds = Number(timestamp);
   if (!Number.isSafeInteger(seconds) || Math.abs(Date.now() / 1000 - seconds) > config.AD_WEBHOOK_MAX_SKEW_SECONDS) return false;
-  const expected = createHmac("sha256", secret).update(timestamp).update(".").update(raw).digest();
+  const expected = createHmac("sha256", secret).update(timestamp).update(".").update(provider).update(".").update(raw).digest();
   const supplied = Buffer.from(signature, "hex");
   return supplied.length === expected.length && timingSafeEqual(supplied, expected);
 }
@@ -28,9 +28,10 @@ export async function rewardWebhookRoutes(app: FastifyInstance) {
     const raw = request.rawBody;
     const timestamp = request.headers["x-cw-timestamp"];
     const signature = request.headers["x-cw-signature"];
-    if (!raw || typeof timestamp !== "string" || typeof signature !== "string" ||
-        !validSignature(raw, timestamp, signature, secret)) {
-      return reply.code(401).send({ error: "Invalid webhook signature or timestamp" });
+    const provider = request.headers["x-cw-provider"];
+    if (!raw || typeof timestamp !== "string" || typeof signature !== "string" || typeof provider !== "string" ||
+        !validSignature(raw, provider, timestamp, signature, secret)) {
+      return reply.code(401).send({ error: "Invalid webhook signature, provider or timestamp" });
     }
     const parsed = eventSchema.safeParse(request.body);
     if (!parsed.success) return reply.code(400).send({ error: "Invalid reward event" });
@@ -43,7 +44,10 @@ export async function rewardWebhookRoutes(app: FastifyInstance) {
           where: { providerReference: event.providerReference },
           include: { task: true }
         });
-        if (!assignment || !assignment.task.active) throw Object.assign(new Error("Unknown or inactive task assignment"), { statusCode: 404 });
+        if (!assignment || !assignment.task.active || assignment.task.providerCode !== provider)
+          throw Object.assign(new Error("Unknown, inactive or mismatched task provider"), { statusCode: 404 });
+        if (assignment.task.rewardMicros <= 0n)
+          throw Object.assign(new Error("Task reward is not configured"), { statusCode: 409 });
         if (assignment.status === "COMPLETED" || assignment.providerCompletionRef)
           return { duplicate: true, credited: false };
         await tx.userTask.update({
@@ -61,7 +65,7 @@ export async function rewardWebhookRoutes(app: FastifyInstance) {
             userId: assignment.userId, kind: "TASK_REWARD",
             amountMicros: assignment.task.rewardMicros,
             reference: "provider-reward:" + event.eventId,
-            metadata: { providerEventId: event.eventId, taskId: assignment.taskId }
+            metadata: { providerEventId: event.eventId, taskId: assignment.taskId, provider }
           }
         });
         return { duplicate: false, credited: true, amountMicros: assignment.task.rewardMicros.toString() };
