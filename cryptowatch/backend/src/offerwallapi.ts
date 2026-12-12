@@ -36,7 +36,8 @@ function providerIp(ip: string): string | null {
 export async function offerwallApiRoutes(app: FastifyInstance) {
   app.get("/videos", async (request, reply) => {
     const userId = requireUserId(request);
-    const { API_KEY, BEARER_TOKEN, USDT_PER_REWARD_UNIT, CURRENCY_NAME } = config.OFFERWALLAPI;
+    const { ENABLED, API_KEY, BEARER_TOKEN, USDT_PER_REWARD_UNIT, CURRENCY_NAME } = config.OFFERWALLAPI;
+    if (!ENABLED) return reply.code(503).send({ error: "Video rewards are disabled pending publisher approval and policy review" });
     if (!API_KEY || !BEARER_TOKEN || !USDT_PER_REWARD_UNIT || !CURRENCY_NAME) {
       return reply.code(503).send({ error: "Video provider is not configured" });
     }
@@ -109,7 +110,8 @@ export async function offerwallApiRoutes(app: FastifyInstance) {
   });
 
   app.post("/postback", async (request, reply) => {
-    const { SECRET_KEY, USDT_PER_REWARD_UNIT, CURRENCY_NAME } = config.OFFERWALLAPI;
+    const { ENABLED, SECRET_KEY, USDT_PER_REWARD_UNIT, CURRENCY_NAME } = config.OFFERWALLAPI;
+    if (!ENABLED) return reply.code(503).send("video rewards disabled");
     if (!SECRET_KEY || !USDT_PER_REWARD_UNIT || !CURRENCY_NAME) {
       return reply.code(503).send("provider not configured");
     }
