@@ -38,42 +38,53 @@ def stick_person(draw: ImageDraw.ImageDraw, x: float, ground: float, scale: floa
     head_y = ground - 190*s
     head_r = 29*s
     width = max(4, int(8*s))
-    # Head and neck
+    phase = walking * math.tau
+    stride = math.sin(phase) * 27*s
+    lift_a = max(0.0, math.cos(phase)) * 13*s
+    lift_b = max(0.0, -math.cos(phase)) * 13*s
+    bob = abs(math.sin(phase*2)) * 3*s if walking else 0
+    head_y -= bob
+    # Head, neck and torso
     draw.ellipse((x-head_r, head_y-head_r, x+head_r, head_y+head_r),
                  outline=color, width=width)
     draw.line((x, head_y+head_r, x, ground-125*s), fill=color, width=width)
     if female:
-        # Simple tied hair bow and a gently flared dress
         draw.arc((x-32*s, head_y-36*s, x+34*s, head_y+30*s),
                  190, 350, fill=color, width=max(3, int(5*s)))
         draw.polygon([(x, ground-132*s), (x-35*s, ground-48*s),
-                      (x+35*s, ground-48*s)], outline=color, fill=None)
-        draw.line((x, ground-132*s, x, ground-48*s), fill=color, width=width)
-        heart(draw, x+22*s, head_y-25*s, max(8, int(13*s)), "#ef6b86")
+                      (x+35*s, ground-48*s)], outline=color)
     else:
         draw.line((x-18*s, head_y-22*s, x-4*s, head_y-25*s),
                   fill=color, width=max(2, int(3*s)))
     shoulder_y = ground - 120*s
     hip_y = ground - 48*s
-    # Arms move from relaxed to an open, welcoming pose.
-    spread = 38*s + 24*s*math.sin(arm_angle)
-    hand_y = shoulder_y + 35*s - 30*s*math.sin(arm_angle)
-    draw.line((x, shoulder_y, x-spread, hand_y), fill=color, width=width)
-    draw.line((x, shoulder_y, x+spread, hand_y), fill=color, width=width)
+    # Opposing arm swing gives the walk a readable gait.
+    swing = math.sin(phase) * 22*s if walking else 0
+    arm_open = 24*s * math.sin(arm_angle)
+    left_hand = (x-43*s-arm_open-swing, shoulder_y+35*s+12*s*math.cos(phase))
+    right_hand = (x+43*s+arm_open+swing, shoulder_y+35*s-12*s*math.cos(phase))
+    draw.line((x, shoulder_y, *left_hand), fill=color, width=width)
+    draw.line((x, shoulder_y, *right_hand), fill=color, width=width)
+    for hx, hy in (left_hand, right_hand):
+        draw.ellipse((hx-5*s, hy-5*s, hx+5*s, hy+5*s), fill=color)
     if flower:
-        fx, fy = x+spread+8*s, hand_y-5*s
+        fx, fy = right_hand[0]+8*s, right_hand[1]-5*s
         draw.line((fx, fy, fx+2*s, fy+24*s), fill="#368b55", width=max(2, int(3*s)))
         draw.ellipse((fx-7*s, fy-8*s, fx+7*s, fy+6*s), fill="#f2b84b")
         for a in range(0, 360, 90):
             px = fx + math.cos(math.radians(a))*8*s
             py = fy + math.sin(math.radians(a))*8*s
             draw.ellipse((px-5*s, py-5*s, px+5*s, py+5*s), fill="#f08ca5")
-    # Legs: alternating stride for a subtle walk cycle.
-    stride = math.sin(walking*math.tau)*18*s
-    draw.line((x, hip_y, x-20*s+stride, ground), fill=color, width=width)
-    draw.line((x, hip_y, x+20*s-stride, ground), fill=color, width=width)
-    draw.ellipse((x-36*s+stride, ground-4*s, x-4*s+stride, ground+5*s), fill=color)
-    draw.ellipse((x+4*s-stride, ground-4*s, x+36*s-stride, ground+5*s), fill=color)
+    # Two-segment legs with knees and alternating foot lift.
+    hip_x, knee_y = x, ground-48*s
+    for direction, foot_x, lift in ((-1, x-20*s+stride, lift_a),
+                                    (1, x+20*s-stride, lift_b)):
+        knee_x = lerp(hip_x, foot_x, .48) + direction*9*s
+        knee_y = ground-25*s-lift*.35
+        ankle_x, ankle_y = foot_x, ground-lift
+        draw.line((hip_x, ground-48*s, knee_x, knee_y), fill=color, width=width)
+        draw.line((knee_x, knee_y, ankle_x, ankle_y), fill=color, width=width)
+        draw.line((ankle_x, ankle_y, ankle_x+direction*19*s, ankle_y), fill=color, width=width)
 
 
 def background(t: float) -> Image.Image:
@@ -122,7 +133,7 @@ def make_frame(t: float) -> Image.Image:
     ground = 570
     if t < 10:
         stick_person(d, left_x, ground, 1.15, "#161923", female=False,
-                     walking=t/2.5)
+                     walking=t*1.05)
         stick_person(d, right_x, ground, 1.15, "#fff8f1", female=True,
                      walking=t/2.5)
     elif t < 20:
@@ -134,7 +145,7 @@ def make_frame(t: float) -> Image.Image:
             heart(d, 640, 280-int(12*math.sin(t*2)), 26, "#ef6b86")
     else:
         stick_person(d, left_x, ground, 1.15, "#161923", female=False,
-                     arm_angle=.55, walking=t/2)
+                     arm_angle=.55, walking=t*0.9)
         stick_person(d, right_x, ground, 1.15, "#fff8f1", female=True,
                      arm_angle=.55, walking=t/2)
         # Their hands meet.
