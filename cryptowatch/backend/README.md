@@ -44,8 +44,8 @@ The adapter filters the response before returning it to Android:
 The returned video URL is the provider's final hosted URL and must be opened as-is. The provider documentation states that embedded YouTube video campaigns count actual playback time and pause the timer when playback is paused. This is a provider claim and should be tested during publisher onboarding.
 
 ## OfferwallAPI publisher setup
-1. Create a publisher account and register an Android app in the publisher dashboard. Wait for app approval and obtain the API Key, Bearer Token and Secret Key.
-2. Ask the provider in writing to confirm that incentivized video viewing is permitted for this app, that the dedicated video feed is available in the target countries, and that publisher payment terms allow the intended user reward model.
+1. Create a publisher account and register an Android app in the publisher dashboard. Wait for app approval and obtain the API Key, Bearer Token and Secret Key. The live integration is gated off by default; only set `OFFERWALLAPI_ENABLED=true` after written provider approval and all policy checks.
+2. Ask the provider in writing to confirm that incentivized video viewing is permitted for this app, that the dedicated video feed is available in the target countries, and that publisher payment terms allow the intended user reward model. Its published publisher terms prohibit self-traffic: the app owner must not complete ads or generate payable views on their own integration. This candidate therefore cannot be used to earn by the sole owner watching their own personal app.
 3. Configure the app currency as `USDT`, 6 decimal places, and exchange rate `1.0` only if the provider confirms this is the correct one-to-one USD-to-USDT display setting. If the provider account uses another reward currency, set `OFFERWALLAPI_CURRENCY_NAME` and `OFFERWALLAPI_USDT_PER_REWARD_UNIT` to the exact verified mapping.
 4. Set server environment variables:
    - `OFFERWALLAPI_API_KEY`: public app identifier, server-side only.
@@ -71,7 +71,7 @@ The server accepts a live postback only when:
 Credits and chargebacks are idempotent and committed with ledger events in a serializable database transaction. A chargeback is linked to the original video credit and cumulative reversals cannot exceed that original amount. The endpoint responds with exactly `ok` after successful or duplicate processing, and requests a retry on transient serialization conflicts.
 
 ## Production blockers
-- OfferwallAPI publisher approval and written permission for incentivized video viewing are not confirmed.
+- OfferwallAPI publisher approval and written permission for incentivized video viewing are not confirmed. Its terms prohibit self-traffic, so the owner-only personal-use model is not eligible to generate paid views.
 - Android production login/API client and in-app video playback flow are not implemented yet; the video feed endpoint is backend-only at this stage.
 - Replace development sessions with a vetted OIDC/Firebase/Auth provider and validate issuer, audience, expiry and signing keys.
 - Configure a public HTTPS API host and trusted reverse proxy addresses.
