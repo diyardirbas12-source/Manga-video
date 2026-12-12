@@ -18,6 +18,7 @@ declare module "fastify" {
 }
 
 const app = Fastify({ logger: true, trustProxy: false, bodyLimit: 16 * 1024 });
+app.removeContentTypeParser("application/json");
 app.addContentTypeParser("application/json", { parseAs: "buffer" }, (request, body, done) => {
   request.rawBody = body;
   try {
