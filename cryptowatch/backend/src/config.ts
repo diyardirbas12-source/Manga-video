@@ -10,6 +10,7 @@ const schema = z.object({
   JWT_SECRET: z.string().min(32),
   WALLET_CHALLENGE_TTL_SECONDS: z.coerce.number().int().min(60).max(900).default(300),
   OFFERWALLAPI: z.object({
+    ENABLED: z.string().default("false").transform(v => v === "true"),
     API_KEY: z.string().min(1).max(128).optional().or(z.literal("")),
     BEARER_TOKEN: z.string().min(1).optional().or(z.literal("")),
     SECRET_KEY: z.string().min(1).optional().or(z.literal("")),
@@ -24,6 +25,7 @@ const schema = z.object({
 export const config = schema.parse({
   ...process.env,
   OFFERWALLAPI: {
+    ENABLED: process.env.OFFERWALLAPI_ENABLED ?? "false",
     API_KEY: process.env.OFFERWALLAPI_API_KEY,
     BEARER_TOKEN: process.env.OFFERWALLAPI_BEARER_TOKEN,
     SECRET_KEY: process.env.OFFERWALLAPI_SECRET_KEY,
