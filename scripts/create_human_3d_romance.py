@@ -9,7 +9,7 @@ scene = bpy.context.scene
 bpy.ops.object.select_all(action="SELECT"); bpy.ops.object.delete(use_global=False)
 for datablocks in (bpy.data.meshes, bpy.data.curves, bpy.data.materials, bpy.data.cameras, bpy.data.lights):
     pass
-scene.render.engine = "BLENDER_EEVEE_NEXT" if hasattr(bpy.types, "SceneEEVEE") else "BLENDER_EEVEE"
+scene.render.engine = "BLENDER_EEVEE_NEXT" if bpy.app.version >= (4, 2, 0) else "BLENDER_EEVEE"
 scene.render.resolution_x=W; scene.render.resolution_y=H; scene.render.resolution_percentage=100
 scene.render.fps=FPS; scene.frame_end=FPS*DURATION
 scene.render.image_settings.file_format="PNG"
@@ -113,11 +113,11 @@ def character(label, x, female=False):
 boy=character("Young man", -3.2,False)
 girl=character("Young woman",3.1,True)
 # Rose held beside man's hand
-stem=limb("rose stem",(-2.65,-.3,1.25),(-2.58,-.3,1.55),.018,.018,green,boy)
-uv("red rose bloom",(-2.58,-.3,1.59),(.10,.09,.10),rose,boy)
+stem=limb("rose stem",(.55,-.3,1.25),(.62,-.3,1.55),.018,.018,green,boy)
+uv("red rose bloom",(.62,-.3,1.59),(.10,.09,.10),rose,boy)
 for i in range(5):
     a=i*math.tau/5
-    uv("rose petal",(-2.58+math.cos(a)*.075,-.3+math.sin(a)*.065,1.61),(.06,.05,.045),rose,boy,16,10)
+    uv("rose petal",(.62+math.cos(a)*.075,-.3+math.sin(a)*.065,1.61),(.06,.05,.045),rose,boy,16,10)
 # Animation: he approaches; she turns away; he lowers the flower and walks off alone.
 def keyloc(obj, frame, loc):
     obj.location=loc; obj.keyframe_insert(data_path="location",frame=frame)
