@@ -8,8 +8,6 @@ import { authRoutes } from "./auth-routes.js";
 import { walletRoutes } from "./wallet.js";
 import { accountRoutes } from "./account.js";
 import { withdrawalRoutes } from "./withdrawals.js";
-import { taskRoutes } from "./tasks.js";
-import { rewardWebhookRoutes } from "./reward-webhook.js";
 import { offerwallApiRoutes } from "./offerwallapi.js";
 
 declare module "fastify" {
@@ -46,8 +44,6 @@ app.get("/health", async () => ({ status: "ok", service: "cryptowatch-api" }));
 await app.register(authRoutes, { prefix: "/v1/auth" });
 await app.register(walletRoutes, { prefix: "/v1/wallet" });
 await app.register(accountRoutes, { prefix: "/v1/me" });
-await app.register(taskRoutes, { prefix: "/v1/tasks" });
-await app.register(rewardWebhookRoutes, { prefix: "/v1/webhooks/rewards" });
 await app.register(offerwallApiRoutes, { prefix: "/v1/integrations/offerwallapi" });
 await app.register(withdrawalRoutes, { prefix: "/v1/withdrawals" });
 
