@@ -19,6 +19,7 @@ export function verifyOfferwallApiSignature(
 export function decimalToMicros(value: string): bigint | null {
   if (value.length > 24 || !/^\d+(?:\.\d{1,6})?$/.test(value)) return null;
   const [whole, fraction = ""] = value.split(".");
+  if (!whole) return null;
   try {
     const amount = BigInt(whole) * 1_000_000n + BigInt((fraction + "000000").slice(0, 6));
     return amount <= 9_000_000_000_000_000_000n ? amount : null;
