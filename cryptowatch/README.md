@@ -1,22 +1,28 @@
 # CryptoWatch (Android / USDT BEP-20)
 
-CryptoWatch is an Android rewards-app project scaffold. It is intentionally isolated under this directory and on the `cryptowatch` branch so the existing Manga-video pipeline on `main` is not modified.
+CryptoWatch is an Android rewards-app project scaffold isolated under this directory and on the `cryptowatch` branch. The existing Manga-video default branch is not modified.
 
-## Current scope
-- Android app foundation using Kotlin and Jetpack Compose.
-- Arabic-first interface for video tasks, points, balance and withdrawal history.
-- USDT on BNB Smart Chain (BEP-20) as the planned payout asset.
-- External-wallet connection is a planned integration; the current UI is a non-functional prototype.
-- Backend contract and security requirements are documented in `backend/README.md`.
+## Implemented foundation
+- Arabic-first Android interface using Kotlin and Jetpack Compose.
+- Fastify / TypeScript API with PostgreSQL and Prisma.
+- Wallet ownership challenge using a server-issued nonce; no private key or seed phrase is requested.
+- Task catalog and per-user task assignment endpoints.
+- Signed provider callback verification using HMAC-SHA256 over the exact raw request bytes, provider ID and timestamp.
+- Idempotent reward-event and ledger records committed in a serializable transaction.
+- CI builds a debug APK and publishes it as a 14-day GitHub Actions artifact.
 
-## Important financial limitations
-Watching a video does not itself generate USDT. Real rewards require a funded rewards pool and a legitimate advertising/reward-provider agreement that explicitly permits incentivized views. Never promise a fixed return or display simulated balances as withdrawable funds.
+## Not yet active
+- No real advertising/reward provider or funded reward pool is connected. Task records must be created and activated only after a provider agreement and funding are in place.
+- The Android wallet connection is still a prototype; WalletConnect is not yet integrated.
+- Production authentication is not yet configured; development sessions are not suitable for production.
+- Withdrawals remain disabled. No blockchain transaction is sent and no USDT payout is currently available.
+
+Watching a video does not itself generate USDT. Real rewards require a funded pool and a provider agreement that explicitly permits incentivized views. Never promise fixed returns or show simulated balances as withdrawable.
 
 ## Security
-The app must never request, collect, store, or transmit a wallet seed phrase or private key. Wallet ownership should be verified by signing a short, server-issued nonce through a supported wallet connection flow. Withdrawal authorization must be explicit and auditable.
+The app must never request, collect, store, or transmit a wallet seed phrase or private key. Wallet ownership proof by signing a nonce is distinct from permission to transfer tokens. Callback rewards are credited only from server-side task values after signature and idempotency checks.
 
-## Build
-Open this `cryptowatch/` directory in Android Studio (or import it as a Gradle project), then build the `app` module. Android SDK 35 and JDK 17 are targeted.
+## Build and download
+Open this directory in Android Studio or import it as a Gradle project. CI uses JDK 17 and Gradle 8.9. After a successful GitHub Actions run, download `cryptowatch-debug-apk` from that run's Artifacts section. The artifact expires after 14 days.
 
-## Status
-Initial scaffold only. No real ad network, reward ledger, wallet connection, smart contract, or USDT payout is active yet.
+See `backend/README.md` for local API setup and the provider callback contract.
