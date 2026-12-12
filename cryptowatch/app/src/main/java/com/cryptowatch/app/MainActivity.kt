@@ -83,7 +83,7 @@ private fun CryptoWatchHome() {
         }
         item {
             Text("المهام المتاحة", fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
-            TaskCard("مشاهدة فيديو تجريبي", "ميزة تجريبية؛ لا تمنح USDT حالياً", "غير مفعّلة")
+            TaskCard("عروض BitLabs", "استبيانات وألعاب وعروض؛ تتطلب إعداد حساب الناشر وتسجيل الدخول", "بانتظار الإعداد")
             TaskCard("مكافآت يومية", "ستُفعّل بعد ربط نظام المكافآت والتحقق", "قريباً")
         }
         item {
