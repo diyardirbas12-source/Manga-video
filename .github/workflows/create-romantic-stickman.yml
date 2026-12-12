@@ -40,7 +40,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          IFS='x' read -r WIDTH HEIGHT <<< "${{ inputs.resolution }}"
+          RESOLUTION="${{ inputs.resolution }}"
+          if [[ -z "$RESOLUTION" ]]; then RESOLUTION="1280x720"; fi
+          IFS='x' read -r WIDTH HEIGHT <<< "$RESOLUTION"
           python scripts/create_romantic_stickman.py --width "$WIDTH" --height "$HEIGHT" --output output/romantic-stickman.mp4
       - name: Upload MP4
         uses: actions/upload-artifact@v4
