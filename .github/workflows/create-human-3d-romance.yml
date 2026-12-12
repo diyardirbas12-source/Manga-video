@@ -1,4 +1,4 @@
-name: Create Romantic Human 3D Film
+name: Render cinematic human 3D romance
 
 on:
   push:
@@ -6,44 +6,66 @@ on:
       - '.github/workflows/create-human-3d-romance.yml'
       - 'scripts/create_human_3d_romance.py'
   workflow_dispatch:
-    inputs:
-      quality:
-        description: Render quality (optimized 540p)
-        required: true
-        type: choice
-        options:
-          - standard-720p
-        default: standard-720p
 
 permissions:
   contents: read
 
 jobs:
-  render-human-3d:
+  render-film:
     runs-on: ubuntu-latest
     timeout-minutes: 360
+    env:
+      ARA3D_VERSION: 0.20.0
+      ARA3D_CACHE: ${{ github.workspace }}/.ara3d-cache
+      OUTPUT_MP4: output/romantic-human-3d.mp4
     steps:
       - uses: actions/checkout@v4
-      - name: Install Blender, FFmpeg and headless graphics libraries
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Cache licensed MakeHuman character data
+        uses: actions/cache@v4
+        with:
+          path: .ara3d-cache
+          key: ara3d-data-${{ env.ARA3D_VERSION }}
+
+      - name: Generate two detailed, rigged human characters
+        run: |
+          set -euo pipefail
+          npx -y "ara3d@$ARA3D_VERSION" presets
+          npx -y "ara3d@$ARA3D_VERSION" export \
+            --preset "The Soldier" \
+            --preset "Female Executive" \
+            --detail high \
+            --animations idle,walk,emotes \
+            --out characters
+          find characters -maxdepth 2 -type f -name '*.glb' -printf '%p %s bytes\\n'
+          test "$(find characters -maxdepth 2 -type f -name '*.glb' | wc -l)" -ge 2
+
+      - name: Install Blender and FFmpeg
         run: |
           sudo apt-get update
           sudo apt-get install -y blender ffmpeg libegl1 libgl1 libx11-6 libxxf86vm1 libxfixes3 libxrender1 libxkbcommon0 libsm6
-          ldconfig -p | grep -E 'libEGL.so.1|libGL.so.1'
-      - name: Render cinematic 3D romance
-        env:
-          OUTPUT_MP4: output/romantic-human-3d.mp4
+          blender --version
+          ffmpeg -version | head -n 1
+
+      - name: Render film with rigged characters and cinematic shots
         run: |
           set -euo pipefail
           mkdir -p output
-          blender --version
-          ffmpeg -version | head -n 1
-          blender -b -t 2 --python scripts/create_human_3d_romance.py
-          test -s output/romantic-human-3d.mp4
-          ffprobe -v error -show_entries format=duration,size -of default=noprint_wrappers=1 output/romantic-human-3d.mp4
-      - name: Upload finished MP4
+          blender -b -t 4 --python scripts/create_human_3d_romance.py
+          test -s "$OUTPUT_MP4"
+          ffprobe -v error -show_entries format=duration,size -of default=noprint_wrappers=1 "$OUTPUT_MP4"
+
+      - name: Upload MP4 and preview
         uses: actions/upload-artifact@v4
         with:
-          name: romantic-human-3d-mp4
-          path: output/romantic-human-3d.mp4
+          name: cinematic-human-romance
+          path: |
+            output/romantic-human-3d.mp4
+            output/preview.jpg
           if-no-files-found: error
           retention-days: 14
