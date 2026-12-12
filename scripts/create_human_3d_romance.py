@@ -211,7 +211,7 @@ def import_actor(path, label, x):
         raise RuntimeError(f"No baked animation clips were imported from {path}")
     return root, arm, actions
 
-male_path = next((p for p in glbs if "soldier" in os.path.basename(p).lower()), glbs[0])
+male_path = next((p for p in glbs if "detective" in os.path.basename(p).lower()), glbs[0])
 female_path = next((p for p in glbs if "female" in os.path.basename(p).lower() or "executive" in os.path.basename(p).lower()), next(p for p in glbs if p != male_path))
 male_root, male_arm, male_actions = import_actor(male_path, "Young man", -4.1)
 female_root, female_arm, female_actions = import_actor(female_path, "Young woman", 2.2)
