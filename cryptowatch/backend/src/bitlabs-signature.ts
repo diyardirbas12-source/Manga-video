@@ -21,8 +21,9 @@ export function verifyBitLabsCallback(
 
   const segments = rawQuery.split("&");
   const hashSegments = segments.filter(segment => segment.startsWith("hash="));
-  if (hashSegments.length !== 1 || !segments[segments.length - 1]?.startsWith("hash=")) return null;
-  const suppliedHex = segments[segments.length - 1].slice("hash=".length);
+  const finalSegment = segments.at(-1);
+  if (hashSegments.length !== 1 || !finalSegment?.startsWith("hash=")) return null;
+  const suppliedHex = finalSegment.slice("hash=".length);
   if (!/^[a-f0-9]{40}$/i.test(suppliedHex)) return null;
 
   const signedQuery = segments.slice(0, -1).join("&");
@@ -47,7 +48,10 @@ export function decimalToMicros(value: string): bigint | null {
   if (value.length > 20 || !/^-?\d+(?:\.\d{1,6})?$/.test(value)) return null;
   const negative = value.startsWith("-");
   const unsigned = negative ? value.slice(1) : value;
-  const [whole, fraction = ""] = unsigned.split(".");
+  const parts = unsigned.split(".");
+  const whole = parts[0];
+  const fraction = parts[1] ?? "";
+  if (!whole) return null;
   try {
     const micros = BigInt(whole) * 1_000_000n + BigInt((fraction + "000000").slice(0, 6));
     return negative ? -micros : micros;
