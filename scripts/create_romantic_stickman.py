@@ -78,8 +78,9 @@ def stick_person(draw: ImageDraw.ImageDraw, x: float, ground: float, scale: floa
 
 def background(t: float) -> Image.Image:
     img = Image.new("RGB", (W, H))
-    p = img.load()
-    # Warm daylight transitions into a rose-gold sunset.
+    d = ImageDraw.Draw(img)
+    # Warm daylight transitions into a rose-gold sunset. Draw one horizontal
+    # scanline at a time instead of using a slow per-pixel Python loop.
     u = ease((t-16)/14)
     top_a, bot_a = (111, 174, 218), (235, 218, 188)
     top_b, bot_b = (48, 47, 94), (240, 132, 112)
@@ -88,8 +89,7 @@ def background(t: float) -> Image.Image:
         c1 = tuple(int(lerp(top_a[i], bot_a[i], v)) for i in range(3))
         c2 = tuple(int(lerp(top_b[i], bot_b[i], v)) for i in range(3))
         c = tuple(int(lerp(c1[i], c2[i], u)) for i in range(3))
-        for x in range(W):
-            p[x, y] = c
+        d.line((0, y, W, y), fill=c)
     d = ImageDraw.Draw(img, "RGBA")
     sun_y = int(210 + 80*u)
     d.ellipse((W-280, sun_y-70, W-140, sun_y+70), fill=(255, 222, 164, 220))
