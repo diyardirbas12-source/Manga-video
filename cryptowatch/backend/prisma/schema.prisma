@@ -9,6 +9,7 @@ datasource db {
 
 enum LedgerKind {
   TASK_REWARD
+  REWARD_REVERSAL
   WITHDRAWAL_HOLD
   WITHDRAWAL_RELEASE
   WITHDRAWAL_PAID
@@ -123,12 +124,14 @@ model UserTask {
 model RewardEvent {
   id              String   @id @default(cuid())
   providerEventId String   @unique
-  userTaskId      String   @unique
+  userTaskId      String?  @unique
   userId          String
   amountMicros    BigInt
+  reversesProviderEventId String?
   receivedAt      DateTime @default(now())
-  userTask        UserTask @relation(fields: [userTaskId], references: [id], onDelete: Restrict)
+  userTask        UserTask? @relation(fields: [userTaskId], references: [id], onDelete: Restrict)
   user            User     @relation(fields: [userId], references: [id], onDelete: Restrict)
 
   @@index([userId, receivedAt])
+  @@index([reversesProviderEventId])
 }
