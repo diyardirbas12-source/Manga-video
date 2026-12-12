@@ -1,5 +1,4 @@
 import type { FastifyInstance } from "fastify";
-import { createHmac, timingSafeEqual } from "node:crypto";
 import { z } from "zod";
 import { Prisma } from "@prisma/client";
 import { prisma } from "./db.js";
@@ -12,7 +11,6 @@ const eventSchema = z.object({
   completionReference: z.string().min(1).max(200),
   status: z.literal("completed")
 });
-
 
 
 export async function rewardWebhookRoutes(app: FastifyInstance) {
