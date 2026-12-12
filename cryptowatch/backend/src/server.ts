@@ -10,6 +10,7 @@ import { accountRoutes } from "./account.js";
 import { withdrawalRoutes } from "./withdrawals.js";
 import { taskRoutes } from "./tasks.js";
 import { rewardWebhookRoutes } from "./reward-webhook.js";
+import { bitLabsRoutes } from "./bitlabs.js";
 
 declare module "fastify" {
   interface FastifyRequest {
@@ -37,6 +38,7 @@ await app.register(walletRoutes, { prefix: "/v1/wallet" });
 await app.register(accountRoutes, { prefix: "/v1/me" });
 await app.register(taskRoutes, { prefix: "/v1/tasks" });
 await app.register(rewardWebhookRoutes, { prefix: "/v1/webhooks/rewards" });
+await app.register(bitLabsRoutes, { prefix: "/v1/integrations/bitlabs" });
 await app.register(withdrawalRoutes, { prefix: "/v1/withdrawals" });
 
 app.addHook("onClose", async () => prisma.$disconnect());
