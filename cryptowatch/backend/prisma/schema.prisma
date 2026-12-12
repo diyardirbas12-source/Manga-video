@@ -24,39 +24,47 @@ enum WithdrawalStatus {
   FAILED
 }
 
+enum UserTaskStatus {
+  STARTED
+  COMPLETED
+  REJECTED
+}
+
 model User {
-  id              String   @id @default(cuid())
-  createdAt       DateTime @default(now())
-  walletAddress   String?  @unique
-  walletChainId   Int?
+  id               String        @id @default(cuid())
+  createdAt        DateTime      @default(now())
+  walletAddress    String?       @unique
+  walletChainId    Int?
   walletVerifiedAt DateTime?
-  ledgerEntries   LedgerEntry[]
-  withdrawals     Withdrawal[]
-  challenges      WalletChallenge[]
+  ledgerEntries    LedgerEntry[]
+  withdrawals      Withdrawal[]
+  challenges       WalletChallenge[]
+  userTasks        UserTask[]
+  rewardEvents     RewardEvent[]
 }
 
 model WalletChallenge {
-  id        String   @id @default(cuid())
-  userId    String
-  nonce     String   @unique
-  message   String
-  expiresAt DateTime
+  id         String   @id @default(cuid())
+  userId     String
+  nonce      String   @unique
+  message    String
+  expiresAt  DateTime
   consumedAt DateTime?
-  createdAt DateTime @default(now())
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now())
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, expiresAt])
 }
 
 model LedgerEntry {
-  id             String     @id @default(cuid())
-  userId         String
-  kind           LedgerKind
-  amountMicros   BigInt
-  reference      String     @unique
-  metadata       Json?
-  createdAt      DateTime   @default(now())
-  user           User       @relation(fields: [userId], references: [id], onDelete: Restrict)
+  id           String     @id @default(cuid())
+  userId       String
+  kind         LedgerKind
+  amountMicros BigInt
+  reference    String     @unique
+  metadata     Json?
+  createdAt    DateTime   @default(now())
+  user         User       @relation(fields: [userId], references: [id], onDelete: Restrict)
 
   @@index([userId, createdAt])
 }
@@ -77,4 +85,50 @@ model Withdrawal {
 
   @@unique([userId, idempotencyKey])
   @@index([userId, createdAt])
+}
+
+model Task {
+  id           String     @id @default(cuid())
+  title        String
+  description  String
+  providerCode String
+  rewardMicros BigInt
+  active       Boolean    @default(false)
+  startsAt     DateTime?
+  endsAt       DateTime?
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+  userTasks    UserTask[]
+
+  @@index([active, startsAt, endsAt])
+}
+
+model UserTask {
+  id                    String         @id @default(cuid())
+  userId                String
+  taskId                String
+  status                UserTaskStatus @default(STARTED)
+  providerReference     String         @unique
+  providerCompletionRef String?        @unique
+  startedAt             DateTime       @default(now())
+  completedAt           DateTime?
+  user                  User           @relation(fields: [userId], references: [id], onDelete: Restrict)
+  task                  Task           @relation(fields: [taskId], references: [id], onDelete: Restrict)
+  rewardEvent           RewardEvent?
+
+  @@unique([userId, taskId])
+  @@index([userId, status])
+}
+
+model RewardEvent {
+  id              String   @id @default(cuid())
+  providerEventId String   @unique
+  userTaskId      String   @unique
+  userId          String
+  amountMicros    BigInt
+  receivedAt      DateTime @default(now())
+  userTask        UserTask @relation(fields: [userTaskId], references: [id], onDelete: Restrict)
+  user            User     @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([userId, receivedAt])
 }
