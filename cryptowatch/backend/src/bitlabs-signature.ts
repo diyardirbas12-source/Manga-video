@@ -59,5 +59,8 @@ export function decimalToMicros(value: string): bigint | null {
 export function currencyMicrosToUsdtMicros(currencyMicros: bigint, rate: string): bigint | null {
   const rateMicros = decimalToMicros(rate);
   if (rateMicros === null || rateMicros <= 0n) return null;
-  return currencyMicros * rateMicros / 1_000_000n;
+  const converted = currencyMicros * rateMicros / 1_000_000n;
+  const maxDatabaseBigInt = 9_000_000_000_000_000_000n;
+  if (converted > maxDatabaseBigInt || converted < -maxDatabaseBigInt) return null;
+  return converted;
 }
