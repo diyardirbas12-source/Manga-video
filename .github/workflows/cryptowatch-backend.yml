@@ -33,7 +33,6 @@ jobs:
     env:
       DATABASE_URL: postgresql://cryptowatch:cryptowatch-test@localhost:5432/cryptowatch?schema=public
       JWT_SECRET: test-only-secret-change-before-production-000000000000
-      AD_WEBHOOK_SECRET: test-only-webhook-secret-change-before-production
     defaults:
       run:
         working-directory: cryptowatch/backend
