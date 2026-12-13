@@ -1,0 +1,67 @@
+name: Build cinematic Discipline vs Distraction 3D film
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/discipline-distraction-3d.yml'
+      - 'scripts/create_discipline_distraction_3d.py'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    env:
+      ARA3D_VERSION: 0.20.0
+      ARA3D_CACHE: \${{ github.workspace }}/.ara3d-cache
+      OUTPUT_MP4: output/discipline-distraction-3d.mp4
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Cache licensed rigged human character data
+        uses: actions/cache@v4
+        with:
+          path: .ara3d-cache
+          key: ara3d-data-\${{ env.ARA3D_VERSION }}
+      - name: Generate two detailed rigged human characters
+        run: |
+          set -euo pipefail
+          npx -y "ara3d@$ARA3D_VERSION" presets
+          npx -y "ara3d@$ARA3D_VERSION" export \
+            --preset "Detective" \
+            --preset "The Female Executive" \
+            --detail high \
+            --animations idle,walk,emotes \
+            --out characters
+          test "$(find characters -type f -name '*.glb' | wc -l)" -ge 2
+          find characters -type f -name '*.glb' -printf '%p %s bytes\n'
+      - name: Install Blender and FFmpeg
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y blender ffmpeg python3-numpy libegl1 libgl1 libx11-6 libxxf86vm1 libxfixes3 libxrender1 libxkbcommon0 libsm6
+          blender --version
+          ffmpeg -version | head -n 1
+      - name: Render and enforce quality gates
+        run: |
+          set -euo pipefail
+          mkdir -p output
+          blender -b -t 4 --python scripts/create_discipline_distraction_3d.py
+          test -s "$OUTPUT_MP4"
+          test -s output/preview.jpg
+          ffprobe -v error -show_entries format=duration,size:stream=width,height,avg_frame_rate -of json "$OUTPUT_MP4"
+      - name: Upload final MP4 and preview
+        uses: actions/upload-artifact@v4
+        with:
+          name: discipline-distraction-cinematic-3d
+          path: |
+            output/discipline-distraction-3d.mp4
+            output/preview.jpg
+          if-no-files-found: error
+          retention-days: 14
