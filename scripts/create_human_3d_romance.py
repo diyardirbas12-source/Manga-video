@@ -438,7 +438,7 @@ animate_camera(final, 541, 720, (0.0, 0.45, -0.08))
 # intermediate frames: temporal interpolation can distort hands and faces.
 scene.render.image_settings.file_format = "PNG"
 scene.render.filepath = os.path.join(OUT_DIR, "frame_")
-scene.render.frame_step = 1
+scene.frame_step = 1
 scene.frame_set(1)
 bpy.ops.render.render(animation=True)
 
