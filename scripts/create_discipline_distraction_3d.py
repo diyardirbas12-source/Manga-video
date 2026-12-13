@@ -100,6 +100,21 @@ def text_obj(body, loc, size, material, name):
     o.data.materials.append(material)
     return o
 
+def action_fcurves(owner):
+    """Return F-curves for an animated ID on Blender 4.4+ and 5.x."""
+    animation = getattr(owner, "animation_data", None)
+    if not animation or not animation.action:
+        return []
+    action = animation.action
+    if bpy.app.version >= (5, 0, 0):
+        slot = getattr(animation, "action_slot", None)
+        if slot is None:
+            return []
+        from bpy_extras.anim_utils import action_get_channelbag_for_slot
+        channelbag = action_get_channelbag_for_slot(action, slot)
+        return channelbag.fcurves if channelbag else []
+    return action.fcurves
+
 # Palette: charcoal architectural space, disciplined cool white, temptation violet / amber.
 floor_mat = mat("Graphite polished floor", (0.018, 0.025, 0.039), 0.23, 0.38)
 step_mat = mat("Brushed dark concrete", (0.12, 0.15, 0.19), 0.48, 0.22)
@@ -171,7 +186,7 @@ for idx, (x, z) in enumerate([(0.9, 2.0), (3.1, 2.55), (5.5, 2.8), (7.2, 3.8)]):
     orb.location.z -= 0.22
     orb.keyframe_insert(data_path="location", frame=72)
     if orb.animation_data:
-        for fc in orb.animation_data.action.fcurves:
+        for fc in action_fcurves(orb):
             for kp in fc.keyframe_points:
                 kp.interpolation = "SINE"
             fc.modifiers.new("CYCLES")
@@ -273,7 +288,7 @@ key_rotation(distractor, 864, 180)
 # Smooth interpolation for every transform channel.
 for obj in [climber, distractor]:
     if obj.animation_data and obj.animation_data.action:
-        for fc in obj.animation_data.action.fcurves:
+        for fc in action_fcurves(obj):
             for kp in fc.keyframe_points:
                 kp.interpolation = "BEZIER"
                 kp.handle_left_type = "AUTO_CLAMPED"
@@ -307,7 +322,7 @@ cam.location = (4.1, -18.5, 7.3)
 cam.keyframe_insert(data_path="location", frame=1)
 cam.location = (4.7, -16.8, 7.0)
 cam.keyframe_insert(data_path="location", frame=864)
-for fc in cam.animation_data.action.fcurves:
+for fc in action_fcurves(cam):
     for kp in fc.keyframe_points:
         kp.interpolation = "BEZIER"
         kp.handle_left_type = "AUTO_CLAMPED"
