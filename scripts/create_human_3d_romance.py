@@ -5,7 +5,7 @@ import glob
 import subprocess
 from mathutils import Vector, Matrix
 
-W, H, FPS, DURATION = 1280, 720, 24, 30
+W, H, FPS, DURATION = 960, 540, 24, 30
 END = FPS * DURATION
 OUT = os.environ.get("OUTPUT_MP4", "output/romantic-human-3d.mp4")
 OUT_DIR = os.path.dirname(os.path.abspath(OUT))
@@ -38,7 +38,7 @@ scene.render.use_compositing = True
 scene.render.use_sequencer = False
 if hasattr(scene, "eevee"):
     if hasattr(scene.eevee, "taa_render_samples"):
-        scene.eevee.taa_render_samples = 16
+        scene.eevee.taa_render_samples = 8
     if hasattr(scene.eevee, "use_gtao"):
         scene.eevee.use_gtao = True
         if hasattr(scene.eevee, "gtao_distance"):
@@ -160,7 +160,7 @@ for x in (-5.8, 5.8):
 
 # Rain streaks in several depth layers.
 rainmat = material("Rain glints", (0.22, 0.31, 0.42), 0.22, 0.25)
-for i in range(260):
+for i in range(80):
     x = ((i * 37) % 220) / 10 - 11
     y = ((i * 19) % 300) / 10 - 15
     z = 1.0 + ((i * 13) % 60) / 10
@@ -317,8 +317,7 @@ def make_camera(name, loc, target, lens):
     cam = bpy.context.object
     cam.name = name
     cam.data.lens = lens
-    cam.data.dof.use_dof = True
-    cam.data.dof.aperture_fstop = 3.2
+    cam.data.dof.use_dof = False  # CPU render optimization; retain cinematic lens framing
     cam.rotation_euler = (Vector(target) - cam.location).to_track_quat("-Z", "Y").to_euler()
     return cam
 
@@ -363,13 +362,15 @@ bpy.ops.render.render(write_still=True)
 scene.render.image_settings.file_format = "PNG"
 scene.render.filepath = os.path.join(OUT_DIR, "frame_")
 scene.frame_set(1)
-bpy.ops.render.render(animation=True)
+bpy.ops.render.render(animation=True, frame_step=2)
 
 # Encode a high-quality H.264 deliverable; remove intermediate frames after encoding.
 subprocess.run([
     "ffmpeg", "-y", "-framerate", str(FPS),
-    "-i", os.path.join(OUT_DIR, "frame_%04d.png"),
-    "-c:v", "libx264", "-preset", "slow", "-crf", "18",
+    "-pattern_type", "glob", "-framerate", "12",
+    "-i", os.path.join(OUT_DIR, "frame_*.png"),
+    "-vf", "minterpolate=fps=24:mi_mode=mci:mc_mode=aobmc:me_mode=bidir:vsbmc=1",
+    "-c:v", "libx264", "-preset", "medium", "-crf", "18",
     "-pix_fmt", "yuv420p", "-movflags", "+faststart",
     "-an", OUT
 ], check=True)
