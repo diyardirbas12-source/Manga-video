@@ -221,13 +221,21 @@ male_root, male_arm, male_actions = import_actor(male_path, "Young man", -4.1)
 female_root, female_arm, female_actions = import_actor(female_path, "Young woman", 2.2)
 
 def action_for(actions, *terms):
-    for term in terms:
-        found = next((a for a in actions if term in a.name.lower()), None)
-        if found:
-            return found
+    lowered = [a.lower() for a in terms]
+    for action in actions:
+        name = action.name.lower()
+        if any(term in name for term in lowered):
+            return action
     return None
 
-def add_nla(arm, actions, specs, track_name):
+def required_action(actions, *terms):
+    found = action_for(actions, *terms)
+    if found is None:
+        raise RuntimeError("Required performance clip missing: " + repr(terms) +
+                           "; available clips: " + repr([a.name for a in actions]))
+    return found
+
+def add_timed_nla(arm, actions, specs, track_name):
     if not arm.animation_data:
         arm.animation_data_create()
     arm.animation_data.action = None
@@ -235,29 +243,35 @@ def add_nla(arm, actions, specs, track_name):
     track = arm.animation_data.nla_tracks.new()
     track.name = track_name
     cursor = 1
-    for terms, repeat in specs:
-        action = action_for(actions, *terms)
-        if action is None:
-            continue
+    for terms, duration_frames in specs:
+        action = required_action(actions, *terms)
+        action_start, action_end = action.frame_range
+        native_length = max(1.0, float(action_end - action_start + 1.0))
         strip = track.strips.new(action.name, cursor, action)
+        strip.repeat = float(duration_frames) / native_length
         strip.blend_type = "REPLACE"
-        strip.repeat = repeat
-        strip.blend_in = 5
-        strip.blend_out = 5
-        cursor = int(strip.frame_end) + 1
+        strip.blend_in = min(8.0, duration_frames * 0.08)
+        strip.blend_out = min(8.0, duration_frames * 0.08)
+        cursor += duration_frames
     if not track.strips:
-        raise RuntimeError(f"No matching clips found for {track_name}: {[a.name for a in actions]}")
-    return track
+        raise RuntimeError("No animation strips were created for " + track_name)
+    if cursor != END + 1:
+        raise RuntimeError(f"{track_name} timeline ends at frame {cursor - 1}, expected {END}")
 
-# Distinct performance beats: approach, pause, rejection, departure.
-add_nla(male_arm, male_actions, [
-    (("walk",), 4),
-    (("idle",), 10),
-    (("walk",), 6),
-], "Male performance")
-add_nla(female_arm, female_actions, [
-    (("idle",), 24),
-], "Female performance")
+# Explicit performance timing prevents an idle strip from swallowing the departure.
+add_timed_nla(male_arm, male_actions, [
+    (("walk",), 95),
+    (("idle",), 75),
+    (("talk with gestures",), 120),
+    (("idle",), 270),
+    (("walk",), 160),
+], "Male performance | approach, offer, departure")
+
+add_timed_nla(female_arm, female_actions, [
+    (("idle",), 286),
+    (("look around",), 160),
+    (("idle",), 274),
+], "Female performance | indifference")
 
 def key_vec(obj, frame, location):
     obj.location = location
@@ -267,33 +281,104 @@ def key_rot(obj, frame, angle):
     obj.rotation_euler[2] = math.radians(angle)
     obj.keyframe_insert(data_path="rotation_euler", frame=frame)
 
-key_vec(male_root, 1, (-4.1, 0.0, 0.0))
-key_vec(male_root, 165, (-1.25, -0.2, 0.0))
-key_vec(male_root, 440, (-1.25, -0.2, 0.0))
-key_vec(male_root, 720, (-5.4, -0.6, 0.0))
+key_vec(male_root, 1, (-4.6, -0.2, 0.0))
+key_vec(male_root, 95, (0.8, -0.2, 0.0))
+key_vec(male_root, 560, (0.8, -0.2, 0.0))
+key_vec(male_root, 720, (-5.4, -0.8, 0.0))
 key_rot(male_root, 1, 0)
-key_rot(male_root, 460, 0)
-key_rot(male_root, 530, 155)
-key_rot(male_root, 720, 155)
+key_rot(male_root, 560, 0)
+key_rot(male_root, 585, 90)
+key_rot(male_root, 720, 90)
 
 key_vec(female_root, 1, (2.2, 0.1, 0.0))
 key_vec(female_root, 720, (2.2, 0.1, 0.0))
-key_rot(female_root, 1, 180)
-key_rot(female_root, 300, 180)
-key_rot(female_root, 365, 225)
-key_rot(female_root, 720, 225)
+key_rot(female_root, 1, 90)
+key_rot(female_root, 286, 90)
+key_rot(female_root, 365, 0)
+key_rot(female_root, 720, 0)
 
-# Rose prop: deliberately placed at the point of rejection, then left behind.
-stem = cylinder("Rose stem", (-1.0, -0.55, 0.18), 0.018, 0.55, leafmat, 10)
-stem.rotation_euler[1] = math.radians(72)
-for i in range(5):
-    a = i * math.tau / 5
-    bpy.ops.mesh.primitive_uv_sphere_add(segments=16, ring_count=10, radius=0.07,
-        location=(-0.76 + math.cos(a) * 0.055, -0.55 + math.sin(a) * 0.055, 0.43))
-    petal = bpy.context.object
-    petal.name = "Velvet rose petal"
-    petal.scale = (1.0, 0.8, 0.55)
-    petal.data.materials.append(rose_red)
+# Rose props: one follows the man's real hand socket; its duplicate appears
+# on the pavement only after the refusal, matching the final close-up.
+if "WeaponR" not in male_arm.data.bones:
+    raise RuntimeError("The male rig has no WeaponR hand socket; refusing a handless prop shot")
+
+def build_rose(label, parent_armature=None, parent_bone=None, location=(0.0, 0.0, 0.0), rotation=(0.0, 0.0, 0.0), scale=1.0):
+    root = bpy.data.objects.new(label + " | rose root", None)
+    scene.collection.objects.link(root)
+    root.empty_display_type = "SPHERE"
+    root.empty_display_size = 0.025
+    if parent_armature is not None:
+        root.parent = parent_armature
+        root.parent_type = "BONE"
+        root.parent_bone = parent_bone
+    root.location = location
+    root.rotation_euler = rotation
+    root.scale = (scale, scale, scale)
+
+    stem_obj = cylinder(label + " | stem", (0.0, 0.0, 0.0), 0.009, 0.34, leafmat, 12)
+    stem_obj.rotation_euler[0] = math.radians(90)
+    stem_obj.parent = root
+    stem_obj.location = (0.0, -0.01, 0.0)
+
+    for index, side in enumerate((-1.0, 1.0)):
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=16, ring_count=8, radius=0.045, location=(0.0, 0.0, 0.0))
+        leaf = bpy.context.object
+        leaf.name = label + " | leaf"
+        leaf.data.materials.append(leafmat)
+        leaf.parent = root
+        leaf.location = (side * 0.025, -0.035 + index * 0.045, side * 0.018)
+        leaf.scale = (0.55, 0.85, 0.22)
+        leaf.rotation_euler[1] = side * math.radians(28)
+
+    for index in range(7):
+        angle = index * math.tau / 7.0
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=20, ring_count=12, radius=0.052, location=(0.0, 0.0, 0.0))
+        petal = bpy.context.object
+        petal.name = label + " | outer petal"
+        petal.data.materials.append(rose_red)
+        petal.parent = root
+        petal.location = (math.cos(angle) * 0.036, 0.17, math.sin(angle) * 0.036)
+        petal.scale = (0.78, 0.48, 0.66)
+        petal.rotation_euler[1] = -angle
+
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=20, ring_count=12, radius=0.034, location=(0.0, 0.0, 0.0))
+    bud = bpy.context.object
+    bud.name = label + " | rose centre"
+    bud.data.materials.append(rose_red)
+    bud.parent = root
+    bud.location = (0.0, 0.185, 0.0)
+    bud.scale = (0.78, 0.68, 0.78)
+    return root
+
+held_rose = build_rose(
+    "Handheld red rose",
+    parent_armature=male_arm,
+    parent_bone="WeaponR",
+    location=(0.0, 0.015, 0.015),
+    rotation=(0.0, 0.0, 0.0),
+    scale=1.0
+)
+ground_rose = build_rose(
+    "Rose left on wet pavement",
+    location=(-0.72, -0.55, 0.10),
+    rotation=(math.radians(8), 0.0, math.radians(82)),
+    scale=0.88
+)
+
+def key_visibility(obj, visible_at_start, visible_at_end):
+    obj.hide_render = not visible_at_start
+    obj.keyframe_insert(data_path="hide_render", frame=1)
+    obj.hide_render = not visible_at_start
+    obj.keyframe_insert(data_path="hide_render", frame=540)
+    obj.hide_render = not visible_at_end
+    obj.keyframe_insert(data_path="hide_render", frame=541)
+    if obj.animation_data and obj.animation_data.action:
+        for curve in obj.animation_data.action.fcurves:
+            for point in curve.keyframe_points:
+                point.interpolation = "CONSTANT"
+
+key_visibility(held_rose, True, False)
+key_visibility(ground_rose, False, True)
 
 # Lighting: cool skylight, warm practicals and a soft rim on the actors.
 def area_light(name, loc, energy, color, size, target):
@@ -351,37 +436,43 @@ animate_camera(final, 541, 720, (0.0, 0.45, -0.08))
 # Keep the film render compatible across Blender 4.x/5.x; AgX, practical lights,
 # atmospheric haze and exposure provide the final cinematic grade without nodes.
 
-# Render one representative still first, then the full film.
-scene.frame_set(420)
-scene.camera = close
-scene.render.resolution_percentage = 100
-scene.render.image_settings.file_format = "JPEG"
-scene.render.filepath = os.path.join(OUT_DIR, "preview.jpg")
-bpy.ops.render.render(write_still=True)
-
+# Render the complete performance at native 24 fps. Do not synthesize
+# intermediate frames: temporal interpolation can distort hands and faces.
 scene.render.image_settings.file_format = "PNG"
 scene.render.filepath = os.path.join(OUT_DIR, "frame_")
-scene.frame_step = 2  # Blender stores the animation sampling interval on the scene
+scene.render.frame_step = 1
 scene.frame_set(1)
 bpy.ops.render.render(animation=True)
 
-# Encode a high-quality H.264 deliverable; remove intermediate frames after encoding.
 subprocess.run([
-    "ffmpeg", "-y", "-framerate", "12",
+    "ffmpeg", "-y", "-framerate", str(FPS),
     "-pattern_type", "glob",
     "-i", os.path.join(OUT_DIR, "frame_*.png"),
-    "-vf", "minterpolate=fps=24:mi_mode=mci:mc_mode=aobmc:me_mode=bidir:vsbmc=1",
-    "-c:v", "libx264", "-preset", "medium", "-crf", "18",
+    "-c:v", "libx264", "-preset", "medium", "-crf", "17",
     "-pix_fmt", "yuv420p", "-movflags", "+faststart",
     "-an", OUT
 ], check=True)
+
+subprocess.run([
+    "ffmpeg", "-y", "-i", OUT,
+    "-vf", "select='eq(n,130)+eq(n,250)+eq(n,430)+eq(n,620)',scale=480:270,tile=2x2",
+    "-frames:v", "1",
+    os.path.join(OUT_DIR, "preview.jpg")
+], check=True)
+
 if not os.path.exists(OUT) or os.path.getsize(OUT) < 500000:
     raise RuntimeError("MP4 missing or unexpectedly small")
+if not os.path.exists(os.path.join(OUT_DIR, "preview.jpg")) or os.path.getsize(os.path.join(OUT_DIR, "preview.jpg")) < 20000:
+    raise RuntimeError("Storyboard preview missing or unexpectedly small")
 probe = subprocess.run([
+    "ffprobe", "-v", "error", "-show_entries", "format=duration,size:stream=codec_name,width,height,r_frame_rate",
+    "-of", "default=noprint_wrappers=1", OUT
+], check=True, capture_output=True, text=True)
+duration = float(subprocess.run([
     "ffprobe", "-v", "error", "-show_entries", "format=duration",
     "-of", "default=noprint_wrappers=1:nokey=1", OUT
-], check=True, capture_output=True, text=True)
-duration = float(probe.stdout.strip())
+], check=True, capture_output=True, text=True).stdout.strip())
 if duration < 29.5:
     raise RuntimeError(f"Unexpected output duration: {duration}")
+print("VIDEO_PROBE", probe.stdout)
 print("CINEMATIC_FILM_CREATED", OUT, os.path.getsize(OUT), "duration", duration)

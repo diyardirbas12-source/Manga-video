@@ -39,7 +39,7 @@ jobs:
             --preset "Detective" \
             --preset "The Female Executive" \
             --detail high \
-            --animations idle,walk,emotes \
+            --animations idle,walk,emotes,everyday \
             --out characters
           find characters -maxdepth 2 -type f -name '*.glb' -printf '%p %s bytes\\n'
           test "$(find characters -maxdepth 2 -type f -name '*.glb' | wc -l)" -ge 2
