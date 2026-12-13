@@ -234,7 +234,7 @@ def set_nla(arm, actions, walk=True):
     if not track.strips:
         raise RuntimeError("Could not build animation track.")
 
-climber, climber_rig, climber_actions = import_actor(male_path, "DISCIPLINE climber", (-1.45, -0.1, 0.0))
+climber, climber_rig, climber_actions = import_actor(male_path, "DISCIPLINE climber", (-0.45, -0.1, 0.0))
 distractor, distractor_rig, distractor_actions = import_actor(female_path, "DISTRACTION figure", (4.0, 0.35, 1.45))
 set_nla(climber_rig, climber_actions, True)
 set_nla(distractor_rig, distractor_actions, False)
@@ -248,7 +248,7 @@ def key_rotation(obj, frame, angle):
     obj.keyframe_insert(data_path="rotation_euler", frame=frame)
 
 key_location(climber, 1, (-1.45, -0.1, 0.0))
-key_location(climber, 310, (7.15, -0.1, 3.25))
+key_location(climber, 310, (7.15, -0.1, 2.665))
 key_location(climber, 864, (7.15, -0.1, 3.25))
 key_rotation(climber, 1, 0)
 key_rotation(climber, 310, 0)
