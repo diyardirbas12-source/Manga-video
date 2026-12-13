@@ -11,7 +11,16 @@ os.makedirs(OUT_DIR, exist_ok=True)
 bpy.ops.object.select_all(action="SELECT")
 bpy.ops.object.delete(use_global=False)
 scene = bpy.context.scene
-scene.render.engine = "BLENDER_EEVEE_NEXT"
+# Blender's Eevee engine identifier changed across major releases.
+available_engines = bpy.types.RenderSettings.bl_rna.properties["engine"].enum_items.keys()
+if "BLENDER_EEVEE_NEXT" in available_engines:
+    scene.render.engine = "BLENDER_EEVEE_NEXT"
+elif "BLENDER_EEVEE" in available_engines:
+    scene.render.engine = "BLENDER_EEVEE"
+elif "CYCLES" in available_engines:
+    scene.render.engine = "CYCLES"
+else:
+    raise RuntimeError(f"No supported render engine found: {tuple(available_engines)}")
 scene.render.resolution_x, scene.render.resolution_y = W, H
 scene.render.resolution_percentage = 100
 scene.render.fps = FPS
@@ -210,7 +219,7 @@ def find_action(actions, terms):
             return a
     return None
 
-def set_nla(arm, actions, walk=True):
+def set_nla(arm, actions, walk=True, walk_until=260):
     walk_action = find_action(actions, ["walk", "walking"]) if walk else None
     idle_action = find_action(actions, ["idle", "standing"])
     if not idle_action:
@@ -223,12 +232,15 @@ def set_nla(arm, actions, walk=True):
     track.name = "Performance"
     start = 1
     if walk_action:
-        s = track.strips.new("Walk cycle", start, walk_action)
-        s.repeat = 10.0
-        s.blend_in = 8
-        s.blend_out = 8
-        start = int(s.frame_end) - 6
+        walk_duration = max(1.0, float(walk_action.frame_range[1] - walk_action.frame_range[0]))
+        walk_strip = track.strips.new("Walk cycle", start, walk_action)
+        walk_strip.repeat = max(1.0, (walk_until - start) / walk_duration)
+        walk_strip.blend_in = 8
+        walk_strip.blend_out = 8
+        start = max(start, int(walk_strip.frame_end) - 6)
+    idle_duration = max(1.0, float(idle_action.frame_range[1] - idle_action.frame_range[0]))
     idle = track.strips.new("Idle / reaction", start, idle_action)
+    idle.repeat = max(1.0, (END - start) / idle_duration)
     idle.blend_in = 10
     idle.blend_out = 10
     if not track.strips:
@@ -236,7 +248,7 @@ def set_nla(arm, actions, walk=True):
 
 climber, climber_rig, climber_actions = import_actor(male_path, "DISCIPLINE climber", (-0.45, -0.1, 0.0))
 distractor, distractor_rig, distractor_actions = import_actor(female_path, "DISTRACTION figure", (4.0, 0.35, 1.45))
-set_nla(climber_rig, climber_actions, True)
+set_nla(climber_rig, climber_actions, True, walk_until=260)
 set_nla(distractor_rig, distractor_actions, False)
 
 # Root motion follows the stair incline. The walk cycle covers the ascent; then the actor pauses at the landing.
@@ -248,10 +260,10 @@ def key_rotation(obj, frame, angle):
     obj.keyframe_insert(data_path="rotation_euler", frame=frame)
 
 key_location(climber, 1, (-1.45, -0.1, 0.0))
-key_location(climber, 310, (7.15, -0.1, 2.665))
-key_location(climber, 864, (7.15, -0.1, 3.25))
+key_location(climber, 260, (7.15, -0.1, 2.665))
+key_location(climber, 864, (7.15, -0.1, 2.665))
 key_rotation(climber, 1, 0)
-key_rotation(climber, 310, 0)
+key_rotation(climber, 260, 0)
 key_rotation(climber, 864, 0)
 key_location(distractor, 1, (4.0, 0.35, 1.45))
 key_location(distractor, 864, (4.0, 0.35, 1.45))
@@ -346,6 +358,8 @@ duration = float(data["format"]["duration"])
 stream = data["streams"][0]
 if duration < 35.5 or int(stream["width"]) != W or int(stream["height"]) != H:
     raise RuntimeError(f"Quality gate failed: duration={duration}, stream={stream}")
+if stream.get("avg_frame_rate") != f"{FPS}/1":
+    raise RuntimeError(f"Quality gate failed: expected {FPS} fps, got {stream.get('avg_frame_rate')}")
 if os.path.getsize(OUT) < 1_000_000:
     raise RuntimeError("Quality gate failed: MP4 is unexpectedly small.")
 if not os.path.exists(os.path.join(OUT_DIR, "preview.jpg")):
