@@ -372,10 +372,8 @@ def key_visibility(obj, visible_at_start, visible_at_end):
     obj.keyframe_insert(data_path="hide_render", frame=540)
     obj.hide_render = not visible_at_end
     obj.keyframe_insert(data_path="hide_render", frame=541)
-    if obj.animation_data and obj.animation_data.action:
-        for curve in obj.animation_data.action.fcurves:
-            for point in curve.keyframe_points:
-                point.interpolation = "CONSTANT"
+    # hide_render is a discrete boolean property; keyframe it directly.
+    # Do not access Action.fcurves: Blender 5 removed the legacy API.
 
 key_visibility(held_rose, True, False)
 key_visibility(ground_rose, False, True)
