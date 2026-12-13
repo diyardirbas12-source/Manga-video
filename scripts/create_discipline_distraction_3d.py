@@ -251,8 +251,10 @@ def set_nla(arm, actions, walk=True, walk_until=260):
         walk_strip = track.strips.new("Walk cycle", start, walk_action)
         walk_strip.repeat = max(1.0, (walk_until - start) / walk_duration)
         walk_strip.blend_in = 8
-        walk_strip.blend_out = 8
-        start = max(start, int(walk_strip.frame_end) - 6)
+        walk_strip.blend_out = 0
+        # NLA frame_end can lag behind repeat updates in Blender 5; use the
+        # planned transition frame to keep the next strip outside this strip.
+        start = int(walk_until) + 1
     idle_duration = max(1.0, float(idle_action.frame_range[1] - idle_action.frame_range[0]))
     idle = track.strips.new("Idle / reaction", start, idle_action)
     idle.repeat = max(1.0, (END - start) / idle_duration)
