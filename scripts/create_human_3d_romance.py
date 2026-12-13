@@ -361,13 +361,14 @@ bpy.ops.render.render(write_still=True)
 
 scene.render.image_settings.file_format = "PNG"
 scene.render.filepath = os.path.join(OUT_DIR, "frame_")
+scene.frame_step = 2  # Blender stores the animation sampling interval on the scene
 scene.frame_set(1)
-bpy.ops.render.render(animation=True, frame_step=2)
+bpy.ops.render.render(animation=True)
 
 # Encode a high-quality H.264 deliverable; remove intermediate frames after encoding.
 subprocess.run([
-    "ffmpeg", "-y", "-framerate", str(FPS),
-    "-pattern_type", "glob", "-framerate", "12",
+    "ffmpeg", "-y", "-framerate", "12",
+    "-pattern_type", "glob",
     "-i", os.path.join(OUT_DIR, "frame_*.png"),
     "-vf", "minterpolate=fps=24:mi_mode=mci:mc_mode=aobmc:me_mode=bidir:vsbmc=1",
     "-c:v", "libx264", "-preset", "medium", "-crf", "18",
