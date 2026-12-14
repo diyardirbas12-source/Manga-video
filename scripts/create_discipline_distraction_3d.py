@@ -21,6 +21,21 @@ elif "CYCLES" in available_engines:
     scene.render.engine = "CYCLES"
 else:
     raise RuntimeError(f"No supported render engine found: {tuple(available_engines)}")
+
+# Keep the original Eevee look while making CPU-only CI rendering practical.
+# Blender's defaults (64 TAA + 64 volumetric samples) are excessive for this
+# portrait animation; the final MP4 is still encoded at the original 720x1280.
+if scene.render.engine in {"BLENDER_EEVEE", "BLENDER_EEVEE_NEXT"}:
+    eevee = scene.eevee
+    if hasattr(eevee, "taa_render_samples"):
+        eevee.taa_render_samples = 16
+    if hasattr(eevee, "volumetric_samples"):
+        eevee.volumetric_samples = 16
+    if hasattr(eevee, "volumetric_tile_size"):
+        eevee.volumetric_tile_size = "16"
+    if hasattr(eevee, "use_volumetric_shadows"):
+        eevee.use_volumetric_shadows = False
+
 scene.render.resolution_x, scene.render.resolution_y = W, H
 scene.render.resolution_percentage = 100
 scene.render.fps = FPS
@@ -349,7 +364,9 @@ scene.render.image_settings.file_format = "JPEG"
 scene.render.filepath = os.path.join(OUT_DIR, "preview.jpg")
 bpy.ops.render.render(write_still=True)
 
-scene.render.resolution_percentage = 100
+# Render the source frames at 75% and upscale with a high-quality Lanczos
+# filter during encoding. This preserves the published 720x1280 dimensions.
+scene.render.resolution_percentage = 75
 scene.render.image_settings.file_format = "PNG"
 scene.render.filepath = os.path.join(OUT_DIR, "frame_")
 scene.frame_step = 2
@@ -360,7 +377,7 @@ bpy.ops.render.render(animation=True)
 subprocess.run([
     "ffmpeg", "-y", "-framerate", "12", "-pattern_type", "glob",
     "-i", os.path.join(OUT_DIR, "frame_*.png"),
-    "-vf", "minterpolate=fps=24:mi_mode=mci:mc_mode=aobmc:me_mode=bidir:vsbmc=1",
+    "-vf", "minterpolate=fps=24:mi_mode=mci:mc_mode=aobmc:me_mode=bidir:vsbmc=1,scale=720:1280:flags=lanczos",
     "-c:v", "libx264", "-preset", "medium", "-crf", "17",
     "-pix_fmt", "yuv420p", "-movflags", "+faststart", "-an", OUT
 ], check=True)
