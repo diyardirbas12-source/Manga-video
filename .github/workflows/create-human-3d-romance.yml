@@ -72,13 +72,24 @@ jobs:
             ffprobe -v error -show_entries format=duration,size -of default=noprint_wrappers=1 "$OUTPUT_MP4"
           fi
 
-      - name: Upload MP4 and preview
+      - name: Upload visual preflight
+        if: env.RENDER_MODE != 'full'
+        uses: actions/upload-artifact@v4
+        with:
+          name: cinematic-human-romance-preflight
+          path: |
+            output/preview.jpg
+            output/preflight_*.png
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload final MP4 and preview
+        if: env.RENDER_MODE == 'full'
         uses: actions/upload-artifact@v4
         with:
           name: cinematic-human-romance
           path: |
             output/romantic-human-3d.mp4
             output/preview.jpg
-            output/preflight_*.png
           if-no-files-found: error
           retention-days: 14
