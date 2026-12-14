@@ -4,6 +4,7 @@ on:
   push:
     paths:
       - 'scripts/create_human_3d_romance.py'
+      - 'assets/actors/*.json'
   workflow_dispatch:
     inputs:
       render_mode:
@@ -45,8 +46,8 @@ jobs:
           set -euo pipefail
           npx -y "ara3d@$ARA3D_VERSION" presets
           npx -y "ara3d@$ARA3D_VERSION" export \
-            --preset "Detective" \
-            --preset "The Female Executive" \
+            --params assets/actors/young_man.json \
+            --params assets/actors/young_woman.json \
             --detail high \
             --animations idle,walk,emotes,everyday,interaction \
             --out characters

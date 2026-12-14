@@ -229,10 +229,16 @@ def import_actor(path, label, x):
         raise RuntimeError(f"No baked animation clips were imported from {path}")
     return root, arm, actions
 
-male_path = next((p for p in glbs if "detective" in os.path.basename(p).lower()), glbs[0])
-female_path = next((p for p in glbs if "female" in os.path.basename(p).lower() or "executive" in os.path.basename(p).lower()), next(p for p in glbs if p != male_path))
+def normalized_stem(path):
+    return os.path.basename(path).lower().replace(" ", "_").replace("-", "_")
+
+male_path = next((p for p in glbs if "young_man" in normalized_stem(p)), glbs[0])
+female_path = next((p for p in glbs if "young_woman" in normalized_stem(p)), next(p for p in glbs if p != male_path))
+print("ACTOR_GLB_SELECTION", {"male": male_path, "female": female_path})
 male_root, male_arm, male_actions = import_actor(male_path, "Young man", -4.1)
 female_root, female_arm, female_actions = import_actor(female_path, "Young woman", 2.2)
+print("MALE_ANIMATION_CLIPS", [a.name for a in male_actions])
+print("FEMALE_ANIMATION_CLIPS", [a.name for a in female_actions])
 
 def action_for(actions, *terms):
     lowered = [a.lower() for a in terms]
