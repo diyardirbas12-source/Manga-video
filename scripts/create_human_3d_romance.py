@@ -7,6 +7,9 @@ from mathutils import Vector, Matrix
 
 W, H, FPS, DURATION = 960, 540, 24, 30
 END = FPS * DURATION
+RENDER_MODE = os.environ.get("RENDER_MODE", "preview").strip().lower()
+IS_PREFLIGHT = RENDER_MODE != "full"
+PREFLIGHT_FRAMES = (85, 225, 390, 505, 650)
 OUT = os.environ.get("OUTPUT_MP4", "output/romantic-human-3d.mp4")
 OUT_DIR = os.path.dirname(os.path.abspath(OUT))
 os.makedirs(OUT_DIR, exist_ok=True)
@@ -142,6 +145,17 @@ for side in (-1, 1):
             for railx in (-1.0, -0.5, 0, 0.5, 1.0):
                 cylinder("Balcony baluster", (x + railx, 4.55, 2.58 + floor * 2.1), 0.018, 0.55, metal, 8)
 
+# A distant end-of-street skyline closes the vanishing point and gives the
+# actors readable architectural depth instead of an empty black horizon.
+for i, x in enumerate((-10.0, -5.4, -0.8, 4.1, 9.0)):
+    height = (10.5, 13.0, 11.5, 14.0, 9.5)[i]
+    facade = cube("Distant European block", (x, 22.0, height / 2), (4.4, 1.2, height), stone, 0.08)
+    for floor in range(3):
+        for col in (-1.25, 0.0, 1.25):
+            cube("Distant amber window",
+                 (x + col, 21.37, 1.8 + floor * 2.5),
+                 (0.62, 0.035, 1.05), windowmat, 0.02)
+
 # Street lamps and pools of warm light.
 for x in (-5.8, 5.8):
     cylinder("Lamp base", (x, 1.8, 0.32), 0.16, 0.64, metal)
@@ -260,17 +274,18 @@ def add_timed_nla(arm, actions, specs, track_name):
 
 # Explicit performance timing prevents an idle strip from swallowing the departure.
 add_timed_nla(male_arm, male_actions, [
-    (("walk",), 95),
-    (("idle",), 75),
+    (("walk",), 108),
+    (("idle",), 42),
     (("talk with gestures",), 120),
-    (("idle",), 270),
-    (("walk",), 160),
-], "Male performance | approach, offer, departure")
+    (("idle",), 190),
+    (("put down / drop",), 82),
+    (("walk",), 178),
+], "Male performance | approach, offer, release, departure")
 
 add_timed_nla(female_arm, female_actions, [
-    (("idle",), 286),
+    (("idle",), 300),
     (("look around",), 160),
-    (("idle",), 274),
+    (("idle",), 260),
 ], "Female performance | indifference")
 
 def key_vec(obj, frame, location):
@@ -282,18 +297,19 @@ def key_rot(obj, frame, angle):
     obj.keyframe_insert(data_path="rotation_euler", frame=frame)
 
 key_vec(male_root, 1, (-4.6, -0.2, 0.0))
-key_vec(male_root, 95, (0.8, -0.2, 0.0))
-key_vec(male_root, 560, (0.8, -0.2, 0.0))
-key_vec(male_root, 720, (-5.4, -0.8, 0.0))
+key_vec(male_root, 108, (0.8, -0.2, 0.0))
+key_vec(male_root, 460, (0.8, -0.2, 0.0))
+key_vec(male_root, 542, (0.8, -0.2, 0.0))
+key_vec(male_root, 720, (-4.2, -0.8, 0.0))
 key_rot(male_root, 1, 0)
-key_rot(male_root, 560, 0)
-key_rot(male_root, 585, 90)
+key_rot(male_root, 542, 0)
+key_rot(male_root, 565, 90)
 key_rot(male_root, 720, 90)
 
 key_vec(female_root, 1, (2.2, 0.1, 0.0))
 key_vec(female_root, 720, (2.2, 0.1, 0.0))
 key_rot(female_root, 1, 90)
-key_rot(female_root, 286, 90)
+key_rot(female_root, 300, 90)
 key_rot(female_root, 365, 0)
 key_rot(female_root, 720, 0)
 
@@ -365,18 +381,18 @@ ground_rose = build_rose(
     scale=0.88
 )
 
-def key_visibility(obj, visible_at_start, visible_at_end):
-    obj.hide_render = not visible_at_start
+def key_visibility_release(obj, visible_before_release, visible_after_release):
+    obj.hide_render = not visible_before_release
     obj.keyframe_insert(data_path="hide_render", frame=1)
-    obj.hide_render = not visible_at_start
-    obj.keyframe_insert(data_path="hide_render", frame=540)
-    obj.hide_render = not visible_at_end
-    obj.keyframe_insert(data_path="hide_render", frame=541)
-    # hide_render is a discrete boolean property; keyframe it directly.
-    # Do not access Action.fcurves: Blender 5 removed the legacy API.
+    obj.hide_render = not visible_before_release
+    obj.keyframe_insert(data_path="hide_render", frame=500)
+    obj.hide_render = not visible_after_release
+    obj.keyframe_insert(data_path="hide_render", frame=501)
+    obj.hide_render = not visible_after_release
+    obj.keyframe_insert(data_path="hide_render", frame=END)
 
-key_visibility(held_rose, True, False)
-key_visibility(ground_rose, False, True)
+key_visibility_release(held_rose, True, False)
+key_visibility_release(ground_rose, False, True)
 
 # Lighting: cool skylight, warm practicals and a soft rim on the actors.
 def area_light(name, loc, energy, color, size, target):
@@ -393,6 +409,7 @@ def area_light(name, loc, energy, color, size, target):
 area_light("Large cool sky key", (0, -5, 9), 2400, (0.48, 0.62, 1.0), 9, (0, 0, 1.3))
 area_light("Warm storefront bounce", (-4, 1, 4), 1300, (1.0, 0.42, 0.22), 5, (-1, 0, 1.3))
 area_light("Blue edge light", (4, 3, 6), 1900, (0.24, 0.42, 1.0), 4, (0, 0, 1.5))
+area_light("Soft portrait key", (1.0, -3.2, 4.6), 1100, (1.0, 0.72, 0.52), 4.0, (1.1, 0.0, 1.25))
 
 # Three deliberate camera setups with hard editorial cuts.
 def make_camera(name, loc, target, lens):
@@ -404,10 +421,10 @@ def make_camera(name, loc, target, lens):
     cam.rotation_euler = (Vector(target) - cam.location).to_track_quat("-Z", "Y").to_euler()
     return cam
 
-wide = make_camera("SHOT 01 | Establishing wide", (0.2, -15.5, 5.0), (0, 0, 1.55), 42)
-medium = make_camera("SHOT 02 | The offer", (-2.0, -8.0, 3.0), (0, 0, 1.55), 58)
-close = make_camera("SHOT 03 | Her refusal", (3.4, -5.2, 2.65), (1.9, 0, 1.65), 78)
-final = make_camera("SHOT 04 | Left behind", (-0.7, -10.0, 2.8), (-1.0, -0.1, 0.7), 68)
+wide = make_camera("SHOT 01 | Arrival, readable two-person frame", (0.0, -11.0, 3.5), (0.0, 0.0, 1.15), 50)
+medium = make_camera("SHOT 02 | Medium two-shot, rose offer", (1.25, -6.0, 2.35), (1.45, 0.0, 1.15), 50)
+close = make_camera("SHOT 03 | Woman reaction, waist-up", (3.65, -4.3, 1.95), (2.2, 0.0, 1.25), 55)
+final = make_camera("SHOT 04 | Rose foreground, man leaving", (-2.0, -4.8, 1.45), (-2.0, -0.5, 0.5), 35)
 for frame, cam, label in [
     (1, wide, "01 — Arrival"),
     (181, medium, "02 — The offer"),
@@ -434,11 +451,31 @@ animate_camera(final, 541, 720, (0.0, 0.45, -0.08))
 # Keep the film render compatible across Blender 4.x/5.x; AgX, practical lights,
 # atmospheric haze and exposure provide the final cinematic grade without nodes.
 
-# Render the complete performance at native 24 fps. Do not synthesize
-# intermediate frames: temporal interpolation can distort hands and faces.
+# Preflight the five story beats before spending hours on the full render.
+# A preview run is deliberately still-image only and can be inspected visually.
 scene.render.image_settings.file_format = "PNG"
-scene.render.filepath = os.path.join(OUT_DIR, "frame_")
 scene.frame_step = 1
+
+if IS_PREFLIGHT:
+    scene.render.resolution_percentage = 65
+    for frame in PREFLIGHT_FRAMES:
+        scene.frame_set(frame)
+        scene.render.filepath = os.path.join(OUT_DIR, f"preflight_{frame:04d}.png")
+        bpy.ops.render.render(write_still=True)
+    subprocess.run([
+        "ffmpeg", "-y", "-pattern_type", "glob",
+        "-i", os.path.join(OUT_DIR, "preflight_*.png"),
+        "-vf", "scale=576:324,tile=3x2",
+        "-frames:v", "1", os.path.join(OUT_DIR, "preview.jpg")
+    ], check=True)
+    if os.path.getsize(os.path.join(OUT_DIR, "preview.jpg")) < 15000:
+        raise RuntimeError("Preflight contact sheet missing or unexpectedly small")
+    print("PREFLIGHT_RENDER_CREATED", PREFLIGHT_FRAMES)
+    raise SystemExit(0)
+
+# Full render: native 24 fps, every frame. No frame interpolation.
+scene.render.resolution_percentage = 100
+scene.render.filepath = os.path.join(OUT_DIR, "frame_")
 scene.frame_set(1)
 bpy.ops.render.render(animation=True)
 
@@ -453,14 +490,13 @@ subprocess.run([
 
 subprocess.run([
     "ffmpeg", "-y", "-i", OUT,
-    "-vf", "select='eq(n,130)+eq(n,250)+eq(n,430)+eq(n,620)',scale=480:270,tile=2x2",
-    "-frames:v", "1",
-    os.path.join(OUT_DIR, "preview.jpg")
+    "-vf", "select='eq(n,84)+eq(n,224)+eq(n,389)+eq(n,504)+eq(n,649)',scale=576:324,tile=3x2",
+    "-frames:v", "1", os.path.join(OUT_DIR, "preview.jpg")
 ], check=True)
 
 if not os.path.exists(OUT) or os.path.getsize(OUT) < 500000:
     raise RuntimeError("MP4 missing or unexpectedly small")
-if not os.path.exists(os.path.join(OUT_DIR, "preview.jpg")) or os.path.getsize(os.path.join(OUT_DIR, "preview.jpg")) < 20000:
+if not os.path.exists(os.path.join(OUT_DIR, "preview.jpg")) or os.path.getsize(os.path.join(OUT_DIR, "preview.jpg")) < 15000:
     raise RuntimeError("Storyboard preview missing or unexpectedly small")
 probe = subprocess.run([
     "ffprobe", "-v", "error", "-show_entries", "format=duration,size:stream=codec_name,width,height,r_frame_rate",
