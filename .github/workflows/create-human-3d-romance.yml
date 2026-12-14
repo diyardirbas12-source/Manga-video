@@ -5,6 +5,7 @@ on:
     paths:
       - 'scripts/create_human_3d_romance.py'
       - 'assets/actors/*.json'
+      - 'assets/props/README.md'
   workflow_dispatch:
     inputs:
       render_mode:
@@ -53,6 +54,22 @@ jobs:
             --out characters
           find characters -maxdepth 2 -type f -name '*.glb' -printf '%p %s bytes\\n'
           test "$(find characters -maxdepth 2 -type f -name '*.glb' | wc -l)" -ge 2
+
+      - name: Download CC0 red rose prop
+        run: |
+          set -euo pipefail
+          mkdir -p assets/props
+          curl -fL --retry 4 --retry-delay 2 \
+            "https://cdn.mint.gg/owned-artifacts/71823bac03b9fe6874a0a5fba3b584d9681394b7f788045e99f0492f1a4f91fe" \
+            -o assets/props/red-rose-flower.glb
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("assets/props/red-rose-flower.glb")
+          data = p.read_bytes()
+          if len(data) < 1_000_000 or data[:4] != b"glTF":
+              raise SystemExit("The CC0 rose asset download is not a valid GLB")
+          print("ROSE_GLB_VERIFIED", len(data), "bytes")
+          PY
 
       - name: Install Blender and FFmpeg
         run: |

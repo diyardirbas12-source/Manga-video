@@ -9,7 +9,7 @@ W, H, FPS, DURATION = 960, 540, 24, 30
 END = FPS * DURATION
 RENDER_MODE = os.environ.get("RENDER_MODE", "preview").strip().lower()
 IS_PREFLIGHT = RENDER_MODE != "full"
-PREFLIGHT_FRAMES = (85, 225, 390, 505, 650)
+PREFLIGHT_FRAMES = (85, 225, 390, 505, 560, 650)
 OUT = os.environ.get("OUTPUT_MP4", "output/romantic-human-3d.mp4")
 OUT_DIR = os.path.dirname(os.path.abspath(OUT))
 os.makedirs(OUT_DIR, exist_ok=True)
@@ -309,8 +309,8 @@ key_vec(male_root, 542, (0.8, -0.2, 0.0))
 key_vec(male_root, 720, (-4.2, -0.8, 0.0))
 key_rot(male_root, 1, 0)
 key_rot(male_root, 542, 0)
-key_rot(male_root, 565, 90)
-key_rot(male_root, 720, 90)
+key_rot(male_root, 565, -90)
+key_rot(male_root, 720, -90)
 
 key_vec(female_root, 1, (2.2, 0.1, 0.0))
 key_vec(female_root, 720, (2.2, 0.1, 0.0))
@@ -324,11 +324,49 @@ key_rot(female_root, 720, 0)
 if "WeaponR" not in male_arm.data.bones:
     raise RuntimeError("The male rig has no WeaponR hand socket; refusing a handless prop shot")
 
-def build_rose(label, parent_armature=None, parent_bone=None, location=(0.0, 0.0, 0.0), rotation=(0.0, 0.0, 0.0), scale=1.0):
-    root = bpy.data.objects.new(label + " | rose root", None)
+ROSE_GLB = os.path.join("assets", "props", "red-rose-flower.glb")
+if not os.path.exists(ROSE_GLB):
+    raise RuntimeError("The CC0 rose GLB is missing; refusing to render a primitive substitute")
+
+def build_rose(label, parent_armature=None, parent_bone=None,
+               location=(0.0, 0.0, 0.0), rotation=(0.0, 0.0, 0.0), scale=0.3):
+    before_objects = set(bpy.data.objects)
+    bpy.ops.import_scene.gltf(filepath=os.path.abspath(ROSE_GLB))
+    imported = [o for o in bpy.data.objects if o not in before_objects]
+    meshes = [o for o in imported if o.type == "MESH"]
+    if len(meshes) != 1:
+        raise RuntimeError(f"Expected one textured rose mesh from {ROSE_GLB}; found {len(meshes)}")
+
+    mesh = meshes[0]
+    # The source GLB is Y-up. Find the stem end along its longest local axis
+    # and move that point to the object origin so it can sit in the hand socket.
+    vertices = [v.co.copy() for v in mesh.data.vertices]
+    mins = [min(v[i] for v in vertices) for i in range(3)]
+    maxs = [max(v[i] for v in vertices) for i in range(3)]
+    spans = [maxs[i] - mins[i] for i in range(3)]
+    long_axis = max(range(3), key=lambda i: spans[i])
+    threshold = mins[long_axis] + spans[long_axis] * 0.015
+    base_vertices = [v for v in vertices if v[long_axis] <= threshold]
+    if not base_vertices:
+        raise RuntimeError("Could not locate the base of the rose stem")
+    base = Vector((
+        sum(v.x for v in base_vertices) / len(base_vertices),
+        sum(v.y for v in base_vertices) / len(base_vertices),
+        sum(v.z for v in base_vertices) / len(base_vertices)
+    ))
+    for vertex in mesh.data.vertices:
+        vertex.co -= base
+
+    # Preserve the GLB import's Y-up to Blender Z-up orientation and PBR mesh.
+    imported_rotation = mesh.matrix_world.to_quaternion()
+    imported_scale = mesh.matrix_world.to_scale()
+    for obj in imported:
+        if obj != mesh:
+            bpy.data.objects.remove(obj, do_unlink=True)
+
+    root = bpy.data.objects.new(label + " | rose socket", None)
     scene.collection.objects.link(root)
-    root.empty_display_type = "SPHERE"
-    root.empty_display_size = 0.025
+    root.empty_display_type = "PLAIN_AXES"
     if parent_armature is not None:
         root.parent = parent_armature
         root.parent_type = "BONE"
@@ -337,39 +375,14 @@ def build_rose(label, parent_armature=None, parent_bone=None, location=(0.0, 0.0
     root.rotation_euler = rotation
     root.scale = (scale, scale, scale)
 
-    stem_obj = cylinder(label + " | stem", (0.0, 0.0, 0.0), 0.009, 0.34, leafmat, 12)
-    stem_obj.rotation_euler[0] = math.radians(90)
-    stem_obj.parent = root
-    stem_obj.location = (0.0, -0.01, 0.0)
-
-    for index, side in enumerate((-1.0, 1.0)):
-        bpy.ops.mesh.primitive_uv_sphere_add(segments=16, ring_count=8, radius=0.045, location=(0.0, 0.0, 0.0))
-        leaf = bpy.context.object
-        leaf.name = label + " | leaf"
-        leaf.data.materials.append(leafmat)
-        leaf.parent = root
-        leaf.location = (side * 0.025, -0.035 + index * 0.045, side * 0.018)
-        leaf.scale = (0.55, 0.85, 0.22)
-        leaf.rotation_euler[1] = side * math.radians(28)
-
-    for index in range(7):
-        angle = index * math.tau / 7.0
-        bpy.ops.mesh.primitive_uv_sphere_add(segments=20, ring_count=12, radius=0.052, location=(0.0, 0.0, 0.0))
-        petal = bpy.context.object
-        petal.name = label + " | outer petal"
-        petal.data.materials.append(rose_red)
-        petal.parent = root
-        petal.location = (math.cos(angle) * 0.036, 0.17, math.sin(angle) * 0.036)
-        petal.scale = (0.78, 0.48, 0.66)
-        petal.rotation_euler[1] = -angle
-
-    bpy.ops.mesh.primitive_uv_sphere_add(segments=20, ring_count=12, radius=0.034, location=(0.0, 0.0, 0.0))
-    bud = bpy.context.object
-    bud.name = label + " | rose centre"
-    bud.data.materials.append(rose_red)
-    bud.parent = root
-    bud.location = (0.0, 0.185, 0.0)
-    bud.scale = (0.78, 0.68, 0.78)
+    mesh.name = label + " | textured GLB mesh"
+    mesh.parent = root
+    mesh.matrix_parent_inverse = Matrix.Identity(4)
+    mesh.location = (0.0, 0.0, 0.0)
+    mesh.rotation_mode = "QUATERNION"
+    mesh.rotation_quaternion = imported_rotation
+    mesh.scale = imported_scale
+    bpy.context.view_layer.update()
     return root
 
 held_rose = build_rose(
@@ -377,28 +390,47 @@ held_rose = build_rose(
     parent_armature=male_arm,
     parent_bone="WeaponR",
     location=(0.0, 0.015, 0.015),
-    rotation=(0.0, 0.0, 0.0),
-    scale=1.0
+    rotation=(math.radians(18), 0.0, math.radians(-10)),
+    scale=0.32
 )
 ground_rose = build_rose(
     "Rose left on wet pavement",
-    location=(-0.72, -0.55, 0.10),
-    rotation=(math.radians(8), 0.0, math.radians(82)),
-    scale=0.88
+    location=(-1.9, -0.55, 0.025),
+    rotation=(0.0, math.radians(-90), math.radians(82)),
+    scale=0.30
 )
 
-def key_visibility_release(obj, visible_before_release, visible_after_release):
-    obj.hide_render = not visible_before_release
-    obj.keyframe_insert(data_path="hide_render", frame=1)
-    obj.hide_render = not visible_before_release
-    obj.keyframe_insert(data_path="hide_render", frame=500)
-    obj.hide_render = not visible_after_release
-    obj.keyframe_insert(data_path="hide_render", frame=501)
-    obj.hide_render = not visible_after_release
-    obj.keyframe_insert(data_path="hide_render", frame=END)
+def object_hierarchy(root):
+    pending = [root]
+    found = []
+    while pending:
+        current = pending.pop()
+        found.append(current)
+        pending.extend(list(current.children))
+    return found
+
+def key_visibility_release(root, visible_before_release, visible_after_release):
+    for obj in object_hierarchy(root):
+        obj.hide_render = not visible_before_release
+        obj.keyframe_insert(data_path="hide_render", frame=1)
+        obj.hide_render = not visible_before_release
+        obj.keyframe_insert(data_path="hide_render", frame=500)
+        obj.hide_render = not visible_after_release
+        obj.keyframe_insert(data_path="hide_render", frame=501)
+        obj.hide_render = not visible_after_release
+        obj.keyframe_insert(data_path="hide_render", frame=END)
 
 key_visibility_release(held_rose, True, False)
 key_visibility_release(ground_rose, False, True)
+
+# Assert that both the GLB mesh and its socket obey the exact story hand-off.
+scene.frame_set(85)
+if any(o.hide_render for o in object_hierarchy(held_rose)) or any(not o.hide_render for o in object_hierarchy(ground_rose)):
+    raise RuntimeError("Rose visibility preflight failed before the offer")
+scene.frame_set(650)
+if any(not o.hide_render for o in object_hierarchy(held_rose)) or any(o.hide_render for o in object_hierarchy(ground_rose)):
+    raise RuntimeError("Rose visibility preflight failed after the hand-off")
+scene.frame_set(1)
 
 # Lighting: cool skylight, warm practicals and a soft rim on the actors.
 def area_light(name, loc, energy, color, size, target):
@@ -427,10 +459,13 @@ def make_camera(name, loc, target, lens):
     cam.rotation_euler = (Vector(target) - cam.location).to_track_quat("-Z", "Y").to_euler()
     return cam
 
-wide = make_camera("SHOT 01 | Arrival, readable two-person frame", (0.0, -11.0, 3.5), (0.0, 0.0, 1.15), 50)
+wide = make_camera("SHOT 01 | Arrival, two-person establishing frame", (0.0, -10.0, 3.3), (0.0, 0.0, 1.15), 50)
 medium = make_camera("SHOT 02 | Medium two-shot, rose offer", (1.25, -6.0, 2.35), (1.45, 0.0, 1.15), 50)
-close = make_camera("SHOT 03 | Woman reaction, waist-up", (3.65, -4.3, 1.95), (2.2, 0.0, 1.25), 55)
-final = make_camera("SHOT 04 | Rose foreground, man leaving", (-2.0, -4.8, 1.45), (-2.0, -0.5, 0.5), 35)
+close = make_camera("SHOT 03 | Isolated female reaction close-up", (4.5, -3.0, 1.8), (2.2, 0.0, 1.3), 72)
+close.data.dof.use_dof = True
+close.data.dof.focus_distance = (Vector((2.2, 0.0, 1.3)) - close.location).length
+close.data.dof.aperture_fstop = 4.0
+final = make_camera("SHOT 04 | Rose foreground, man walking away", (-2.2, -5.2, 2.0), (-2.0, -0.55, 0.65), 50)
 for frame, cam, label in [
     (1, wide, "01 — Arrival"),
     (181, medium, "02 — The offer"),
