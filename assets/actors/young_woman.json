@@ -5,30 +5,6 @@
   "preset": "Athletic woman",
   "params": {
     "name": "Young Woman",
-    "gender": 0,
-    "ageYears": 23,
-    "attractiveness": 0.75,
-    "makeup": 0.16,
-    "eyeMakeup": "soft",
-    "lipstick": "nude",
-    "weight": 0.47,
-    "height": 0.5,
-    "skin": "auto",
-    "eyes": "darkbrown",
-    "hair": "long01",
-    "hairColor": "#211817",
-    "facialHair": "none",
-    "hat": "none",
-    "outfit": "female_casualsuit01",
-    "outfitTint": "#633247",
-    "outfitPattern": "solid",
-    "shoes": "sneakers",
-    "carry": "none",
-    "earrings": "none",
-    "detail": "high",
-    "faceBones": true,
-    "faceShapes": true,
-    "speechShapes": true,
-    "restPose": "A"
+    "ageYears": 23
   }
 }

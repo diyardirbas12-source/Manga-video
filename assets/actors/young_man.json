@@ -5,27 +5,6 @@
   "preset": "Athletic man",
   "params": {
     "name": "Young Man",
-    "gender": 1,
-    "ageYears": 25,
-    "attractiveness": 0.72,
-    "muscle": 0.48,
-    "weight": 0.48,
-    "height": 0.53,
-    "skin": "auto",
-    "eyes": "darkbrown",
-    "hair": "short02",
-    "hairColor": "#241A16",
-    "facialHair": "none",
-    "hat": "none",
-    "outfit": "male_casualsuit03",
-    "outfitTint": "#28394E",
-    "outfitPattern": "solid",
-    "shoes": "sneakers",
-    "carry": "none",
-    "detail": "high",
-    "faceBones": true,
-    "faceShapes": true,
-    "speechShapes": true,
-    "restPose": "A"
+    "ageYears": 25
   }
 }

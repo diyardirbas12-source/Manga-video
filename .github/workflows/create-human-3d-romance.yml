@@ -46,6 +46,9 @@ jobs:
         run: |
           set -euo pipefail
           npx -y "ara3d@$ARA3D_VERSION" presets
+          echo "=== INSTALLED ARA3D CHARACTER SCHEMA ==="
+          npx -y "ara3d@$ARA3D_VERSION" schema character
+          echo "=== END CHARACTER SCHEMA ==="
           npx -y "ara3d@$ARA3D_VERSION" export \
             --params assets/actors/young_man.json \
             --params assets/actors/young_woman.json \
