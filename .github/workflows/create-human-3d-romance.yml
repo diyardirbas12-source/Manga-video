@@ -80,6 +80,5 @@ jobs:
             output/romantic-human-3d.mp4
             output/preview.jpg
             output/preflight_*.png
-            output/preflight_*.png
           if-no-files-found: error
           retention-days: 14
