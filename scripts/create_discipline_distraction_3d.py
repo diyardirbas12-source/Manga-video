@@ -364,18 +364,18 @@ scene.render.image_settings.file_format = "JPEG"
 scene.render.filepath = os.path.join(OUT_DIR, "preview.jpg")
 bpy.ops.render.render(write_still=True)
 
-# Render the source frames at 75% and upscale with a high-quality Lanczos
-# filter during encoding. This preserves the published 720x1280 dimensions.
+# Render 8 source frames per second at 75% resolution, then use motion-compensated
+# interpolation to create the final 24 fps 720x1280 video.
 scene.render.resolution_percentage = 75
 scene.render.image_settings.file_format = "PNG"
 scene.render.filepath = os.path.join(OUT_DIR, "frame_")
-scene.frame_step = 2
+scene.frame_step = 3
 scene.frame_set(1)
 bpy.ops.render.render(animation=True)
 
-# Encode at 12 fps then motion-interpolate to 24 fps for smoother playback.
+# Encode the 8 fps source sequence with motion-compensated interpolation to 24 fps.
 subprocess.run([
-    "ffmpeg", "-y", "-framerate", "12", "-pattern_type", "glob",
+    "ffmpeg", "-y", "-framerate", "8", "-pattern_type", "glob",
     "-i", os.path.join(OUT_DIR, "frame_*.png"),
     "-vf", "minterpolate=fps=24:mi_mode=mci:mc_mode=aobmc:me_mode=bidir:vsbmc=1,scale=720:1280:flags=lanczos",
     "-c:v", "libx264", "-preset", "medium", "-crf", "17",
