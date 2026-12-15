@@ -90,6 +90,29 @@ jobs:
           kt = kotlin_path.read_text(encoding="utf-8")
           kt = kt.replace("import androidx.media3.common.util.UnstableApi\\n", "")
           kt = kt.replace("@OptIn(UnstableApi::class)\\n", "")
+          inset_marker = "        webView.setBackgroundColor(android.graphics.Color.rgb(16, 17, 23))\\n"
+          inset_code = """        webView.setOnApplyWindowInsetsListener { view, insets ->
+              val values = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                  val bars = insets.getInsets(android.view.WindowInsets.Type.systemBars())
+                  intArrayOf(bars.left, bars.top, bars.right, bars.bottom)
+              } else {
+                  @Suppress("DEPRECATION")
+                  val legacy = intArrayOf(
+                      insets.systemWindowInsetLeft,
+                      insets.systemWindowInsetTop,
+                      insets.systemWindowInsetRight,
+                      insets.systemWindowInsetBottom
+                  )
+                  legacy
+              }
+              view.setPadding(values[0], values[1], values[2], values[3])
+              insets
+          }
+          """
+          if inset_marker not in kt:
+              raise SystemExit("WebView background insertion point not found")
+          if "webView.setOnApplyWindowInsetsListener" not in kt:
+              kt = kt.replace(inset_marker, inset_marker + inset_code, 1)
           kotlin_path.write_text(kt, encoding="utf-8")
 
           readme = root / "README_AR.md"
@@ -121,6 +144,7 @@ jobs:
           test -f "$APP/app/src/main/assets/www/app.js"
           grep -q 'Number.isFinite(video.duration)' "$APP/app/src/main/assets/www/app.js"
           grep -q 'previous\[y\*can.width+x\]' "$APP/app/src/main/assets/www/app.js"
+          grep -q 'setOnApplyWindowInsetsListener' "$APP/app/src/main/java/com/clipforge/ai/MainActivity.kt"
           node --check "$APP/app/src/main/assets/www/app.js"
           python3 - <<'PY'
           import xml.etree.ElementTree as ET
