@@ -43,15 +43,20 @@ jobs:
           module = root / "app/build.gradle.kts"
           p = project.read_text(encoding="utf-8")
           a = module.read_text(encoding="utf-8")
-          if 'version "8.6.1"' not in p or "compileSdk = 35" not in a:
+          if 'version "8.6.1"' not in p or 'version "2.0.21"' not in p or "compileSdk = 35" not in a:
               raise SystemExit("Unexpected Android build configuration; refusing blind version patch")
-          p = p.replace('version "8.6.1"', 'version "8.13.2"', 1)
+          p = p.replace('version "8.6.1"', 'version "8.11.1"', 1)
+          p = p.replace('version "2.0.21"', 'version "2.2.21"', 1)
           a = a.replace("compileSdk = 35", "compileSdk = 36", 1)
           project.write_text(p, encoding="utf-8")
           module.write_text(a, encoding="utf-8")
           readme = root / "README_AR.md"
           r = readme.read_text(encoding="utf-8")
-          r = r.replace("## المكونات الحالية", "## متطلبات البناء\n\n- Android Gradle Plugin 8.13.2 وGradle 8.13 وJDK 17.\n- compileSdk 36 وminSdk 29 (Android 10).\n\n## المكونات الحالية")
+          marker = "## ما يتضمنه الإصدار 0.3.0"
+          requirements = "## متطلبات البناء\\n\\n- Android Gradle Plugin 8.11.1 وKotlin Gradle Plugin 2.2.21 وGradle 8.13 وJDK 17.\\n- compileSdk 36 وminSdk 29 (Android 10).\\n\\n"
+          if marker not in r:
+              raise SystemExit("README build section marker not found")
+          r = r.replace(marker, requirements + marker, 1)
           readme.write_text(r, encoding="utf-8")
           PY
           tar -czf /tmp/clipforge-ai-patched.tar.gz -C ClipForgeAI ClipForge_AI_Android
