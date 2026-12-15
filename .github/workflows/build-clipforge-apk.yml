@@ -170,7 +170,7 @@ jobs:
               raise SystemExit("onDestroy declaration not found")
           kt = kt.replace(
               destroy_marker,
-              destroy_marker + "        activityDestroyed = true\\n        nativeCancelRequested = true\\n",
+              destroy_marker + "        activityDestroyed = true\n        nativeCancelRequested = true\n",
               1
           )
           new_method = r"""
