@@ -53,12 +53,13 @@ jobs:
           readme = root / "README_AR.md"
           r = readme.read_text(encoding="utf-8")
           marker = "## ما يتضمنه الإصدار 0.3.0"
-          requirements = """## متطلبات البناء
-
-- Android Gradle Plugin 8.11.1 وKotlin Gradle Plugin 2.2.21 وGradle 8.13 وJDK 17.
-- compileSdk 36 وminSdk 29 (Android 10).
-
-"""
+          requirements = "\n".join([
+              "## متطلبات البناء",
+              "",
+              "- Android Gradle Plugin 8.11.1 وKotlin Gradle Plugin 2.2.21 وGradle 8.13 وJDK 17.",
+              "- compileSdk 36 وminSdk 29 (Android 10).",
+              "",
+          ]) + "\n"
           if marker not in r:
               raise SystemExit("README build section marker not found")
           r = r.replace(marker, requirements + marker, 1)
