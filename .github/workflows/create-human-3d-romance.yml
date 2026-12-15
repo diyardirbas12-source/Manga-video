@@ -95,21 +95,21 @@ jobs:
               print("ENVIRONMENT_GLB_VERIFIED", p, len(data), "bytes")
           PY
 
-      - name: Validate cinematic edit and audio toolchain
+      - name: Validate cinematic edit script syntax
         run: |
           set -euo pipefail
           python3 -m py_compile scripts/finalize_romance.py
+
+      - name: Install Blender and FFmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y blender ffmpeg python3-numpy python3-pil fonts-noto-core libegl1 libgl1 libx11-6 libxxf86vm1 libxfixes3 libxrender1 libxkbcommon0 libsm6
           python3 - <<'PY'
           import numpy
           from PIL import features
           assert features.check_feature("raqm"), "Pillow RAQM is required for Arabic title cards"
           print("POSTPRODUCTION_DEPENDENCIES_OK", numpy.__version__)
           PY
-
-      - name: Install Blender and FFmpeg
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y blender ffmpeg python3-numpy python3-pil fonts-noto-core libegl1 libgl1 libx11-6 libxxf86vm1 libxfixes3 libxrender1 libxkbcommon0 libsm6
           blender --version
           blender -b --python-expr "import sys; print('BLENDER_PYTHON', sys.version); print('BLENDER_PATHS', sys.path); import numpy; print('NUMPY_OK', numpy.__version__)"
           ffmpeg -version | head -n 1
