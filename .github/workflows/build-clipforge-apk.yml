@@ -84,12 +84,15 @@ jobs:
           python3 - <<'PY'
           from pathlib import Path
           source = Path("ClipForgeAI/ClipForge_AI_Android/app/src/main/java/com/clipforge/ai/MainActivity.kt")
-          text = source.read_text(encoding="utf-8")
-          old = "        fun finishSave(): Boolean {\\n            val uri = pendingOutputUri\\n            try {"
-          new = "        fun finishSave(): Boolean {\\n            val uri = pendingOutputUri\\n            return try {"
-          if text.count(old) != 1:
-              raise SystemExit("Expected finishSave() source pattern exactly once")
-          source.write_text(text.replace(old, new), encoding="utf-8")
+          lines = source.read_text(encoding="utf-8").splitlines()
+          positions = [i for i, line in enumerate(lines) if line.strip() == "fun finishSave(): Boolean {"]
+          if len(positions) != 1:
+              raise SystemExit("Expected finishSave() declaration exactly once")
+          index = positions[0]
+          if lines[index + 2].strip() != "try {":
+              raise SystemExit("Unexpected finishSave() body")
+          lines[index + 2] = lines[index + 2].replace("try {", "return try {", 1)
+          source.write_text("\n".join(lines) + "\n", encoding="utf-8")
           PY
 
       - name: Build debug APK
