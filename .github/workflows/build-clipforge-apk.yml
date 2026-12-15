@@ -59,6 +59,9 @@ jobs:
                   "const duration=video.duration||item.duration;if(!duration)throw new Error(`مدة الفيديو غير معروفة: ${item.file.name}`);",
                   "const duration=Number.isFinite(video.duration)&&video.duration>0?video.duration:item.duration;if(!Number.isFinite(duration)||duration<.7)throw new Error(`مدة الفيديو غير صالحة أو أقصر من 0.7 ثانية: ${item.file.name}`);"
               ),
+                  "const step=Math.max(.85,Math.min(5,Math.max(clipLength/3,duration/70)));",
+                  "const step=Math.max(.85,duration/70);"
+              ),
               (
                   "const data=c.getImageData(0,0,can.width,can.height).data;",
                   "const data=c.getImageData(0,0,can.width,can.height).data;const currentLuminance=new Uint8Array(can.width*can.height);"
@@ -83,6 +86,43 @@ jobs:
           for old, new in replacements:
               if old not in js:
                   raise SystemExit("Expected JavaScript logic not found; refusing unsafe patch: " + old[:80])
+              js = js.replace(old, new, 1)
+          js_path.write_text(js, encoding="utf-8")
+
+          # Keep browser fallback music streaming instead of decoding the complete track into RAM.
+          stream_replacements = [
+              (
+                  "const AudioCtx=window.AudioContext||window.webkitAudioContext;if(!AudioCtx)throw new Error('تحليل الموسيقى غير مدعوم في هذا المتصفح.');",
+                  "const AudioCtx=window.AudioContext||window.webkitAudioContext;if(!AudioCtx)throw new Error('تحليل الموسيقى غير مدعوم في هذا المتصفح.');if(file.size>40*1024*1024)throw new Error('حجم الموسيقى أكبر من 40 MB؛ سيُستخدم إيقاع القالب مع الاحتفاظ بالموسيقى في التصدير.');"
+              ),
+              (
+                  "async function renderVideo(timeline,template,musicData){",
+                  "async function renderVideo(timeline,template){"
+              ),
+              (
+                  "let videoSource=null,videoGain=null,musicSource=null,musicGain=null,focus={x:.5,y:.5},recorder=null;",
+                  "let videoSource=null,videoGain=null,musicSource=null,musicGain=null,musicElement=null,focus={x:.5,y:.5},recorder=null;"
+              ),
+              (
+                  "if(musicData){musicSource=audioCtx.createBufferSource();musicSource.buffer=musicData.buffer;musicSource.loop=true;musicGain=audioCtx.createGain();musicGain.gain.value=.26;musicSource.connect(musicGain);musicGain.connect(mix);musicGain.connect(audioCtx.destination);}",
+                  "if(state.music){musicElement=document.createElement('audio');musicElement.preload='auto';musicElement.loop=true;musicElement.src=state.music.url;musicElement.style.position='fixed';musicElement.style.left='-10000px';document.body.appendChild(musicElement);musicSource=audioCtx.createMediaElementSource(musicElement);musicGain=audioCtx.createGain();musicGain.gain.value=.26;musicSource.connect(musicGain);musicGain.connect(mix);musicGain.connect(audioCtx.destination);}"
+              ),
+              (
+                  "if(musicSource){try{musicSource.start(0);}catch(_){}}",
+                  "if(musicElement){try{await musicElement.play();}catch(_){throw new Error('تعذر تشغيل الموسيقى المحددة على هذا الجهاز.');}}"
+              ),
+              (
+                  "try{musicSource?.stop();}catch(_){}",
+                  "try{musicElement?.pause();musicElement?.removeAttribute('src');musicElement?.load();musicElement?.remove();}catch(_){}"
+              ),
+              (
+                  "let musicData=null;if(state.music)musicData=beat||await analyzeMusic(state.music.file).catch(()=>null);\n      const result=await renderVideo(timeline,template,musicData);",
+                  "const result=await renderVideo(timeline,template);"
+              )
+          ]
+          for old, new in stream_replacements:
+              if old not in js:
+                  raise SystemExit("Expected audio streaming logic not found; refusing unsafe patch: " + old[:80])
               js = js.replace(old, new, 1)
           js_path.write_text(js, encoding="utf-8")
 
@@ -144,6 +184,8 @@ jobs:
           test -f "$APP/app/src/main/assets/www/app.js"
           grep -q 'Number.isFinite(video.duration)' "$APP/app/src/main/assets/www/app.js"
           grep -q 'previous\[y\*can.width+x\]' "$APP/app/src/main/assets/www/app.js"
+          grep -q 'const step=Math.max(.85,duration/70)' "$APP/app/src/main/assets/www/app.js"
+          grep -q 'createMediaElementSource(musicElement)' "$APP/app/src/main/assets/www/app.js"
           grep -q 'setOnApplyWindowInsetsListener' "$APP/app/src/main/java/com/clipforge/ai/MainActivity.kt"
           node --check "$APP/app/src/main/assets/www/app.js"
           python3 - <<'PY'
