@@ -425,11 +425,13 @@ held_rose = build_rose(
 held_rose.parent = male_root
 held_rose.matrix_parent_inverse = Matrix.Identity(4)
 for frame, position in [
-    (145, (0.05, -0.48, 0.98)),
-    (215, (0.05, -0.58, 1.05)),
-    (390, (0.05, -0.58, 1.05)),
+    (145, (0.05, -0.72, 0.98)),
+    (215, (0.05, -0.82, 1.05)),
+    (390, (0.05, -0.82, 1.05)),
     (455, (0.05, -0.45, 0.62)),
-    (500, (-0.80, -0.28, 0.035)),
+    # Inverse-transform the drop point through the male root's 90-degree
+    # facing rotation so the held rose meets the ground prop at hand-off.
+    (500, (-0.36, 0.25, 0.035)),
 ]:
     held_rose.location = position
     held_rose.keyframe_insert(data_path="location", frame=frame)
