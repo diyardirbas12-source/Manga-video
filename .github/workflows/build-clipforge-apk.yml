@@ -88,8 +88,8 @@ jobs:
 
           kotlin_path = root / "app/src/main/java/com/clipforge/ai/MainActivity.kt"
           kt = kotlin_path.read_text(encoding="utf-8")
-          kt = kt.replace("import androidx.media3.common.util.UnstableApi\n", "")
-          kt = kt.replace("@OptIn(UnstableApi::class)\n", "")
+          # Media3's UnstableApi is not a Kotlin RequiresOptIn marker; use the annotation directly for lint.
+          kt = kt.replace("@OptIn(UnstableApi::class)\n", "@UnstableApi\n")
           inset_marker = "        webView.setBackgroundColor(android.graphics.Color.rgb(16, 17, 23))\n"
           inset_code = """        webView.setOnApplyWindowInsetsListener { view, insets ->
               val values = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
