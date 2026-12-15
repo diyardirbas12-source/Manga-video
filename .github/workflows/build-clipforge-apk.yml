@@ -108,6 +108,31 @@ jobs:
         with:
           gradle-version: "8.13"
 
+      - name: Align Android toolchain with Media3
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          root = Path("ClipForgeAI/ClipForge_AI_Android")
+          app = root / "app/build.gradle.kts"
+          project = root / "build.gradle.kts"
+          app_text = app.read_text(encoding="utf-8")
+          project_text = project.read_text(encoding="utf-8")
+          if "compileSdk = 35" not in app_text:
+              raise SystemExit("Expected compileSdk 35 in app/build.gradle.kts")
+          app_text = app_text.replace("compileSdk = 35", "compileSdk = 36", 1)
+          if "versionCode = 3" not in app_text or 'versionName = "0.3.0"' not in app_text:
+              raise SystemExit("Unexpected app version; refusing an unsafe version patch")
+          app_text = app_text.replace("versionCode = 3", "versionCode = 4", 1)
+          app_text = app_text.replace('versionName = "0.3.0"', 'versionName = "0.3.1"', 1)
+          if 'version "8.6.1" apply false' not in project_text:
+              raise SystemExit("Expected AGP 8.6.1 declaration in root build.gradle.kts")
+          project_text = project_text.replace('version "8.6.1" apply false', 'version "8.13.0" apply false', 1)
+          app.write_text(app_text, encoding="utf-8")
+          project.write_text(project_text, encoding="utf-8")
+          print("Toolchain aligned: AGP 8.13.0 / Gradle 8.13 / compileSdk 36 / app 0.3.1")
+          PY
+
       - name: Ensure finishSave returns its result
         shell: bash
         run: |
@@ -132,7 +157,7 @@ jobs:
 
       - name: Run unit tests and build debug APK
         working-directory: ClipForgeAI/ClipForge_AI_Android
-        run: gradle --no-daemon testDebugUnitTest assembleDebug
+        run: gradle --no-daemon --stacktrace clean testDebugUnitTest assembleDebug
 
       - name: Verify APK archive
         shell: bash
@@ -142,6 +167,12 @@ jobs:
           test -s "$APK"
           unzip -t "$APK"
           "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$APK" | head -n 8
+
+      - name: Package patched Android source
+        shell: bash
+        run: |
+          set -euo pipefail
+          tar -czf /tmp/clipforge-ai-patched.tar.gz -C ClipForgeAI ClipForge_AI_Android
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
