@@ -5,6 +5,28 @@
   "preset": "Athletic woman",
   "params": {
     "name": "Young Woman",
-    "ageYears": 23
+    "ageYears": 23,
+    "seed": 8273,
+    "muscle": 0.34,
+    "weight": 0.43,
+    "height": 0.5,
+    "proportions": 0.56,
+    "attractiveness": 0.76,
+    "hair": "long01",
+    "hairColor": "#352016",
+    "eyes": "darkbrown",
+    "makeup": 0.22,
+    "lipstick": "nude",
+    "eyeMakeup": "soft",
+    "earrings": "small_hoops",
+    "outfit": "female_elegantsuit01",
+    "outfitTint": "#513344",
+    "outfitPattern": "solid",
+    "shoes": "heels",
+    "detail": "high",
+    "rig": "full",
+    "faceBones": true,
+    "restPose": "A",
+    "animations": true
   }
 }

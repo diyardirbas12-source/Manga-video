@@ -5,6 +5,26 @@
   "preset": "Athletic man",
   "params": {
     "name": "Young Man",
-    "ageYears": 25
+    "ageYears": 25,
+    "seed": 4127,
+    "muscle": 0.48,
+    "weight": 0.46,
+    "height": 0.56,
+    "proportions": 0.56,
+    "attractiveness": 0.72,
+    "hair": "short03",
+    "hairColor": "#21170F",
+    "facialHair": "stubble",
+    "beardColor": "#21170F",
+    "eyes": "brown",
+    "outfit": "male_casualsuit01",
+    "outfitTint": "#28313D",
+    "outfitPattern": "solid",
+    "shoes": "oxfords",
+    "detail": "high",
+    "rig": "full",
+    "faceBones": true,
+    "restPose": "A",
+    "animations": true
   }
 }

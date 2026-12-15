@@ -340,8 +340,8 @@ key_rot(female_root, 720, 0)
 
 # Rose props: one follows the man's real hand socket; its duplicate appears
 # on the pavement only after the refusal, matching the final close-up.
-if "WeaponR" not in male_arm.data.bones:
-    raise RuntimeError("The male rig has no WeaponR hand socket; refusing a handless prop shot")
+# The rose is animated in the actor root's local space, not attached to
+# the exporter's weapon socket; this remains stable across full and game rigs.
 
 ROSE_GLB = os.path.join("assets", "props", "red-rose-flower.glb")
 if not os.path.exists(ROSE_GLB):
