@@ -449,9 +449,9 @@ def key_visibility_span(root, first_visible, last_visible):
             (max(1, first_visible - 1), False),
             (first_visible, True),
             (last_visible, True),
-            (min(END, last_visible + 1), False),
-            (END, False),
         ]
+        if last_visible < END:
+            states.extend([(last_visible + 1, False), (END, False)])
         for frame, visible in states:
             obj.hide_render = not visible
             obj.keyframe_insert(data_path="hide_render", frame=frame)
@@ -463,9 +463,12 @@ key_visibility_span(ground_rose, 501, END)
 scene.frame_set(225)
 if any(o.hide_render for o in object_hierarchy(held_rose)) or any(not o.hide_render for o in object_hierarchy(ground_rose)):
     raise RuntimeError("Rose visibility preflight failed during the offer")
-scene.frame_set(650)
+scene.frame_set(505)
 if any(not o.hide_render for o in object_hierarchy(held_rose)) or any(o.hide_render for o in object_hierarchy(ground_rose)):
-    raise RuntimeError("Rose visibility preflight failed after the hand-off")
+    raise RuntimeError("Rose visibility preflight failed at the hand-off")
+scene.frame_set(END)
+if any(not o.hide_render for o in object_hierarchy(held_rose)) or any(o.hide_render for o in object_hierarchy(ground_rose)):
+    raise RuntimeError("Rose visibility preflight failed at the final frame")
 scene.frame_set(1)
 
 # Lighting: cool skylight, warm practicals and a soft rim on the actors.
@@ -505,7 +508,7 @@ close = make_camera("SHOT 03 | Female reaction portrait", (2.25, -2.95, 1.72), (
 close.data.dof.use_dof = True
 close.data.dof.focus_distance = (Vector((2.2, 0.0, 1.52)) - close.location).length
 close.data.dof.aperture_fstop = 3.5
-final = make_camera("SHOT 04 | Rose foreground, man walking away", (-0.75, -5.8, 2.45), (-1.35, -0.15, 0.92), 45)
+final = make_camera("SHOT 04 | Rose foreground, man walking away", (-0.55, -6.4, 2.45), (-1.6, -0.15, 0.92), 40)
 for frame, cam, label in [
     (1, wide, "01 — Arrival"),
     (181, medium, "02 — The offer"),
