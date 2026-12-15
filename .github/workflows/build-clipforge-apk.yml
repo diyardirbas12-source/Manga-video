@@ -157,6 +157,7 @@ jobs:
 
           # Copy large MP4 files to MediaStore off the UI thread; do not delete the temp file mid-copy.
           import re
+          import textwrap
           field_marker = "    @Volatile private var nativeCancelRequested = false"
           if field_marker not in kt:
               raise SystemExit("Native export cancellation field not found")
@@ -173,101 +174,101 @@ jobs:
               destroy_marker + "        activityDestroyed = true\n        nativeCancelRequested = true\n",
               1
           )
-          new_method = r"""
-    private fun completeNativeExport(output: File, title: String) {
-        if (nativeCopyInProgress) return
-        nativeProgressRunnable?.let { mainHandler.removeCallbacks(it) }
-        nativeProgressRunnable = null
-        nativeCopyInProgress = true
-        notifyNativeProgress(99, "حفظ MP4", "نقل الملف إلى مجلد Movies/ClipForge...")
-        val outputWidth = nativeOutputWidth
-        val outputHeight = nativeOutputHeight
-        val outputDurationMs = nativeOutputDurationMs
+          new_method = textwrap.dedent(r"""
+              private fun completeNativeExport(output: File, title: String) {
+                  if (nativeCopyInProgress) return
+                  nativeProgressRunnable?.let { mainHandler.removeCallbacks(it) }
+                  nativeProgressRunnable = null
+                  nativeCopyInProgress = true
+                  notifyNativeProgress(99, "حفظ MP4", "نقل الملف إلى مجلد Movies/ClipForge...")
+                  val outputWidth = nativeOutputWidth
+                  val outputHeight = nativeOutputHeight
+                  val outputDurationMs = nativeOutputDurationMs
 
-        Thread({
-            var insertedUri: Uri? = null
-            try {
-                if (!output.exists() || output.length() <= 0L) {
-                    throw IllegalStateException("اكتمل الترميز دون ملف MP4 صالح")
-                }
-                if (nativeCancelRequested) throw InterruptedException("أُلغي التصدير بناءً على طلبك")
+                  Thread({
+                      var insertedUri: Uri? = null
+                      try {
+                          if (!output.exists() || output.length() <= 0L) {
+                              throw IllegalStateException("اكتمل الترميز دون ملف MP4 صالح")
+                          }
+                          if (nativeCancelRequested) throw InterruptedException("أُلغي التصدير بناءً على طلبك")
 
-                val filename = "ClipForge_${System.currentTimeMillis()}.mp4"
-                val outputSize = output.length()
-                val values = ContentValues().apply {
-                    put(MediaStore.MediaColumns.DISPLAY_NAME, filename)
-                    put(MediaStore.MediaColumns.MIME_TYPE, "video/mp4")
-                    put(MediaStore.MediaColumns.RELATIVE_PATH, "Movies/ClipForge")
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                        put(MediaStore.MediaColumns.IS_PENDING, 1)
-                    }
-                }
-                val collection = MediaStore.Video.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
-                insertedUri = contentResolver.insert(collection, values)
-                    ?: throw IllegalStateException("تعذر إنشاء ملف MP4 في المعرض")
+                          val filename = "ClipForge_${System.currentTimeMillis()}.mp4"
+                          val outputSize = output.length()
+                          val values = ContentValues().apply {
+                              put(MediaStore.MediaColumns.DISPLAY_NAME, filename)
+                              put(MediaStore.MediaColumns.MIME_TYPE, "video/mp4")
+                              put(MediaStore.MediaColumns.RELATIVE_PATH, "Movies/ClipForge")
+                              if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                                  put(MediaStore.MediaColumns.IS_PENDING, 1)
+                              }
+                          }
+                          val collection = MediaStore.Video.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
+                          insertedUri = contentResolver.insert(collection, values)
+                              ?: throw IllegalStateException("تعذر إنشاء ملف MP4 في المعرض")
 
-                val destination = contentResolver.openOutputStream(insertedUri!!, "w")
-                    ?: throw IllegalStateException("تعذر فتح ملف MP4 للحفظ")
-                destination.use { out ->
-                    output.inputStream().use { input ->
-                        val buffer = ByteArray(1024 * 1024)
-                        while (true) {
-                            if (nativeCancelRequested) {
-                                throw InterruptedException("أُلغي التصدير بناءً على طلبك")
-                            }
-                            val count = input.read(buffer)
-                            if (count < 0) break
-                            out.write(buffer, 0, count)
-                        }
-                    }
-                    out.flush()
-                }
+                          val destination = contentResolver.openOutputStream(insertedUri!!, "w")
+                              ?: throw IllegalStateException("تعذر فتح ملف MP4 للحفظ")
+                          destination.use { out ->
+                              output.inputStream().use { input ->
+                                  val buffer = ByteArray(1024 * 1024)
+                                  while (true) {
+                                      if (nativeCancelRequested) {
+                                          throw InterruptedException("أُلغي التصدير بناءً على طلبك")
+                                      }
+                                      val count = input.read(buffer)
+                                      if (count < 0) break
+                                      out.write(buffer, 0, count)
+                                  }
+                              }
+                              out.flush()
+                          }
 
-                if (nativeCancelRequested) throw InterruptedException("أُلغي التصدير بناءً على طلبك")
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                    val updated = contentResolver.update(
-                        insertedUri!!,
-                        ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) },
-                        null,
-                        null
-                    )
-                    if (updated <= 0) throw IllegalStateException("تعذر إظهار ملف MP4 في المعرض")
-                }
+                          if (nativeCancelRequested) throw InterruptedException("أُلغي التصدير بناءً على طلبك")
+                          if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                              val updated = contentResolver.update(
+                                  insertedUri!!,
+                                  ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) },
+                                  null,
+                                  null
+                              )
+                              if (updated <= 0) throw IllegalStateException("تعذر إظهار ملف MP4 في المعرض")
+                          }
 
-                val result = JSONObject()
-                    .put("uri", insertedUri.toString())
-                    .put("filename", filename)
-                    .put("size", outputSize)
-                    .put("width", outputWidth)
-                    .put("height", outputHeight)
-                    .put("durationMs", outputDurationMs)
-                    .put("title", title)
+                          val result = JSONObject()
+                              .put("uri", insertedUri.toString())
+                              .put("filename", filename)
+                              .put("size", outputSize)
+                              .put("width", outputWidth)
+                              .put("height", outputHeight)
+                              .put("durationMs", outputDurationMs)
+                              .put("title", title)
 
-                output.delete()
-                mainHandler.post {
-                    nativeCopyInProgress = false
-                    if (!activityDestroyed && !nativeCancelRequested) {
-                        notifyNativeCallback("onNativeExportComplete", result)
-                        Toast.makeText(this, "تم تصدير MP4 وحفظه في Movies/ClipForge", Toast.LENGTH_LONG).show()
-                    }
-                    cleanupNativeExport(deleteOutput = false)
-                }
-            } catch (e: Exception) {
-                try { insertedUri?.let { contentResolver.delete(it, null, null) } } catch (_: Exception) {}
-                try { output.delete() } catch (_: Exception) {}
-                val cancelled = nativeCancelRequested || e is InterruptedException
-                mainHandler.post {
-                    nativeCopyInProgress = false
-                    cleanupNativeExport(deleteOutput = false)
-                    if (!cancelled && !activityDestroyed) {
-                        notifyNativeError(e.message ?: "تعذر حفظ ملف MP4")
-                    }
-                }
-            }
-        }, "ClipForge-MediaStore-copy").start()
-    }
+                          output.delete()
+                          mainHandler.post {
+                              nativeCopyInProgress = false
+                              if (!activityDestroyed && !nativeCancelRequested) {
+                                  notifyNativeCallback("onNativeExportComplete", result)
+                                  Toast.makeText(this, "تم تصدير MP4 وحفظه في Movies/ClipForge", Toast.LENGTH_LONG).show()
+                              }
+                              cleanupNativeExport(deleteOutput = false)
+                          }
+                      } catch (e: Exception) {
+                          try { insertedUri?.let { contentResolver.delete(it, null, null) } } catch (_: Exception) {}
+                          try { output.delete() } catch (_: Exception) {}
+                          val cancelled = nativeCancelRequested || e is InterruptedException
+                          mainHandler.post {
+                              nativeCopyInProgress = false
+                              cleanupNativeExport(deleteOutput = false)
+                              if (!cancelled && !activityDestroyed) {
+                                  notifyNativeError(e.message ?: "تعذر حفظ ملف MP4")
+                              }
+                          }
+                      }
+                  }, "ClipForge-MediaStore-copy").start()
+              }
 
-"""
+          """)
           pattern = re.compile(r"    private fun completeNativeExport\(output: File, title: String\) \{.*?\n    \}\n\n    private fun notifyNativeProgress", re.S)
           if not pattern.search(kt):
               raise SystemExit("completeNativeExport method not found for safe replacement")
