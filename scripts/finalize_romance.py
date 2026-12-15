@@ -267,7 +267,7 @@ def finalize(source: Path, destination: Path) -> None:
         "[v0][v1]xfade=transition=fadeblack:duration=0.25:offset=7.25[x1];"
         "[x1][v2]xfade=transition=smoothleft:duration=0.25:offset=12.0[x2];"
         "[x2][v3]xfade=transition=dissolve:duration=0.25:offset=18.0[x3];"
-        "[x3][v4]xfade=transition=fade:duration=0.35:offset=20.40[x4];"
+        "[x3][v4]xfade=transition=fade:duration=0.35:offset=20.15[x4];"
         "[x4]eq=contrast=1.10:brightness=0.012:saturation=1.10,"
         "colorbalance=rs=-0.025:gs=0:bs=0.045:rm=0.018:gm=0:bm=-0.012:rh=0.018:gh=0.008:bh=-0.025,"
         "unsharp=5:5:0.35:3:3:0.0,vignette=PI/5.4,noise=alls=3:allf=t+u,"
