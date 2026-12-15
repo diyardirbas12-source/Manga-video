@@ -315,7 +315,7 @@ jobs:
 
           readme = root / "README_AR.md"
           r = readme.read_text(encoding="utf-8")
-          marker = "## ما يتضمنه الإصدار 0.3.0"
+          marker = "## ما يتضمنه الإصدار 0.3.1"
           requirements = "\n".join([
               "## متطلبات البناء",
               "",
