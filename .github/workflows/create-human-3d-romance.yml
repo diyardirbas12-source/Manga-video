@@ -6,6 +6,7 @@ on:
       - 'scripts/create_human_3d_romance.py'
       - 'assets/actors/*.json'
       - 'assets/props/README.md'
+      - 'assets/environment/README.md'
   workflow_dispatch:
     inputs:
       render_mode:
@@ -72,6 +73,25 @@ jobs:
           if len(data) < 1_000_000 or data[:4] != b"glTF":
               raise SystemExit("The CC0 rose asset download is not a valid GLB")
           print("ROSE_GLB_VERIFIED", len(data), "bytes")
+          PY
+
+      - name: Download CC0 realistic street buildings
+        run: |
+          set -euo pipefail
+          mkdir -p assets/environment
+          curl -fL --retry 4 --retry-delay 2 \
+            "https://cdn.mint.gg/owned-artifacts/755780e1d5ce97112c255008026282102e9467e74457754a84561f0cd90d16dc" \
+            -o assets/environment/city-block-corner-building.glb
+          curl -fL --retry 4 --retry-delay 2 \
+            "https://cdn.mint.gg/owned-artifacts/45dece1a5ddba598c2d931ff6c5715c9efe5457bd4642381aed5af4e02e15aed" \
+            -o assets/environment/realistic-city-building.glb
+          python3 - <<'PY'
+          from pathlib import Path
+          for p in Path("assets/environment").glob("*.glb"):
+              data = p.read_bytes()
+              if len(data) < 1_000_000 or data[:4] != b"glTF":
+                  raise SystemExit(f"Invalid or incomplete environment GLB: {p}")
+              print("ENVIRONMENT_GLB_VERIFIED", p, len(data), "bytes")
           PY
 
       - name: Install Blender and FFmpeg
