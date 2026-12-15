@@ -59,6 +59,7 @@ jobs:
                   "const duration=video.duration||item.duration;if(!duration)throw new Error(`مدة الفيديو غير معروفة: ${item.file.name}`);",
                   "const duration=Number.isFinite(video.duration)&&video.duration>0?video.duration:item.duration;if(!Number.isFinite(duration)||duration<.7)throw new Error(`مدة الفيديو غير صالحة أو أقصر من 0.7 ثانية: ${item.file.name}`);"
               ),
+              (
                   "const step=Math.max(.85,Math.min(5,Math.max(clipLength/3,duration/70)));",
                   "const step=Math.max(.85,duration/70);"
               ),
