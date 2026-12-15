@@ -9,7 +9,7 @@ W, H, FPS, DURATION = 960, 540, 24, 30
 END = FPS * DURATION
 RENDER_MODE = os.environ.get("RENDER_MODE", "preview").strip().lower()
 IS_PREFLIGHT = RENDER_MODE != "full"
-PREFLIGHT_FRAMES = (70, 150, 225, 390, 485, 505, 650)
+PREFLIGHT_FRAMES = (70, 225, 390, 485, 505, 650)
 OUT = os.environ.get("OUTPUT_MP4", "output/romantic-human-3d.mp4")
 OUT_DIR = os.path.dirname(os.path.abspath(OUT))
 os.makedirs(OUT_DIR, exist_ok=True)
@@ -124,37 +124,56 @@ def cylinder(name, loc, radius, depth, mat, vertices=24):
     o.modifiers.new("Weighted normals", "WEIGHTED_NORMAL")
     return o
 
-# Broad street, sidewalks and architectural blocks.
+# Wet city street, pedestrian pavements and authentic CC0 building assets.
 cube("Rain-darkened street", (0, 0, -0.22), (34, 34, 0.42), asphalt, 0.04)
 for side in (-1, 1):
     cube("Raised sidewalk", (side * 7.3, 1.0, 0.02), (2.5, 30, 0.35), darkstone, 0.08)
-    for i in range(5):
-        x = side * (9.0 + i * 1.0)
-        height = 8.5 + (i % 3) * 1.2
-        cube("European facade", (x, 7.8, height / 2 - 0.05), (3.0, 5.2, height), stone, 0.10)
-        cube("Facade cornice", (x, 5.15, height - 0.15), (3.1, 0.28, 0.25), darkstone, 0.04)
-        for floor in range(3):
-            for col in (-0.82, 0.82):
-                wx = x + col
-                wz = 1.65 + floor * 2.1
-                cube("Illuminated shop window", (wx, 5.13, wz), (0.72, 0.045, 1.18), windowmat, 0.025)
-                cube("Window mullion", (wx, 5.08, wz), (0.045, 0.04, 1.2), metal, 0.01)
-                cube("Window sill", (wx, 5.04, wz - 0.62), (0.9, 0.12, 0.08), darkstone, 0.02)
-        for floor in range(2):
-            cube("Balcony slab", (x, 4.8, 2.25 + floor * 2.1), (2.4, 0.65, 0.10), darkstone, 0.025)
-            for railx in (-1.0, -0.5, 0, 0.5, 1.0):
-                cylinder("Balcony baluster", (x + railx, 4.55, 2.58 + floor * 2.1), 0.018, 0.55, metal, 8)
 
-# A distant end-of-street skyline closes the vanishing point and gives the
-# actors readable architectural depth instead of an empty black horizon.
-for i, x in enumerate((-10.0, -5.4, -0.8, 4.1, 9.0)):
-    height = (10.5, 13.0, 11.5, 14.0, 9.5)[i]
-    facade = cube("Distant European block", (x, 22.0, height / 2), (4.4, 1.2, height), stone, 0.08)
-    for floor in range(3):
-        for col in (-1.25, 0.0, 1.25):
-            cube("Distant amber window",
-                 (x + col, 21.37, 1.8 + floor * 2.5),
-                 (0.62, 0.035, 1.05), windowmat, 0.02)
+def import_street_building(path, label, center_x, center_y, target_height=10.0, rotation_z=0.0):
+    if not os.path.exists(path):
+        raise RuntimeError("Required CC0 street building missing: " + path)
+    before = set(bpy.data.objects)
+    bpy.ops.import_scene.gltf(filepath=os.path.abspath(path))
+    imported = [obj for obj in bpy.data.objects if obj not in before]
+    meshes = [obj for obj in imported if obj.type == "MESH"]
+    if not meshes:
+        raise RuntimeError("Street architecture contains no mesh: " + path)
+    corners = [obj.matrix_world @ Vector(corner) for obj in meshes for corner in obj.bound_box]
+    min_z = min(v.z for v in corners)
+    max_z = max(v.z for v in corners)
+    min_x, max_x = min(v.x for v in corners), max(v.x for v in corners)
+    min_y, max_y = min(v.y for v in corners), max(v.y for v in corners)
+    model_height = max_z - min_z
+    if model_height < 0.1:
+        raise RuntimeError("Invalid building height from imported bounds: " + path)
+    scale = target_height / model_height
+    # Transform every imported object as a group around the building's footprint
+    # center. This retains the embedded material/texture data and avoids
+    # introducing primitive replacement facades.
+    center_local = Vector(((min_x + max_x) * 0.5, (min_y + max_y) * 0.5, min_z))
+    rotation = Matrix.Rotation(math.radians(rotation_z), 4, "Z")
+    transform = (
+        Matrix.Translation(Vector((center_x, center_y, 0.0)))
+        @ rotation
+        @ Matrix.Scale(scale, 4)
+        @ Matrix.Translation(-center_local)
+    )
+    for obj in imported:
+        obj.matrix_world = transform @ obj.matrix_world
+        obj.name = label + " | " + obj.name
+    bpy.context.view_layer.update()
+    world_corners = [obj.matrix_world @ Vector(corner) for obj in meshes for corner in obj.bound_box]
+    actual_height = max(v.z for v in world_corners) - min(v.z for v in world_corners)
+    if abs(actual_height - target_height) > 0.15:
+        raise RuntimeError(f"Building scale check failed for {label}: {actual_height:.2f}m")
+    print("STREET_BUILDING_IMPORTED", label, "meshes", len(meshes), "height", round(actual_height, 2))
+    return imported
+
+ENV_DIR = os.path.join("assets", "environment")
+import_street_building(os.path.join(ENV_DIR, "city-block-corner-building.glb"),
+                       "CC0 European corner block", -9.0, 10.0, 10.5, 0.0)
+import_street_building(os.path.join(ENV_DIR, "realistic-city-building.glb"),
+                       "CC0 weathered city facade", 9.0, 10.0, 9.5, 0.0)
 
 # Street lamps and pools of warm light.
 for x in (-5.8, 5.8):
@@ -302,7 +321,7 @@ def key_rot(obj, frame, angle):
     obj.rotation_euler[2] = math.radians(angle)
     obj.keyframe_insert(data_path="rotation_euler", frame=frame)
 
-key_vec(male_root, 1, (-4.6, -0.2, 0.0))
+key_vec(male_root, 1, (-2.8, -0.2, 0.0))
 key_vec(male_root, 108, (0.8, -0.2, 0.0))
 key_vec(male_root, 460, (0.8, -0.2, 0.0))
 key_vec(male_root, 542, (0.8, -0.2, 0.0))
@@ -480,13 +499,13 @@ def make_camera(name, loc, target, lens):
 # fraction of the frame. These calibrated distances create a readable
 # full-body two-shot, a closer offer, a face-level reaction and a final
 # foreground/background composition.
-wide = make_camera("SHOT 01 | Arrival, intimate two-person frame", (0.5, -6.8, 2.45), (0.5, 0.0, 1.08), 50)
-medium = make_camera("SHOT 02 | Medium two-shot, rose offer", (1.45, -4.9, 2.20), (1.45, 0.0, 1.18), 50)
+wide = make_camera("SHOT 01 | Arrival, balanced cinematic two-shot", (0.2, -8.2, 2.55), (0.2, 0.0, 1.12), 42)
+medium = make_camera("SHOT 02 | Medium two-shot, rose offer", (1.45, -5.2, 2.30), (1.45, 0.0, 1.20), 48)
 close = make_camera("SHOT 03 | Female reaction portrait", (2.25, -2.95, 1.72), (2.2, 0.0, 1.52), 78)
 close.data.dof.use_dof = True
 close.data.dof.focus_distance = (Vector((2.2, 0.0, 1.52)) - close.location).length
 close.data.dof.aperture_fstop = 3.5
-final = make_camera("SHOT 04 | Rose foreground, man walking away", (-0.75, -5.2, 2.35), (-1.35, -0.15, 0.92), 48)
+final = make_camera("SHOT 04 | Rose foreground, man walking away", (-0.75, -5.8, 2.45), (-1.35, -0.15, 0.92), 45)
 for frame, cam, label in [
     (1, wide, "01 — Arrival"),
     (181, medium, "02 — The offer"),
