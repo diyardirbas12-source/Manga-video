@@ -174,7 +174,7 @@ jobs:
               destroy_marker + "        activityDestroyed = true\n        nativeCancelRequested = true\n",
               1
           )
-          new_method = textwrap.dedent(r"""
+          new_method = textwrap.indent(textwrap.dedent(r"""
               private fun completeNativeExport(output: File, title: String) {
                   if (nativeCopyInProgress) return
                   nativeProgressRunnable?.let { mainHandler.removeCallbacks(it) }
@@ -268,7 +268,7 @@ jobs:
                   }, "ClipForge-MediaStore-copy").start()
               }
 
-          """)
+          """), "    ")
           pattern = re.compile(r"    private fun completeNativeExport\(output: File, title: String\) \{.*?\n    \}\n\n    private fun notifyNativeProgress", re.S)
           if not pattern.search(kt):
               raise SystemExit("completeNativeExport method not found for safe replacement")
