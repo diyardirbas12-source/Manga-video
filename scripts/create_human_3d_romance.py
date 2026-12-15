@@ -548,14 +548,9 @@ for frame, source_camera, offset in [
 ]:
     key_camera_cut(frame, source_camera, offset)
 
-if wide.animation_data:
-    for fcurve in wide.animation_data.action.fcurves:
-        for key in fcurve.keyframe_points:
-            key.interpolation = "LINEAR"
-if wide.data.animation_data:
-    for fcurve in wide.data.animation_data.action.fcurves:
-        for key in fcurve.keyframe_points:
-            key.interpolation = "LINEAR"
+# Leave Blender's native key interpolation intact. Adjacent frame cut keys
+# make the camera change effectively instantaneous, while Bezier easing keeps
+# the slower dolly movement within a shot smooth across Blender 4.x and 5.x.
 
 scene.frame_set(1)
 bpy.context.view_layer.update()
