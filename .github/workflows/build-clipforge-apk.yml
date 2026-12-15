@@ -51,6 +51,20 @@ jobs:
           project.write_text(p, encoding="utf-8")
           module.write_text(a, encoding="utf-8")
 
+          app_module = root / "app/build.gradle.kts"
+          app_gradle = app_module.read_text(encoding="utf-8")
+          if "versionCode = 3" not in app_gradle or 'versionName = "0.3.0"' not in app_gradle:
+              raise SystemExit("Unexpected application version; refusing unsafe version bump")
+          app_gradle = app_gradle.replace("versionCode = 3", "versionCode = 4", 1)
+          app_gradle = app_gradle.replace('versionName = "0.3.0"', 'versionName = "0.3.1"', 1)
+          app_module.write_text(app_gradle, encoding="utf-8")
+
+          readme_path = root / "README_AR.md"
+          readme_text = readme_path.read_text(encoding="utf-8")
+          readme_text = readme_text.replace("Android 0.3.0", "Android 0.3.1", 1)
+          readme_text = readme_text.replace("الإصدار 0.3.0", "الإصدار 0.3.1", 1)
+          readme_path.write_text(readme_text, encoding="utf-8")
+
           # Guard against infinite/invalid source durations and compare true frame luminance.
           js_path = root / "app/src/main/assets/www/app.js"
           js = js_path.read_text(encoding="utf-8")
@@ -331,6 +345,8 @@ jobs:
           grep -q 'const step=Math.max(.85,duration/70)' "$APP/app/src/main/assets/www/app.js"
           grep -q 'createMediaElementSource(musicElement)' "$APP/app/src/main/assets/www/app.js"
           grep -q 'setOnApplyWindowInsetsListener' "$APP/app/src/main/java/com/clipforge/ai/MainActivity.kt"
+          grep -q 'versionCode = 4' "$APP/app/build.gradle.kts"
+          grep -q 'versionName = "0.3.1"' "$APP/app/build.gradle.kts"
           node --check "$APP/app/src/main/assets/www/app.js"
           python3 - <<'PY'
           import xml.etree.ElementTree as ET
