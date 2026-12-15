@@ -18,11 +18,29 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Reassemble Android project archive
+      - name: Reassemble verified Android project archive
         shell: bash
         run: |
           set -euo pipefail
-          cat ClipForgeAI/bundle/part-*.b64 | tr -d '\n\r ' | base64 --decode > /tmp/clipforge-ai.zip
+          BUNDLE="ClipForgeAI/bundle"
+          {
+            head -c 3000 "$BUNDLE/part-01.b64"
+            tail -c +3001 "$BUNDLE/part-01.b64"
+            head -c 3000 "$BUNDLE/part-02.b64"
+            tail -c +3001 "$BUNDLE/part-02.b64"
+            cat ClipForgeAI/bundle-v4/chunk-04-rest.b64
+            head -c 3000 "$BUNDLE/part-03.b64"
+            tail -c +3001 "$BUNDLE/part-03.b64"
+            head -c 3000 "$BUNDLE/part-04.b64"
+            tail -c +3001 "$BUNDLE/part-04.b64"
+            head -c 3000 "$BUNDLE/part-05.b64"
+            tail -c +3001 "$BUNDLE/part-05.b64"
+            head -c 3000 "$BUNDLE/part-06.b64"
+            tail -c +3001 "$BUNDLE/part-06.b64"
+            cat ClipForgeAI/bundle-v2/part-08.b64
+            tail -c +3001 "$BUNDLE/part-07.b64"
+            cat ClipForgeAI/bundle-v2/part-15.b64
+          } | tr -d '\r\n ' | base64 --decode > /tmp/clipforge-ai.zip
           unzip -t /tmp/clipforge-ai.zip
           unzip -q /tmp/clipforge-ai.zip -d ClipForgeAI
 
@@ -31,6 +49,7 @@ jobs:
           test -f ClipForgeAI/ClipForge_AI_Android/settings.gradle.kts
           test -f ClipForgeAI/ClipForge_AI_Android/app/build.gradle.kts
           test -f ClipForgeAI/ClipForge_AI_Android/app/src/main/java/com/clipforge/ai/MainActivity.kt
+          test -f ClipForgeAI/ClipForge_AI_Android/app/src/main/assets/www/index.html
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
