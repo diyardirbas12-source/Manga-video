@@ -50,6 +50,48 @@ jobs:
           a = a.replace("compileSdk = 35", "compileSdk = 36", 1)
           project.write_text(p, encoding="utf-8")
           module.write_text(a, encoding="utf-8")
+
+          # Guard against infinite/invalid source durations and compare true frame luminance.
+          js_path = root / "app/src/main/assets/www/app.js"
+          js = js_path.read_text(encoding="utf-8")
+          replacements = [
+              (
+                  "const duration=video.duration||item.duration;if(!duration)throw new Error(`مدة الفيديو غير معروفة: ${item.file.name}`);",
+                  "const duration=Number.isFinite(video.duration)&&video.duration>0?video.duration:item.duration;if(!Number.isFinite(duration)||duration<.7)throw new Error(`مدة الفيديو غير صالحة أو أقصر من 0.7 ثانية: ${item.file.name}`);"
+              ),
+              (
+                  "const data=c.getImageData(0,0,can.width,can.height).data;",
+                  "const data=c.getImageData(0,0,can.width,can.height).data;const currentLuminance=new Uint8Array(can.width*can.height);"
+              ),
+              (
+                  "const lum=.2126*r+.7152*g+.0722*b;",
+                  "const lum=.2126*r+.7152*g+.0722*b;currentLuminance[y*can.width+x]=lum;"
+              ),
+              (
+                  "if(previous)diff+=Math.abs(lum-previous[(y*can.width+x)*4]);",
+                  "if(previous)diff+=Math.abs(lum-previous[y*can.width+x]);"
+              ),
+              (
+                  "previous=data;",
+                  "previous=currentLuminance;"
+              ),
+              (
+                  "if($('smartFrame').checked){\n        const nativeFocus=detectNativeFace(can);",
+                  "if($('smartFrame').checked && i % 3 === 0){\n        const nativeFocus=detectNativeFace(can);"
+              )
+          ]
+          for old, new in replacements:
+              if old not in js:
+                  raise SystemExit("Expected JavaScript logic not found; refusing unsafe patch: " + old[:80])
+              js = js.replace(old, new, 1)
+          js_path.write_text(js, encoding="utf-8")
+
+          kotlin_path = root / "app/src/main/java/com/clipforge/ai/MainActivity.kt"
+          kt = kotlin_path.read_text(encoding="utf-8")
+          kt = kt.replace("import androidx.media3.common.util.UnstableApi\\n", "")
+          kt = kt.replace("@OptIn(UnstableApi::class)\\n", "")
+          kotlin_path.write_text(kt, encoding="utf-8")
+
           readme = root / "README_AR.md"
           r = readme.read_text(encoding="utf-8")
           marker = "## ما يتضمنه الإصدار 0.3.0"
@@ -77,6 +119,8 @@ jobs:
           test -f "$APP/app/src/main/java/com/clipforge/ai/MainActivity.kt"
           test -f "$APP/app/src/main/assets/www/index.html"
           test -f "$APP/app/src/main/assets/www/app.js"
+          grep -q 'Number.isFinite(video.duration)' "$APP/app/src/main/assets/www/app.js"
+          grep -q 'previous\[y\*can.width+x\]' "$APP/app/src/main/assets/www/app.js"
           node --check "$APP/app/src/main/assets/www/app.js"
           python3 - <<'PY'
           import xml.etree.ElementTree as ET
@@ -132,7 +176,7 @@ jobs:
 
       - name: Run unit tests and build debug APK
         working-directory: ClipForgeAI/ClipForge_AI_Android
-        run: gradle --no-daemon --stacktrace clean testDebugUnitTest assembleDebug
+        run: gradle --no-daemon --stacktrace clean lintDebug testDebugUnitTest assembleDebug
 
       - name: Verify APK archive
         shell: bash
@@ -141,6 +185,7 @@ jobs:
           APK="ClipForgeAI/ClipForge_AI_Android/app/build/outputs/apk/debug/app-debug.apk"
           test -s "$APK"
           unzip -t "$APK"
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose "$APK"
           "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$APK" | head -n 8
 
       - name: Package patched Android source
