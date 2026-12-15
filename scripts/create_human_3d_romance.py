@@ -173,7 +173,13 @@ ENV_DIR = os.path.join("assets", "environment")
 import_street_building(os.path.join(ENV_DIR, "city-block-corner-building.glb"),
                        "CC0 European corner block", -9.0, 10.0, 10.5, 0.0)
 import_street_building(os.path.join(ENV_DIR, "realistic-city-building.glb"),
-                       "CC0 weathered city facade", 9.0, 10.0, 9.5, 0.0)
+                       "CC0 weathered city facade", 9.0, 10.0, 9.5, 180.0)
+# A second, smaller row creates a real street canyon and closes the empty
+# black horizon; the road corridor itself remains unobstructed.
+import_street_building(os.path.join(ENV_DIR, "city-block-corner-building.glb"),
+                       "CC0 European corner block distant", -8.7, 24.0, 9.2, 0.0)
+import_street_building(os.path.join(ENV_DIR, "realistic-city-building.glb"),
+                       "CC0 weathered city facade distant", 8.7, 24.0, 9.0, 180.0)
 
 # Street lamps and pools of warm light.
 for x in (-5.8, 5.8):
@@ -412,15 +418,15 @@ held_rose = build_rose(
     "Handheld red rose",
     location=(0.0, 0.0, 0.0),
     rotation=(math.radians(18), 0.0, math.radians(-10)),
-    scale=0.16
+    scale=0.20
 )
 held_rose.parent = male_root
 held_rose.matrix_parent_inverse = Matrix.Identity(4)
 for frame, position in [
-    (145, (0.40, -0.14, 0.92)),
-    (215, (0.78, -0.18, 1.04)),
-    (390, (0.78, -0.18, 1.04)),
-    (455, (0.52, -0.18, 0.72)),
+    (145, (0.24, -0.14, 0.64)),
+    (215, (0.34, -0.14, 0.78)),
+    (390, (0.34, -0.14, 0.78)),
+    (455, (0.48, -0.18, 0.42)),
     (500, (-0.80, -0.28, 0.035)),
 ]:
     held_rose.location = position
@@ -430,7 +436,7 @@ ground_rose = build_rose(
     "Rose left on wet pavement",
     location=(0.0, -0.56, 0.025),
     rotation=(0.0, math.radians(-90), math.radians(82)),
-    scale=0.16
+    scale=0.20
 )
 
 def object_hierarchy(root):
@@ -498,38 +504,49 @@ def make_camera(name, loc, target, lens):
     cam.rotation_euler = (Vector(target) - cam.location).to_track_quat("-Z", "Y").to_euler()
     return cam
 
-# The previous cameras were too far away: actors occupied only a small
-# fraction of the frame. These calibrated distances create a readable
-# full-body two-shot, a closer offer, a face-level reaction and a final
-# foreground/background composition.
-wide = make_camera("SHOT 01 | Arrival, balanced cinematic two-shot", (0.2, -8.2, 2.55), (0.2, 0.0, 1.12), 42)
-medium = make_camera("SHOT 02 | Medium two-shot, rose offer", (1.45, -5.2, 2.30), (1.45, 0.0, 1.20), 48)
-close = make_camera("SHOT 03 | Female reaction portrait", (2.25, -2.95, 1.72), (2.2, 0.0, 1.52), 78)
-close.data.dof.use_dof = True
-close.data.dof.focus_distance = (Vector((2.2, 0.0, 1.52)) - close.location).length
-close.data.dof.aperture_fstop = 3.5
-final = make_camera("SHOT 04 | Rose foreground, man walking away", (-0.55, -6.4, 2.45), (-1.6, -0.15, 0.92), 40)
-for frame, cam, label in [
-    (1, wide, "01 — Arrival"),
-    (181, medium, "02 — The offer"),
-    (361, close, "03 — The silence"),
-    (541, final, "04 — The rose"),
-]:
-    marker = scene.timeline_markers.new(label, frame=frame)
-    marker.camera = cam
-scene.camera = wide
+# Four reference viewpoints are composited onto ONE animated render camera.
+# This avoids Blender marker-camera switching inconsistencies in headless renders.
+wide = make_camera("MASTER CAMERA | Arrival and edit camera", (0.2, -7.2, 2.45), (0.2, 0.0, 1.12), 47)
+medium = make_camera("REFERENCE | Rose offer", (1.45, -5.8, 2.25), (1.45, 0.0, 1.20), 45)
+close = make_camera("REFERENCE | Female reaction portrait", (2.25, -2.95, 1.72), (2.2, 0.0, 1.52), 78)
+final = make_camera("REFERENCE | Rose foreground and departure", (-1.5, -5.5, 2.0), (-2.1, -0.5, 0.70), 40)
 
-# Gentle camera drift within each shot.
-def animate_camera(cam, start, end, offset):
-    original = cam.location.copy()
-    cam.location = original
-    cam.keyframe_insert(data_path="location", frame=start)
-    cam.location = original + Vector(offset)
-    cam.keyframe_insert(data_path="location", frame=end)
-animate_camera(wide, 1, 180, (0.35, 0.0, -0.05))
-animate_camera(medium, 181, 360, (0.18, 0.0, 0.0))
-animate_camera(close, 361, 540, (-0.12, 0.0, 0.0))
-animate_camera(final, 541, 720, (0.0, 0.45, -0.08))
+for frame, label in [
+    (1, "01 — Arrival"),
+    (181, "02 — The offer"),
+    (361, "03 — The silence"),
+    (541, "04 — The rose"),
+]:
+    scene.timeline_markers.new(label, frame=frame)
+
+scene.camera = wide
+wide.data.dof.use_dof = False
+
+def key_camera_cut(frame, source_camera):
+    wide.location = source_camera.location.copy()
+    wide.rotation_euler = source_camera.rotation_euler.copy()
+    wide.data.lens = source_camera.data.lens
+    wide.keyframe_insert(data_path="location", frame=frame)
+    wide.keyframe_insert(data_path="rotation_euler", frame=frame)
+    wide.data.keyframe_insert(data_path="lens", frame=frame)
+
+# Duplicate cut keys at the end/start of each segment create hard edits without
+# depending on TimelineMarker.camera, which can fail in background render mode.
+for frame, source_camera in [
+    (1, wide), (180, wide),
+    (181, medium), (360, medium),
+    (361, close), (540, close),
+    (541, final), (END, final),
+]:
+    key_camera_cut(frame, source_camera)
+
+scene.frame_set(1)
+bpy.context.view_layer.update()
+if scene.camera != wide:
+    raise RuntimeError("The master camera was not set as the active render camera")
+print("MASTER_CAMERA_CUTS_VERIFIED", [(f, c.data.lens) for f, c in [
+    (1, wide), (181, medium), (361, close), (541, final)
+]])
 
 # Blender 5.0 moved compositor setup away from the legacy Scene.node_tree API.
 # Keep the film render compatible across Blender 4.x/5.x; AgX, practical lights,
