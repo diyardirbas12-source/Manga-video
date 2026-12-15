@@ -158,12 +158,12 @@ jobs:
           # Copy large MP4 files to MediaStore off the UI thread; do not delete the temp file mid-copy.
           import re
           import textwrap
-          field_marker = "    @Volatile private var nativeCancelRequested = false"
+          field_marker = "    private var nativeCancelRequested = false"
           if field_marker not in kt:
               raise SystemExit("Native export cancellation field not found")
           kt = kt.replace(
               field_marker,
-              field_marker + "\n    @Volatile private var nativeCopyInProgress = false\n    @Volatile private var activityDestroyed = false",
+              "    @Volatile private var nativeCancelRequested = false\\n    @Volatile private var nativeCopyInProgress = false\\n    @Volatile private var activityDestroyed = false",
               1
           )
           destroy_marker = "    override fun onDestroy() {\n"
