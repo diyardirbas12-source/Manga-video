@@ -114,6 +114,21 @@ jobs:
           blender -b --python-expr "import sys; print('BLENDER_PYTHON', sys.version); print('BLENDER_PATHS', sys.path); import numpy; print('NUMPY_OK', numpy.__version__)"
           ffmpeg -version | head -n 1
 
+      - name: Smoke-test cinematic post-production
+        run: |
+          set -euo pipefail
+          mkdir -p output/postflight
+          ffmpeg -hide_banner -loglevel error -y \
+            -f lavfi -i "testsrc2=size=960x540:rate=24:duration=30" \
+            -c:v libx264 -preset ultrafast -crf 20 -pix_fmt yuv420p \
+            output/postflight/source-test.mp4
+          python3 scripts/finalize_romance.py \
+            --input output/postflight/source-test.mp4 \
+            --output output/postflight/final-test.mp4
+          test -s output/postflight/final-test.mp4
+          test -s output/postflight/final-preview.jpg
+          ffprobe -v error -show_entries format=duration,size -of default=noprint_wrappers=1 output/postflight/final-test.mp4
+
       - name: Render film with rigged characters and cinematic shots
         run: |
           set -euo pipefail
