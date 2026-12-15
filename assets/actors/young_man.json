@@ -11,7 +11,6 @@
     "weight": 0.46,
     "height": 0.56,
     "proportions": 0.56,
-    "attractiveness": 0.72,
     "hair": "short03",
     "hairColor": "#21170F",
     "facialHair": "stubble",
@@ -25,6 +24,9 @@
     "rig": "full",
     "faceBones": true,
     "restPose": "A",
-    "animations": true
+    "animations": true,
+    "expression": "neutral",
+    "faceShapes": true,
+    "speechShapes": true
   }
 }

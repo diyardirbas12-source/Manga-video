@@ -11,13 +11,9 @@
     "weight": 0.43,
     "height": 0.5,
     "proportions": 0.56,
-    "attractiveness": 0.76,
     "hair": "long01",
     "hairColor": "#352016",
     "eyes": "darkbrown",
-    "makeup": 0.22,
-    "lipstick": "nude",
-    "eyeMakeup": "soft",
     "earrings": "small_hoops",
     "outfit": "female_elegantsuit01",
     "outfitTint": "#513344",
@@ -27,6 +23,9 @@
     "rig": "full",
     "faceBones": true,
     "restPose": "A",
-    "animations": true
+    "animations": true,
+    "expression": "neutral",
+    "faceShapes": true,
+    "speechShapes": true
   }
 }
