@@ -162,10 +162,10 @@ jobs:
               raise SystemExit("Native export cancellation field not found")
           kt = kt.replace(
               field_marker,
-              field_marker + "\\n    @Volatile private var nativeCopyInProgress = false\\n    @Volatile private var activityDestroyed = false",
+              field_marker + "\n    @Volatile private var nativeCopyInProgress = false\n    @Volatile private var activityDestroyed = false",
               1
           )
-          destroy_marker = "    override fun onDestroy() {\\n"
+          destroy_marker = "    override fun onDestroy() {\n"
           if destroy_marker not in kt:
               raise SystemExit("onDestroy declaration not found")
           kt = kt.replace(
@@ -268,7 +268,7 @@ jobs:
     }
 
 """
-          pattern = re.compile(r"    private fun completeNativeExport\\(output: File, title: String\\) \\{.*?\\n    \\}\\n\\n    private fun notifyNativeProgress", re.S)
+          pattern = re.compile(r"    private fun completeNativeExport\(output: File, title: String\) \{.*?\n    \}\n\n    private fun notifyNativeProgress", re.S)
           if not pattern.search(kt):
               raise SystemExit("completeNativeExport method not found for safe replacement")
           kt = pattern.sub(lambda _: new_method + "    private fun notifyNativeProgress", kt, count=1)
