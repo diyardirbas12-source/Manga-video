@@ -9,7 +9,7 @@ W, H, FPS, DURATION = 960, 540, 24, 30
 END = FPS * DURATION
 RENDER_MODE = os.environ.get("RENDER_MODE", "preview").strip().lower()
 IS_PREFLIGHT = RENDER_MODE != "full"
-PREFLIGHT_FRAMES = (85, 225, 390, 505, 560, 650)
+PREFLIGHT_FRAMES = (70, 150, 225, 390, 485, 505, 650)
 OUT = os.environ.get("OUTPUT_MP4", "output/romantic-human-3d.mp4")
 OUT_DIR = os.path.dirname(os.path.abspath(OUT))
 os.makedirs(OUT_DIR, exist_ok=True)
@@ -41,7 +41,7 @@ scene.render.use_compositing = True
 scene.render.use_sequencer = False
 if hasattr(scene, "eevee"):
     if hasattr(scene.eevee, "taa_render_samples"):
-        scene.eevee.taa_render_samples = 8
+        scene.eevee.taa_render_samples = 24
     if hasattr(scene.eevee, "use_gtao"):
         scene.eevee.use_gtao = True
         if hasattr(scene.eevee, "gtao_distance"):
@@ -385,19 +385,33 @@ def build_rose(label, parent_armature=None, parent_bone=None,
     bpy.context.view_layer.update()
     return root
 
+# Use a character-root hand-space prop instead of the unreliable generic
+# WeaponR socket: the previous socket placed the rose at the actor's feet.
+# The prop is staged at hand height, extended toward the woman, then lowered
+# to the exact pavement position before the hidden duplicate takes over.
 held_rose = build_rose(
     "Handheld red rose",
-    parent_armature=male_arm,
-    parent_bone="WeaponR",
-    location=(0.0, 0.015, 0.015),
+    location=(0.0, 0.0, 0.0),
     rotation=(math.radians(18), 0.0, math.radians(-10)),
-    scale=0.32
+    scale=0.16
 )
+held_rose.parent = male_root
+held_rose.matrix_parent_inverse = Matrix.Identity(4)
+for frame, position in [
+    (145, (0.40, -0.14, 0.92)),
+    (215, (0.78, -0.18, 1.04)),
+    (390, (0.78, -0.18, 1.04)),
+    (455, (0.52, -0.18, 0.72)),
+    (500, (-0.80, -0.28, 0.035)),
+]:
+    held_rose.location = position
+    held_rose.keyframe_insert(data_path="location", frame=frame)
+
 ground_rose = build_rose(
     "Rose left on wet pavement",
-    location=(-1.9, -0.55, 0.025),
+    location=(0.0, -0.56, 0.025),
     rotation=(0.0, math.radians(-90), math.radians(82)),
-    scale=0.30
+    scale=0.16
 )
 
 def object_hierarchy(root):
@@ -409,24 +423,27 @@ def object_hierarchy(root):
         pending.extend(list(current.children))
     return found
 
-def key_visibility_release(root, visible_before_release, visible_after_release):
+def key_visibility_span(root, first_visible, last_visible):
     for obj in object_hierarchy(root):
-        obj.hide_render = not visible_before_release
-        obj.keyframe_insert(data_path="hide_render", frame=1)
-        obj.hide_render = not visible_before_release
-        obj.keyframe_insert(data_path="hide_render", frame=500)
-        obj.hide_render = not visible_after_release
-        obj.keyframe_insert(data_path="hide_render", frame=501)
-        obj.hide_render = not visible_after_release
-        obj.keyframe_insert(data_path="hide_render", frame=END)
+        states = [
+            (1, False),
+            (max(1, first_visible - 1), False),
+            (first_visible, True),
+            (last_visible, True),
+            (min(END, last_visible + 1), False),
+            (END, False),
+        ]
+        for frame, visible in states:
+            obj.hide_render = not visible
+            obj.keyframe_insert(data_path="hide_render", frame=frame)
 
-key_visibility_release(held_rose, True, False)
-key_visibility_release(ground_rose, False, True)
+key_visibility_span(held_rose, 145, 500)
+key_visibility_span(ground_rose, 501, END)
 
 # Assert that both the GLB mesh and its socket obey the exact story hand-off.
-scene.frame_set(85)
+scene.frame_set(225)
 if any(o.hide_render for o in object_hierarchy(held_rose)) or any(not o.hide_render for o in object_hierarchy(ground_rose)):
-    raise RuntimeError("Rose visibility preflight failed before the offer")
+    raise RuntimeError("Rose visibility preflight failed during the offer")
 scene.frame_set(650)
 if any(not o.hide_render for o in object_hierarchy(held_rose)) or any(o.hide_render for o in object_hierarchy(ground_rose)):
     raise RuntimeError("Rose visibility preflight failed after the hand-off")
@@ -444,10 +461,10 @@ def area_light(name, loc, energy, color, size, target):
     light.rotation_euler = (Vector(target) - light.location).to_track_quat("-Z", "Y").to_euler()
     return light
 
-area_light("Large cool sky key", (0, -5, 9), 2400, (0.48, 0.62, 1.0), 9, (0, 0, 1.3))
-area_light("Warm storefront bounce", (-4, 1, 4), 1300, (1.0, 0.42, 0.22), 5, (-1, 0, 1.3))
-area_light("Blue edge light", (4, 3, 6), 1900, (0.24, 0.42, 1.0), 4, (0, 0, 1.5))
-area_light("Soft portrait key", (1.0, -3.2, 4.6), 1100, (1.0, 0.72, 0.52), 4.0, (1.1, 0.0, 1.25))
+area_light("Large cool sky key", (0, -5, 9), 1550, (0.48, 0.62, 1.0), 7, (0, 0, 1.3))
+area_light("Warm storefront bounce", (-4, 1, 4), 780, (1.0, 0.42, 0.22), 4, (-1, 0, 1.3))
+area_light("Blue edge light", (4, 3, 6), 1050, (0.24, 0.42, 1.0), 3, (0, 0, 1.5))
+area_light("Soft portrait key", (1.0, -3.2, 4.6), 700, (1.0, 0.72, 0.52), 3.2, (1.1, 0.0, 1.25))
 
 # Three deliberate camera setups with hard editorial cuts.
 def make_camera(name, loc, target, lens):
@@ -459,13 +476,17 @@ def make_camera(name, loc, target, lens):
     cam.rotation_euler = (Vector(target) - cam.location).to_track_quat("-Z", "Y").to_euler()
     return cam
 
-wide = make_camera("SHOT 01 | Arrival, two-person establishing frame", (0.0, -10.0, 3.3), (0.0, 0.0, 1.15), 50)
-medium = make_camera("SHOT 02 | Medium two-shot, rose offer", (1.25, -6.0, 2.35), (1.45, 0.0, 1.15), 50)
-close = make_camera("SHOT 03 | Isolated female reaction close-up", (4.5, -3.0, 1.8), (2.2, 0.0, 1.3), 72)
+# The previous cameras were too far away: actors occupied only a small
+# fraction of the frame. These calibrated distances create a readable
+# full-body two-shot, a closer offer, a face-level reaction and a final
+# foreground/background composition.
+wide = make_camera("SHOT 01 | Arrival, intimate two-person frame", (0.5, -6.8, 2.45), (0.5, 0.0, 1.08), 50)
+medium = make_camera("SHOT 02 | Medium two-shot, rose offer", (1.45, -4.9, 2.20), (1.45, 0.0, 1.18), 50)
+close = make_camera("SHOT 03 | Female reaction portrait", (2.25, -2.95, 1.72), (2.2, 0.0, 1.52), 78)
 close.data.dof.use_dof = True
-close.data.dof.focus_distance = (Vector((2.2, 0.0, 1.3)) - close.location).length
-close.data.dof.aperture_fstop = 4.0
-final = make_camera("SHOT 04 | Rose foreground, man walking away", (-2.2, -5.2, 2.0), (-2.0, -0.55, 0.65), 50)
+close.data.dof.focus_distance = (Vector((2.2, 0.0, 1.52)) - close.location).length
+close.data.dof.aperture_fstop = 3.5
+final = make_camera("SHOT 04 | Rose foreground, man walking away", (-0.75, -5.2, 2.35), (-1.35, -0.15, 0.92), 48)
 for frame, cam, label in [
     (1, wide, "01 — Arrival"),
     (181, medium, "02 — The offer"),
@@ -498,7 +519,7 @@ scene.render.image_settings.file_format = "PNG"
 scene.frame_step = 1
 
 if IS_PREFLIGHT:
-    scene.render.resolution_percentage = 65
+    scene.render.resolution_percentage = 80
     for frame in PREFLIGHT_FRAMES:
         scene.frame_set(frame)
         scene.render.filepath = os.path.join(OUT_DIR, f"preflight_{frame:04d}.png")
