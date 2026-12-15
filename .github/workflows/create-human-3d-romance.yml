@@ -4,6 +4,7 @@ on:
   push:
     paths:
       - 'scripts/create_human_3d_romance.py'
+      - 'scripts/finalize_romance.py'
       - 'assets/actors/*.json'
       - 'assets/props/README.md'
       - 'assets/environment/README.md'
@@ -97,7 +98,7 @@ jobs:
       - name: Install Blender and FFmpeg
         run: |
           sudo apt-get update
-          sudo apt-get install -y blender ffmpeg python3-numpy libegl1 libgl1 libx11-6 libxxf86vm1 libxfixes3 libxrender1 libxkbcommon0 libsm6
+          sudo apt-get install -y blender ffmpeg python3-numpy python3-pil fonts-noto-core libegl1 libgl1 libx11-6 libxxf86vm1 libxfixes3 libxrender1 libxkbcommon0 libsm6
           blender --version
           blender -b --python-expr "import sys; print('BLENDER_PYTHON', sys.version); print('BLENDER_PATHS', sys.path); import numpy; print('NUMPY_OK', numpy.__version__)"
           ffmpeg -version | head -n 1
@@ -110,7 +111,10 @@ jobs:
           test -s output/preview.jpg
           if [ "$RENDER_MODE" = "full" ]; then
             test -s "$OUTPUT_MP4"
-            ffprobe -v error -show_entries format=duration,size -of default=noprint_wrappers=1 "$OUTPUT_MP4"
+            python3 scripts/finalize_romance.py --input "$OUTPUT_MP4" --output output/romantic-human-3d-final.mp4
+            test -s output/romantic-human-3d-final.mp4
+            test -s output/final-preview.jpg
+            ffprobe -v error -show_entries format=duration,size -of default=noprint_wrappers=1 output/romantic-human-3d-final.mp4
           fi
 
       - name: Upload visual preflight
@@ -130,7 +134,8 @@ jobs:
         with:
           name: cinematic-human-romance
           path: |
+            output/romantic-human-3d-final.mp4
+            output/final-preview.jpg
             output/romantic-human-3d.mp4
-            output/preview.jpg
           if-no-files-found: error
           retention-days: 14
