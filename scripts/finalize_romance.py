@@ -19,6 +19,7 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFont, features
 
 FPS = 24
+POSTPRODUCTION_VERSION = "cinematic-cut-v2"
 WIDTH, HEIGHT = 960, 540
 SR = 48000
 DURATION = 30.0
