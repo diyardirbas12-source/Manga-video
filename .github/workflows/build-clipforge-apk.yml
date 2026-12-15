@@ -32,6 +32,30 @@ jobs:
           rm -rf ClipForgeAI/ClipForge_AI_Android
           tar -xzf /tmp/clipforge-ai.tar.gz -C ClipForgeAI
 
+      - name: Align Android SDK and Gradle versions
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          root = Path("ClipForgeAI/ClipForge_AI_Android")
+          project = root / "build.gradle.kts"
+          module = root / "app/build.gradle.kts"
+          p = project.read_text(encoding="utf-8")
+          a = module.read_text(encoding="utf-8")
+          if 'version "8.6.1"' not in p or "compileSdk = 35" not in a:
+              raise SystemExit("Unexpected Android build configuration; refusing blind version patch")
+          p = p.replace('version "8.6.1"', 'version "8.13.2"', 1)
+          a = a.replace("compileSdk = 35", "compileSdk = 36", 1)
+          project.write_text(p, encoding="utf-8")
+          module.write_text(a, encoding="utf-8")
+          readme = root / "README_AR.md"
+          r = readme.read_text(encoding="utf-8")
+          r = r.replace("## المكونات الحالية", "## متطلبات البناء\n\n- Android Gradle Plugin 8.13.2 وGradle 8.13 وJDK 17.\n- compileSdk 36 وminSdk 29 (Android 10).\n\n## المكونات الحالية")
+          readme.write_text(r, encoding="utf-8")
+          PY
+          tar -czf /tmp/clipforge-ai-patched.tar.gz -C ClipForgeAI ClipForge_AI_Android
+
       - name: Verify source and static checks
         shell: bash
         run: |
@@ -66,12 +90,12 @@ jobs:
           set +o pipefail
           yes | "$SDKMANAGER" --licenses
           set -o pipefail
-          "$SDKMANAGER" "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+          "$SDKMANAGER" "platform-tools" "platforms;android-36" "build-tools;36.0.0"
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: "8.7"
+          gradle-version: "8.13"
 
       - name: Ensure finishSave returns its result
         shell: bash
@@ -106,7 +130,7 @@ jobs:
           APK="ClipForgeAI/ClipForge_AI_Android/app/build/outputs/apk/debug/app-debug.apk"
           test -s "$APK"
           unzip -t "$APK"
-          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | head -n 8
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$APK" | head -n 8
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
@@ -120,6 +144,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: ClipForge-AI-Android-source
-          path: /tmp/clipforge-ai.tar.gz
+          path: /tmp/clipforge-ai-patched.tar.gz
           if-no-files-found: error
           retention-days: 14
