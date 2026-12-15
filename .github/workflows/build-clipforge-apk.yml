@@ -274,26 +274,26 @@ jobs:
               raise SystemExit("completeNativeExport method not found for safe replacement")
           kt = pattern.sub(lambda _: new_method + "    private fun notifyNativeProgress", kt, count=1)
 
-          old_callback = """        if (!::webView.isInitialized) return
-        val encoded = JSONObject.quote(data.toString())
-        runOnUiThread { webView.evaluateJavascript("window.$function && window.$function($encoded);", null) }
-"""
-          new_callback = """        if (!::webView.isInitialized || activityDestroyed) return
-        val encoded = JSONObject.quote(data.toString())
-        runOnUiThread {
-            if (!activityDestroyed && ::webView.isInitialized) {
-                try { webView.evaluateJavascript("window.$function && window.$function($encoded);", null) } catch (_: Exception) {}
-            }
-        }
-"""
+          old_callback = "\n".join([
+              "        if (!::webView.isInitialized) return",
+              "        val encoded = JSONObject.quote(data.toString())",
+              '        runOnUiThread { webView.evaluateJavascript("window.$function && window.$function($encoded);", null) }',
+          ])
+          new_callback = "\n".join([
+              "        if (!::webView.isInitialized || activityDestroyed) return",
+              "        val encoded = JSONObject.quote(data.toString())",
+              "        runOnUiThread {",
+              "            if (!activityDestroyed && ::webView.isInitialized) {",
+              '                try { webView.evaluateJavascript("window.$function && window.$function($encoded);", null) } catch (_: Exception) {}',
+              "            }",
+              "        }",
+          ])
           if old_callback not in kt:
               raise SystemExit("Native JavaScript callback method not found")
           kt = kt.replace(old_callback, new_callback, 1)
 
-          old_cleanup = """        if (deleteOutput) try { output?.delete() } catch (_: Exception) {}
-"""
-          new_cleanup = """        if (deleteOutput && !nativeCopyInProgress) try { output?.delete() } catch (_: Exception) {}
-"""
+          old_cleanup = "        if (deleteOutput) try { output?.delete() } catch (_: Exception) {}"
+          new_cleanup = "        if (deleteOutput && !nativeCopyInProgress) try { output?.delete() } catch (_: Exception) {}"
           if old_cleanup not in kt:
               raise SystemExit("Native temp-file cleanup line not found")
           kt = kt.replace(old_cleanup, new_cleanup, 1)
