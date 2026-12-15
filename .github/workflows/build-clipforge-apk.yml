@@ -106,3 +106,11 @@ jobs:
           path: ClipForgeAI/ClipForge_AI_Android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
+
+      - name: Upload reconstructed Android source archive
+        uses: actions/upload-artifact@v4
+        with:
+          name: ClipForge-AI-Android-source
+          path: /tmp/clipforge-ai.zip
+          if-no-files-found: error
+          retention-days: 14
