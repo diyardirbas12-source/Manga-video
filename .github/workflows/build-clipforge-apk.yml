@@ -163,7 +163,7 @@ jobs:
               raise SystemExit("Native export cancellation field not found")
           kt = kt.replace(
               field_marker,
-              "    @Volatile private var nativeCancelRequested = false\\n    @Volatile private var nativeCopyInProgress = false\\n    @Volatile private var activityDestroyed = false",
+              "    @Volatile private var nativeCancelRequested = false\n    @Volatile private var nativeCopyInProgress = false\n    @Volatile private var activityDestroyed = false",
               1
           )
           destroy_marker = "    override fun onDestroy() {\n"
