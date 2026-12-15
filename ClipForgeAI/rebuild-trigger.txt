@@ -1,1 +1,1 @@
-Trigger another build after removing deprecated Android SDK tooling.
+Trigger another build after handling Android SDK license pipe shutdown.
