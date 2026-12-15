@@ -96,7 +96,7 @@ world = bpy.data.worlds.new("Blue-hour city atmosphere") if not bpy.data.worlds 
 scene.world = world
 world.use_nodes = True
 world.node_tree.nodes["Background"].inputs["Color"].default_value = (0.012, 0.021, 0.04, 1)
-world.node_tree.nodes["Background"].inputs["Strength"].default_value = 0.28
+world.node_tree.nodes["Background"].inputs["Strength"].default_value = 0.42
 scene.render.film_transparent = False
 
 def cube(name, loc, scale, mat, bevel=0.0):
@@ -193,7 +193,7 @@ for x in (-5.8, 5.8):
     lamp.data.materials.append(windowmat)
     bpy.ops.object.light_add(type="POINT", location=lamp.location)
     lamp_light = bpy.context.object
-    lamp_light.data.energy = 180
+    lamp_light.data.energy = 270
     lamp_light.data.color = (1.0, 0.43, 0.2)
     lamp_light.data.shadow_soft_size = 1.3
 
@@ -327,22 +327,24 @@ def key_rot(obj, frame, angle):
     obj.rotation_euler[2] = math.radians(angle)
     obj.keyframe_insert(data_path="rotation_euler", frame=frame)
 
-key_vec(male_root, 1, (-2.8, -0.2, 0.0))
-key_vec(male_root, 108, (0.8, -0.2, 0.0))
-key_vec(male_root, 460, (0.8, -0.2, 0.0))
-key_vec(male_root, 542, (0.8, -0.2, 0.0))
+key_vec(male_root, 1, (-3.0, -0.2, 0.0))
+key_vec(male_root, 108, (0.25, -0.2, 0.0))
+key_vec(male_root, 460, (0.25, -0.2, 0.0))
+key_vec(male_root, 542, (0.25, -0.2, 0.0))
 key_vec(male_root, 720, (-4.2, -0.8, 0.0))
-key_rot(male_root, 1, 0)
-key_rot(male_root, 542, 0)
-key_rot(male_root, 565, -90)
-key_rot(male_root, 720, -90)
+# Local forward is -Y: +90 degrees faces the woman on frame-right.
+key_rot(male_root, 1, 90)
+key_rot(male_root, 542, 90)
+key_rot(male_root, 565, 270)
+key_rot(male_root, 720, 270)
 
-key_vec(female_root, 1, (2.2, 0.1, 0.0))
-key_vec(female_root, 720, (2.2, 0.1, 0.0))
-key_rot(female_root, 1, 90)
-key_rot(female_root, 300, 90)
-key_rot(female_root, 365, 0)
-key_rot(female_root, 720, 0)
+key_vec(female_root, 1, (1.8, 0.1, 0.0))
+key_vec(female_root, 720, (1.8, 0.1, 0.0))
+# She initially faces him, then turns away after the unanswered offer.
+key_rot(female_root, 1, -90)
+key_rot(female_root, 300, -90)
+key_rot(female_root, 365, 90)
+key_rot(female_root, 720, 90)
 
 # Rose props: one follows the man's real hand socket; its duplicate appears
 # on the pavement only after the refusal, matching the final close-up.
@@ -423,10 +425,10 @@ held_rose = build_rose(
 held_rose.parent = male_root
 held_rose.matrix_parent_inverse = Matrix.Identity(4)
 for frame, position in [
-    (145, (0.24, -0.14, 0.64)),
-    (215, (0.34, -0.14, 0.78)),
-    (390, (0.34, -0.14, 0.78)),
-    (455, (0.48, -0.18, 0.42)),
+    (145, (0.05, -0.48, 0.98)),
+    (215, (0.05, -0.58, 1.05)),
+    (390, (0.05, -0.58, 1.05)),
+    (455, (0.05, -0.45, 0.62)),
     (500, (-0.80, -0.28, 0.035)),
 ]:
     held_rose.location = position
@@ -489,10 +491,13 @@ def area_light(name, loc, energy, color, size, target):
     light.rotation_euler = (Vector(target) - light.location).to_track_quat("-Z", "Y").to_euler()
     return light
 
-area_light("Large cool sky key", (0, -5, 9), 1550, (0.48, 0.62, 1.0), 7, (0, 0, 1.3))
-area_light("Warm storefront bounce", (-4, 1, 4), 780, (1.0, 0.42, 0.22), 4, (-1, 0, 1.3))
-area_light("Blue edge light", (4, 3, 6), 1050, (0.24, 0.42, 1.0), 3, (0, 0, 1.5))
-area_light("Soft portrait key", (1.0, -3.2, 4.6), 700, (1.0, 0.72, 0.52), 3.2, (1.1, 0.0, 1.25))
+area_light("Large cool sky key", (0, -5, 9), 1850, (0.48, 0.62, 1.0), 7, (0, 0, 1.3))
+area_light("Warm storefront bounce", (-4, 1, 4), 980, (1.0, 0.42, 0.22), 4, (-1, 0, 1.3))
+area_light("Blue edge light", (4, 3, 6), 1250, (0.24, 0.42, 1.0), 3, (0, 0, 1.5))
+area_light("Soft portrait key", (1.0, -3.2, 4.6), 900, (1.0, 0.72, 0.52), 3.2, (1.1, 0.0, 1.25))
+area_light("Warm left facade wash", (-8.8, -1.5, 7.5), 2600, (1.0, 0.57, 0.30), 6.0, (-9.0, 10.0, 4.0))
+area_light("Cool right facade wash", (8.8, -1.0, 8.0), 2300, (0.45, 0.62, 1.0), 6.0, (9.0, 10.0, 4.0))
+area_light("Distant street fill", (0.0, 16.0, 10.0), 1800, (0.38, 0.50, 0.72), 10.0, (0.0, 8.0, 1.0))
 
 # Three deliberate camera setups with hard editorial cuts.
 def make_camera(name, loc, target, lens):
@@ -504,49 +509,63 @@ def make_camera(name, loc, target, lens):
     cam.rotation_euler = (Vector(target) - cam.location).to_track_quat("-Z", "Y").to_euler()
     return cam
 
-# Four reference viewpoints are composited onto ONE animated render camera.
-# This avoids Blender marker-camera switching inconsistencies in headless renders.
+# Five carefully staged shots: arrival, offer, reaction, rose insert, departure.
+# All are cut onto one render camera so every headless render uses the same edit.
 wide = make_camera("MASTER CAMERA | Arrival and edit camera", (0.2, -7.2, 2.45), (0.2, 0.0, 1.12), 47)
-medium = make_camera("REFERENCE | Rose offer", (1.45, -5.8, 2.25), (1.45, 0.0, 1.20), 45)
-close = make_camera("REFERENCE | Female reaction portrait", (2.25, -2.95, 1.72), (2.2, 0.0, 1.52), 78)
+medium = make_camera("REFERENCE | Two-shot rose offer", (1.15, -5.8, 2.25), (1.15, 0.0, 1.20), 49)
+reaction = make_camera("REFERENCE | Woman reaction close-up", (3.4, -5.1, 2.15), (1.8, 0.05, 1.20), 57)
+rose_detail = make_camera("REFERENCE | Rose on wet pavement macro", (0.7, -3.3, 1.25), (0.0, -0.56, 0.08), 74)
 final = make_camera("REFERENCE | Rose foreground and departure", (-1.5, -5.5, 2.0), (-2.1, -0.5, 0.70), 40)
 
 for frame, label in [
     (1, "01 — Arrival"),
     (181, "02 — The offer"),
-    (361, "03 — The silence"),
-    (541, "04 — The rose"),
+    (301, "03 — The silence"),
+    (451, "04 — The rose falls"),
+    (511, "05 — The departure"),
 ]:
     scene.timeline_markers.new(label, frame=frame)
 
 scene.camera = wide
 wide.data.dof.use_dof = False
 
-def key_camera_cut(frame, source_camera):
-    wide.location = source_camera.location.copy()
+def key_camera_cut(frame, source_camera, offset=(0.0, 0.0, 0.0)):
+    wide.location = source_camera.location.copy() + Vector(offset)
     wide.rotation_euler = source_camera.rotation_euler.copy()
     wide.data.lens = source_camera.data.lens
     wide.keyframe_insert(data_path="location", frame=frame)
     wide.keyframe_insert(data_path="rotation_euler", frame=frame)
     wide.data.keyframe_insert(data_path="lens", frame=frame)
 
-# Duplicate cut keys at the end/start of each segment create hard edits without
-# depending on TimelineMarker.camera, which can fail in background render mode.
-for frame, source_camera in [
-    (1, wide), (180, wide),
-    (181, medium), (360, medium),
-    (361, close), (540, close),
-    (541, final), (END, final),
+# Linear interpolation produces a slow, controlled camera drift inside each shot
+# and a one-frame hard cut between the shot endpoints.
+for frame, source_camera, offset in [
+    (1, wide, (0.0, 0.0, 0.0)), (180, wide, (0.18, 0.0, -0.025)),
+    (181, medium, (0.0, 0.0, 0.0)), (300, medium, (0.12, 0.0, 0.0)),
+    (301, reaction, (0.0, 0.0, 0.0)), (450, reaction, (-0.08, 0.0, 0.0)),
+    (451, rose_detail, (0.0, 0.0, 0.0)), (510, rose_detail, (0.0, 0.10, 0.0)),
+    (511, final, (0.0, 0.0, 0.0)), (END, final, (0.12, 0.35, -0.04)),
 ]:
-    key_camera_cut(frame, source_camera)
+    key_camera_cut(frame, source_camera, offset)
+
+if wide.animation_data:
+    for fcurve in wide.animation_data.action.fcurves:
+        for key in fcurve.keyframe_points:
+            key.interpolation = "LINEAR"
+if wide.data.animation_data:
+    for fcurve in wide.data.animation_data.action.fcurves:
+        for key in fcurve.keyframe_points:
+            key.interpolation = "LINEAR"
 
 scene.frame_set(1)
 bpy.context.view_layer.update()
 if scene.camera != wide:
     raise RuntimeError("The master camera was not set as the active render camera")
-print("MASTER_CAMERA_CUTS_VERIFIED", [(f, c.data.lens) for f, c in [
-    (1, wide), (181, medium), (361, close), (541, final)
-]])
+print("MASTER_CAMERA_CUTS_VERIFIED", [
+    (1, wide.data.lens), (181, medium.data.lens),
+    (301, reaction.data.lens), (451, rose_detail.data.lens),
+    (511, final.data.lens)
+])
 
 # Blender 5.0 moved compositor setup away from the legacy Scene.node_tree API.
 # Keep the film render compatible across Blender 4.x/5.x; AgX, practical lights,
