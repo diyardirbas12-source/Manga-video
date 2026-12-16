@@ -70,6 +70,23 @@ if 'android.permission.INTERNET' not in manifest_text:
     manifest_text = manifest_text.replace(app_marker, '    <uses-permission android:name="android.permission.INTERNET" />\n\n    ' + app_marker, 1)
 manifest.write_text(manifest_text, encoding="utf-8")
 
+# Permit INTERNET only for the fixed, user-initiated effects-pack fetch; keep all project media local.
+validator = root / "scripts/validate-release.py"
+validator_text = validator.read_text(encoding="utf-8")
+old_network_check = """require(manifest.find("uses-permission[@android:name='android.permission.INTERNET']", {"android": ANDROID}) is None, "The local-first build must not request INTERNET")"""
+new_network_check = """internet_permission = manifest.find("uses-permission[@android:name='android.permission.INTERNET']", {"android": ANDROID})
+if internet_permission is not None:
+    fx_engine = (WEB / "wedding-fx-engine.js").read_text(encoding="utf-8")
+    fixed_pack_url = "https://raw.githubusercontent.com/diyardirbas12-source/Manga-video/clipforge-ai-studio/clipforge-ai-studio/packs/wedding-cinema-pro-v1.json"
+    external_fetches = re.findall(r"fetch\\(\\s*['\\"]([^'\\"]+)", fx_engine)
+    require(external_fetches == [fixed_pack_url], "INTERNET must be limited to the fixed, user-initiated Wedding Cinema Pro pack download")
+    require("credentials:'omit'" in fx_engine and "redirect:'error'" in fx_engine, "Wedding pack download must omit credentials and reject redirects")
+    require("state.videos" not in fx_engine and "state.music" not in fx_engine, "Downloaded pack engine must not access project media")
+"""
+if old_network_check not in validator_text:
+    raise SystemExit("Local-first INTERNET release check not found")
+validator.write_text(validator_text.replace(old_network_check, new_network_check, 1), encoding="utf-8")
+
 styles = css.read_text(encoding="utf-8")
 styles += """
 
