@@ -308,7 +308,7 @@ bind_sync_marker = """  bindProjectSettings();
   $('templateGrid').querySelectorAll('.template-card').forEach(x=>x.classList.toggle('selected',x.dataset.template===state.template));"""
 if bind_sync_marker not in js:
     raise SystemExit("Post-settings template sync marker not found")
-js = js.replace(bind_sync_marker, bind_sync_marker + "\\n  updateWeddingPanel();", 1)
+js = js.replace(bind_sync_marker, bind_sync_marker + "\n  updateWeddingPanel();", 1)
 
 app.write_text(js, encoding="utf-8")
 
