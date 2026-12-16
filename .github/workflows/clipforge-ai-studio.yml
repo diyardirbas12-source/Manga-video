@@ -93,15 +93,23 @@ jobs:
           grep -q 'wedding-cinema-pro-v1.js' app/src/main/assets/www/index.html
           tar -cJf "$CLIPFORGE_ARCHIVE" -C "$RUNNER_TEMP/clipforge-source" ClipForge_AI_Android
 
-      - name: Apply scene intelligence and clean-frame export
+      - name: Apply semantic scene intelligence and text-free rendering
         run: |
           set -euo pipefail
-          mkdir -p "$RUNNER_TEMP/scene-intelligence"
-          cat clipforge-ai-studio/scene-intelligence/upgrade.tar.gz.b64 clipforge-ai-studio/scene-intelligence/part-02-*.b64 | base64 --decode > "$RUNNER_TEMP/scene-intelligence-upgrade.tar.gz"
-          tar -tzf "$RUNNER_TEMP/scene-intelligence-upgrade.tar.gz"
-          tar -xzf "$RUNNER_TEMP/scene-intelligence-upgrade.tar.gz" -C "$RUNNER_TEMP/scene-intelligence"
-          python -m py_compile "$RUNNER_TEMP/scene-intelligence/apply_scene_intelligence.py"
-          python "$RUNNER_TEMP/scene-intelligence/apply_scene_intelligence.py" "$CLIPFORGE_PROJECT"
+          mkdir -p "$RUNNER_TEMP/scene-awareness-bundle"
+          cat clipforge-ai-studio/scene-awareness/part-*.b64 | base64 --decode > "$RUNNER_TEMP/scene-awareness-v0.6.0.tar.gz"
+          tar -tzf "$RUNNER_TEMP/scene-awareness-v0.6.0.tar.gz"
+          tar -xzf "$RUNNER_TEMP/scene-awareness-v0.6.0.tar.gz" -C "$RUNNER_TEMP/scene-awareness-bundle"
+          SCENE_PATCH="$RUNNER_TEMP/scene-awareness-bundle/clipforge-ai-studio/patches/apply_scene_awareness.py"
+          python -m py_compile "$SCENE_PATCH"
+          CLIPFORGE_SCENE_PATCH_ROOT="$RUNNER_TEMP/scene-awareness-bundle/clipforge-ai-studio" python "$SCENE_PATCH" "$CLIPFORGE_PROJECT"
+          node --check "$CLIPFORGE_PROJECT/app/src/main/assets/www/scene-intelligence.js"
+          node --check "$CLIPFORGE_PROJECT/app/src/main/assets/www/app.js"
+          CLIPFORGE_ARCHIVE="$RUNNER_TEMP/ClipForge_AI_Studio_0.6.0.tar.xz"
+          echo "CLIPFORGE_ARCHIVE=$CLIPFORGE_ARCHIVE" >> "$GITHUB_ENV"
+          tar -cJf "$CLIPFORGE_ARCHIVE" -C "$RUNNER_TEMP/clipforge-source" ClipForge_AI_Android
+          test -s "$CLIPFORGE_ARCHIVE"
+          sha256sum "$CLIPFORGE_ARCHIVE"
 
       - name: JavaScript syntax and unit tests
         working-directory: ${{ runner.temp }}/clipforge-source/ClipForge_AI_Android
@@ -109,7 +117,7 @@ jobs:
           node --check app/src/main/assets/www/editor-core.js
           node --check app/src/main/assets/www/wedding-fx-engine.js
           node --check app/src/main/assets/www/scene-intelligence.js
-          node --test "$RUNNER_TEMP/scene-intelligence/scene-intelligence.test.cjs"
+          node --test app/src/main/assets/www/test/scene-intelligence.test.cjs
           node --check app/src/main/assets/www/app.js
           node --test app/src/main/assets/www/test/editor-core.test.cjs
           node --test "$GITHUB_WORKSPACE/clipforge-ai-studio/tests/wedding-fx.test.cjs"
@@ -146,13 +154,13 @@ jobs:
           "$APKSIGNER" verify --verbose --print-certs "$APK"
           "$AAPT" dump badging "$APK" | tee "$RUNNER_TEMP/clipforge-badging.txt"
           grep -F "package: name='com.clipforge.ai.debug'" "$RUNNER_TEMP/clipforge-badging.txt"
-          grep -F "versionCode='6'" "$RUNNER_TEMP/clipforge-badging.txt"
-          grep -F "versionName='0.5.0-debug'" "$RUNNER_TEMP/clipforge-badging.txt"
+          grep -F "versionCode='7'" "$RUNNER_TEMP/clipforge-badging.txt"
+          grep -F "versionName='0.6.0-debug'" "$RUNNER_TEMP/clipforge-badging.txt"
 
       - name: Upload installable debug APK
         uses: actions/upload-artifact@v4
         with:
-          name: ClipForge-AI-Studio-0.5.0-Scene-Intelligence-APK
+          name: ClipForge-AI-Studio-0.6.0-Scene-Aware-Text-Free-APK
           path: ${{ runner.temp }}/clipforge-source/ClipForge_AI_Android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 30
@@ -160,7 +168,7 @@ jobs:
       - name: Upload reconstructed source archive
         uses: actions/upload-artifact@v4
         with:
-          name: ClipForge-AI-Studio-0.5.0-Scene-Intelligence-Source
-          path: ${{ runner.temp }}/ClipForge_AI_Studio_0.4.0.tar.xz
+          name: ClipForge-AI-Studio-0.6.0-Scene-Aware-Text-Free-Source
+          path: ${{ runner.temp }}/ClipForge_AI_Studio_0.6.0.tar.xz
           if-no-files-found: error
           retention-days: 30
