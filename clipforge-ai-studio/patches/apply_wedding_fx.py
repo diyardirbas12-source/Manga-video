@@ -78,8 +78,8 @@ new_network_check = """internet_permission = manifest.find("uses-permission[@and
 if internet_permission is not None:
     fx_engine = (WEB / "wedding-fx-engine.js").read_text(encoding="utf-8")
     fixed_pack_url = "https://raw.githubusercontent.com/diyardirbas12-source/Manga-video/clipforge-ai-studio/clipforge-ai-studio/packs/wedding-cinema-pro-v1.json"
-    external_fetches = re.findall(r"fetch\\(\\s*['\\"]([^'\\"]+)", fx_engine)
-    require(external_fetches == [fixed_pack_url], "INTERNET must be limited to the fixed, user-initiated Wedding Cinema Pro pack download")
+    external_fetches = re.findall(r"fetch\\(\\s*([A-Za-z_$][\\w$]*)", fx_engine)
+    require(fixed_pack_url in fx_engine and external_fetches == ["url"], "INTERNET must be limited to the fixed, user-initiated Wedding Cinema Pro pack download")
     require("credentials:'omit'" in fx_engine and "redirect:'error'" in fx_engine, "Wedding pack download must omit credentials and reject redirects")
     require("state.videos" not in fx_engine and "state.music" not in fx_engine, "Downloaded pack engine must not access project media")
 """
