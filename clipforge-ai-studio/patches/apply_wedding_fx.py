@@ -175,7 +175,7 @@ ui_code = r"""
     const pack=WeddingFX.getPack();state.weddingFxPack=pack;
     const ready=pack.effects.length>0;
     $('wfxPackCount').textContent=ready?(pack.effects.length+' مؤثر · '+pack.transitions.length+' انتقال'):'الحزمة غير مثبتة';
-    $('wfxPackStatus').textContent=ready?'الحزمة مثبتة محلياً؛ تعمل المكتبة دون اتصال بعد التنزيل.':'516 خياراً جاهزاً للتنزيل: مؤثرات وانتقالات وعناوين وخواتيم سينمائية.';
+    $('wfxPackStatus').textContent=ready?'الحزمة مثبتة محلياً؛ تعمل المكتبة دون اتصال بعد التنزيل.':'492 خياراً جاهزاً للتنزيل: مؤثرات وانتقالات وخواتيم سينمائية فقط.';
     $('wfxDownloadPack').textContent=ready?'تحديث الحزمة':'تنزيل الحزمة';
     $('wfxDownloadPack').disabled=false;
     $('wfxSearch').disabled=!ready;
