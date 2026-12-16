@@ -1,5 +1,5 @@
 name: ClipForge AI Studio Android
-# Build scene-aware wedding editing with a text-free rendered frame.
+# Build AI-assisted multi-stage editing with a text-free rendered frame.
 
 on:
   push:
@@ -107,7 +107,24 @@ jobs:
           sed -i '/\.setMaxResultCount(8)/d' "$CLIPFORGE_PROJECT/app/src/main/java/com/clipforge/ai/MainActivity.kt"
           node --check "$CLIPFORGE_PROJECT/app/src/main/assets/www/scene-intelligence.js"
           node --check "$CLIPFORGE_PROJECT/app/src/main/assets/www/app.js"
-          CLIPFORGE_ARCHIVE="$RUNNER_TEMP/ClipForge_AI_Studio_0.6.0.tar.xz"
+          CLIPFORGE_ARCHIVE="$RUNNER_TEMP/ClipForge_AI_Studio_0.7.0.tar.xz"
+          echo "CLIPFORGE_ARCHIVE=$CLIPFORGE_ARCHIVE" >> "$GITHUB_ENV"
+          tar -cJf "$CLIPFORGE_ARCHIVE" -C "$RUNNER_TEMP/clipforge-source" ClipForge_AI_Android
+          test -s "$CLIPFORGE_ARCHIVE"
+          sha256sum "$CLIPFORGE_ARCHIVE"
+
+      - name: Apply AI Suite 0.7 and export-performance improvements
+        working-directory: ${{ runner.temp }}/clipforge-source/ClipForge_AI_Android
+        run: |
+          set -euo pipefail
+          PATCH_ROOT="$GITHUB_WORKSPACE/clipforge-ai-studio/ai-suite-patch"
+          mkdir -p "$PATCH_ROOT"
+          base64 --decode "$PATCH_ROOT/ai-suite-patch-v07.tar.gz.b64" | tar -xz -C "$PATCH_ROOT"
+          python -m py_compile "$PATCH_ROOT/apply_ai_suite_v07.py"
+          python "$PATCH_ROOT/apply_ai_suite_v07.py" "$CLIPFORGE_PROJECT"
+          node --check app/src/main/assets/www/ai-suite-engine.js
+          node --check app/src/main/assets/www/app.js
+          CLIPFORGE_ARCHIVE="$RUNNER_TEMP/ClipForge_AI_Studio_0.7.0.tar.xz"
           echo "CLIPFORGE_ARCHIVE=$CLIPFORGE_ARCHIVE" >> "$GITHUB_ENV"
           tar -cJf "$CLIPFORGE_ARCHIVE" -C "$RUNNER_TEMP/clipforge-source" ClipForge_AI_Android
           test -s "$CLIPFORGE_ARCHIVE"
@@ -119,9 +136,11 @@ jobs:
           node --check app/src/main/assets/www/editor-core.js
           node --check app/src/main/assets/www/wedding-fx-engine.js
           node --check app/src/main/assets/www/scene-intelligence.js
+          node --check app/src/main/assets/www/ai-suite-engine.js
           node --test app/src/main/assets/www/test/scene-intelligence.test.cjs
           node --check app/src/main/assets/www/app.js
           node --test app/src/main/assets/www/test/editor-core.test.cjs
+          node --test app/src/main/assets/www/test/ai-suite.test.cjs
           node --test "$GITHUB_WORKSPACE/clipforge-ai-studio/tests/wedding-fx.test.cjs"
 
       - name: Release contract and XML checks
@@ -156,13 +175,13 @@ jobs:
           "$APKSIGNER" verify --verbose --print-certs "$APK"
           "$AAPT" dump badging "$APK" | tee "$RUNNER_TEMP/clipforge-badging.txt"
           grep -F "package: name='com.clipforge.ai.debug'" "$RUNNER_TEMP/clipforge-badging.txt"
-          grep -F "versionCode='7'" "$RUNNER_TEMP/clipforge-badging.txt"
-          grep -F "versionName='0.6.0-debug'" "$RUNNER_TEMP/clipforge-badging.txt"
+          grep -F "versionCode='8'" "$RUNNER_TEMP/clipforge-badging.txt"
+          grep -F "versionName='0.7.0-debug'" "$RUNNER_TEMP/clipforge-badging.txt"
 
       - name: Upload installable debug APK
         uses: actions/upload-artifact@v4
         with:
-          name: ClipForge-AI-Studio-0.6.0-Scene-Aware-Text-Free-APK
+          name: ClipForge-AI-Studio-0.7.0-AI-Suite-APK
           path: ${{ runner.temp }}/clipforge-source/ClipForge_AI_Android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 30
@@ -170,7 +189,7 @@ jobs:
       - name: Upload reconstructed source archive
         uses: actions/upload-artifact@v4
         with:
-          name: ClipForge-AI-Studio-0.6.0-Scene-Aware-Text-Free-Source
-          path: ${{ runner.temp }}/ClipForge_AI_Studio_0.6.0.tar.xz
+          name: ClipForge-AI-Studio-0.7.0-AI-Suite-Source
+          path: ${{ runner.temp }}/ClipForge_AI_Studio_0.7.0.tar.xz
           if-no-files-found: error
           retention-days: 30
