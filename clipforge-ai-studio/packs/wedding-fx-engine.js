@@ -5,8 +5,8 @@
   const clamp = (n, min=0, max=1) => Math.max(min, Math.min(max, Number(n)||0));
   const ease = t => { t=clamp(t); return t*t*(3-2*t); };
   const rgba = (r,g,b,a) => 'rgba('+r+','+g+','+b+','+clamp(a)+')';
-  const EFFECT_TYPES = new Set(['warm-grade','golden-hour','golden-veil','candlelight','soft-glow','bloom','halation','vignette','film-grain','dust','bokeh','sparkles','petals','mist','light-leak','lens-flare','pastel','matte','shadow-lift','highlight-rolloff','skin-tone','soft-focus','edge-glow','color-wash','chromatic','rose-haze','velvet-black','silver-glow']);
-  const TRANSITION_TYPES = new Set(['crossfade','black-fade','white-flash','warm-flash','film-burn','light-sweep','zoom-in','zoom-out','push-left','push-right','slide-up','slide-down','wipe-left','wipe-right','radial-iris','soft-blur','bokeh-dissolve','curtain','film-strip','petal-wipe']);
+  const EFFECT_TYPES = new Set(['warm-grade','golden-hour','golden-veil','candlelight','soft-glow','bloom','halation','vignette','film-grain','dust','bokeh','sparkles','petals','mist','light-leak','lens-flare','pastel','matte','shadow-lift','highlight-rolloff','skin-tone','soft-focus','edge-glow','color-wash','chromatic','rose-haze','velvet-black','silver-glow','prism','anamorphic','film-frame','lens-distortion','chroma-glow','soft-vignette','sun-rays','sparkle-trail','wedding-grain','warm-split-tone']);
+  const TRANSITION_TYPES = new Set(['crossfade','black-fade','white-flash','warm-flash','film-burn','light-sweep','zoom-in','zoom-out','push-left','push-right','slide-up','slide-down','wipe-left','wipe-right','radial-iris','soft-blur','bokeh-dissolve','curtain','film-strip','petal-wipe','cross-zoom','spin-blur','vertical-wipe','diagonal-wipe','shutter','flash-zoom','lens-iris','film-gate','light-leak-wipe','soft-luma']);
   const emptyPack = Object.freeze({schemaVersion:1,packId:'builtin-wedding-fx',version:'0.0.1',effects:[],transitions:[],titles:[],outros:[]});
 
   function validatePack(pack) {
