@@ -296,6 +296,20 @@ if preview_marker not in js:
 if "function renderWeddingPreviewFrame()" not in js:
     js = js.replace(preview_marker, preview_code, 1)
 
+
+# Mark the wedding template so the renderer and export routing only apply to weddings.
+template_marker = "wedding: { name:'أعراس', ratio:'16:9', base:3.7"
+if template_marker not in js:
+    raise SystemExit("Wedding template definition not found")
+js = js.replace(template_marker, "wedding: { name:'أعراس', wedding:true, ratio:'16:9', base:3.7", 1)
+
+# Restore the selected wedding panel after reading project settings.
+bind_sync_marker = """  bindProjectSettings();
+  $('templateGrid').querySelectorAll('.template-card').forEach(x=>x.classList.toggle('selected',x.dataset.template===state.template));"""
+if bind_sync_marker not in js:
+    raise SystemExit("Post-settings template sync marker not found")
+js = js.replace(bind_sync_marker, bind_sync_marker + "\\n  updateWeddingPanel();", 1)
+
 app.write_text(js, encoding="utf-8")
 
 print("Wedding FX patch applied: download UI, 516-option pack, canvas effects, transitions, title styles, cinematic outros, and wedding preview/export path.")
