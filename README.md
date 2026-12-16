@@ -40,9 +40,10 @@ python scripts/audio_post.py --video-dir output --text narration_ar.txt --output
 
 A separate Blender-based scene generator creates a 30-second rainy-street romance with two human-shaped 3D characters, cinematic lighting, a rose, and an H.264 MP4 output.
 
-1. Open **Actions → Create Romantic Human 3D Film**.
-2. Select **standard-720p** or **high-1080p** and run the workflow.
-3. Download the `romantic-human-3d-mp4` artifact when the run succeeds.
+1. Open **Actions → Render cinematic human 3D romance → Run workflow**.
+2. Set `render_mode` to **full** and choose **720p** or **1080p** under `render_quality`.
+3. For a quick visual check, keep `render_mode` on **preview**; this renders the key story frames only.
+4. Download the `cinematic-human-romance` artifact after the full render and final-master validation succeed.
 
 The renderer uses rigged human GLB characters, a textured rose prop, CC0 city-building assets, animated rain, and Blender/FFmpeg on GitHub Actions. The result is a stylized 3D animation, not live-action or photorealistic scanned footage. The workflow supports a 960×540 visual preflight and selectable 720p or 1080p full renders; the finalizer preserves the source resolution and scales the Arabic title graphics accordingly. GitHub Actions availability and quotas apply.
 
