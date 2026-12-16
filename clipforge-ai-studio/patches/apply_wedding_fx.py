@@ -33,7 +33,7 @@ panel = """      <section class="panel wedding-fx-panel" id="weddingFxPanel" hid
         </div>
         <p class="wfx-description">معالجة لونية وإضاءة وملمس سينمائي وانتقالات قابلة للمعاينة. يمكنك دمج حتى أربعة مؤثرات في اللقطة الواحدة.</p>
         <div class="wfx-download-row">
-          <div><b>Wedding Cinema Pro</b><small id="wfxPackStatus">492 خياراً: 280 مؤثراً و200 انتقال و12 خاتمة سينمائية.</small></div>
+          <div><b>Wedding Cinema Pro</b><small id="wfxPackStatus">692 خياراً: 280 مؤثراً و200 انتقال و12 خاتمة سينمائية.</small></div>
           <button type="button" class="wfx-download-button" id="wfxDownloadPack">تنزيل الحزمة</button>
         </div>
         <div class="wfx-select-grid">
@@ -175,7 +175,7 @@ ui_code = r"""
     const pack=WeddingFX.getPack();state.weddingFxPack=pack;
     const ready=pack.effects.length>0;
     $('wfxPackCount').textContent=ready?(pack.effects.length+' مؤثر · '+pack.transitions.length+' انتقال'):'الحزمة غير مثبتة';
-    $('wfxPackStatus').textContent=ready?'الحزمة مثبتة محلياً؛ تعمل المكتبة دون اتصال بعد التنزيل.':'492 خياراً جاهزاً للتنزيل: مؤثرات وانتقالات وخواتيم سينمائية فقط.';
+    $('wfxPackStatus').textContent=ready?'الحزمة مثبتة محلياً؛ تعمل المكتبة دون اتصال بعد التنزيل.':'692 خياراً جاهزاً للتنزيل: مؤثرات وانتقالات وخواتيم سينمائية فقط.';
     $('wfxDownloadPack').textContent=ready?'تحديث الحزمة':'تنزيل الحزمة';
     $('wfxDownloadPack').disabled=false;
     $('wfxSearch').disabled=!ready;
@@ -322,4 +322,4 @@ js = js.replace(bind_sync_marker, bind_sync_marker + "\n  updateWeddingPanel();"
 
 app.write_text(js, encoding="utf-8")
 
-print("Wedding FX patch applied: download UI, 492-option pack, canvas effects, transitions, cinematic outros only, and wedding preview/export path.")
+print("Wedding FX patch applied: download UI, 692-option pack, canvas effects, transitions, cinematic outros only, and wedding preview/export path.")
