@@ -44,7 +44,7 @@ A separate Blender-based scene generator creates a 30-second rainy-street romanc
 2. Select **standard-720p** or **high-1080p** and run the workflow.
 3. Download the `romantic-human-3d-mp4` artifact when the run succeeds.
 
-The renderer uses Blender and FFmpeg on GitHub Actions. The characters and environment are generated as 3D mesh geometry by the Blender scene script; they are not scanned or photorealistic human models. The render is a stylized 3D animation, not live-action footage. GitHub Actions availability and quotas apply.
+The renderer uses rigged human GLB characters, a textured rose prop, CC0 city-building assets, animated rain, and Blender/FFmpeg on GitHub Actions. The result is a stylized 3D animation, not live-action or photorealistic scanned footage. The workflow supports a 960×540 visual preflight and selectable 720p or 1080p full renders; the finalizer preserves the source resolution and scales the Arabic title graphics accordingly. GitHub Actions availability and quotas apply.
 
 
 The human 3D romance render workflow can also be started by updating this repository on the main branch.
