@@ -617,6 +617,57 @@ for frame, source_camera, offset in [
 # make the camera change effectively instantaneous, while Bezier easing keeps
 # the slower dolly movement within a shot smooth across Blender 4.x and 5.x.
 
+# Machine-readable composition audit: record each actor/rose screen-space
+# bounding box at the story beats. This makes clipped or undersized subjects
+# detectable from the build artifact rather than relying on render completion.
+import json
+from bpy_extras.object_utils import world_to_camera_view
+
+def screen_bounds(objects):
+    depsgraph = bpy.context.evaluated_depsgraph_get()
+    projected = []
+    for obj in objects:
+        if obj.type != "MESH":
+            continue
+        evaluated = obj.evaluated_get(depsgraph)
+        for corner in evaluated.bound_box:
+            world_point = evaluated.matrix_world @ Vector(corner)
+            ndc = world_to_camera_view(scene, scene.camera, world_point)
+            projected.append((float(ndc.x), float(ndc.y), float(ndc.z)))
+    if not projected:
+        return None
+    return {
+        "left": round(min(p[0] for p in projected), 4),
+        "right": round(max(p[0] for p in projected), 4),
+        "bottom": round(min(p[1] for p in projected), 4),
+        "top": round(max(p[1] for p in projected), 4),
+        "nearest_depth": round(min(p[2] for p in projected), 4),
+        "farthest_depth": round(max(p[2] for p in projected), 4),
+    }
+
+def hierarchy_meshes(root):
+    return [obj for obj in object_hierarchy(root) if obj.type == "MESH"]
+
+shot_audit = []
+for frame, beat, actors in [
+    (70, "arrival", {"young_man": male_root, "young_woman": female_root}),
+    (225, "rose_offer", {"young_man": male_root, "young_woman": female_root}),
+    (390, "rejection_reaction", {"young_woman": female_root}),
+    (505, "rose_on_pavement", {"rose": ground_rose}),
+    (650, "departure", {"young_man": male_root}),
+]:
+    scene.frame_set(frame)
+    bpy.context.view_layer.update()
+    record = {"frame": frame, "time_seconds": round((frame - 1) / FPS, 3), "beat": beat}
+    for label, root in actors.items():
+        record[label] = screen_bounds(hierarchy_meshes(root))
+    shot_audit.append(record)
+
+audit_path = os.path.join(OUT_DIR, "shot-framing.json")
+with open(audit_path, "w", encoding="utf-8") as audit_file:
+    json.dump(shot_audit, audit_file, ensure_ascii=False, indent=2)
+print("SHOT_FRAMING_AUDIT", json.dumps(shot_audit, ensure_ascii=False))
+
 scene.frame_set(1)
 bpy.context.view_layer.update()
 if scene.camera != wide:
