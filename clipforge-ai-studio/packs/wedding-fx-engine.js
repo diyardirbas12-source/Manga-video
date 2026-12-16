@@ -30,12 +30,12 @@
   function getPack(){try{const raw=localStorage.getItem(PACK_KEY);return raw?validatePack(JSON.parse(raw)):emptyPack;}catch(_){return emptyPack;}}
   function installPack(pack){const valid=validatePack(pack),raw=JSON.stringify(valid);if(raw.length>700000)throw new Error('حجم الحزمة أكبر من الحد المسموح.');localStorage.setItem(PACK_KEY,raw);return valid;}
   async function downloadPack(onStatus){
-    const url='https://raw.githubusercontent.com/diyardirbas12-source/Manga-video/clipforge-ai-studio/clipforge-ai-studio/packs/wedding-cinema-pro-v1.json';
+    const url='./wedding-cinema-pro-v1.json';
     if(typeof fetch!=='function')throw new Error('التنزيل غير مدعوم في بيئة التشغيل الحالية.');
-    if(onStatus)onStatus('جار الاتصال بمستودع الحزم...');
+    if(onStatus)onStatus('جار تثبيت الحزمة المرفقة بالتطبيق...');
     const response=await fetch(url,{cache:'no-store',credentials:'omit',redirect:'error'});
     if(!response.ok)throw new Error('تعذر تنزيل الحزمة (HTTP '+response.status+').');
-    const pack=await response.json();if(onStatus)onStatus('جار فحص سلامة الحزمة...');
+    const pack=await response.json();if(onStatus)onStatus('جار فحص سلامة الحزمة المحلية...');
     const valid=installPack(pack);
     return {effects:valid.effects.length,transitions:valid.transitions.length,titles:valid.titles.length,outros:valid.outros.length};
   }
