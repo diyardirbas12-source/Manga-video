@@ -65,15 +65,11 @@ html.write_text(page, encoding="utf-8")
 
 # The complete effects pack is bundled locally; no network permission is required.
 manifest_text = manifest.read_text(encoding="utf-8")
-manifest_text = manifest_text.replace('    <uses-permission android:name="android.permission.INTERNET" />\\n\\n', '')
+manifest_text = "\n".join(
+    line for line in manifest_text.splitlines()
+    if "android.permission.INTERNET" not in line
+) + "\n"
 manifest.write_text(manifest_text, encoding="utf-8")
-
-validator = root / "scripts/validate-release.py"
-validator_text = validator.read_text(encoding="utf-8")
-network_check = '''require(manifest.find("uses-permission[@android:name='android.permission.INTERNET']", {"android": ANDROID}) is None, "The offline effects-pack build must not request INTERNET")'''
-if network_check not in validator_text:
-    raise SystemExit("Expected release network check not found")
-validator.write_text(validator_text, encoding="utf-8")
 
 styles = css.read_text(encoding="utf-8")
 styles += """
