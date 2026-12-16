@@ -73,8 +73,6 @@ jobs:
           cat scripts/validate-release.py
           python "$GITHUB_WORKSPACE/clipforge-ai-studio/patches/apply_wedding_fx.py" "$CLIPFORGE_PROJECT"
           node --check app/src/main/assets/www/wedding-fx-engine.js
-          node --check app/src/main/assets/www/scene-intelligence.js
-          node --test "$RUNNER_TEMP/scene-intelligence.test.cjs"
           node --check app/src/main/assets/www/app.js
           python3 -m json.tool "$GITHUB_WORKSPACE/clipforge-ai-studio/packs/wedding-cinema-pro-v1.json" >/dev/null
           PACK_FILE="$GITHUB_WORKSPACE/clipforge-ai-studio/packs/wedding-cinema-pro-v1.json" python3 - <<'PY'
@@ -111,6 +109,8 @@ jobs:
         run: |
           node --check app/src/main/assets/www/editor-core.js
           node --check app/src/main/assets/www/wedding-fx-engine.js
+          node --check app/src/main/assets/www/scene-intelligence.js
+          node --test "$RUNNER_TEMP/scene-intelligence.test.cjs"
           node --check app/src/main/assets/www/app.js
           node --test app/src/main/assets/www/test/editor-core.test.cjs
           node --test "$GITHUB_WORKSPACE/clipforge-ai-studio/tests/wedding-fx.test.cjs"
