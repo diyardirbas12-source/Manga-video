@@ -168,10 +168,22 @@
     if(['particles','curtain','spotlight'].includes(outro.style)){ctx.globalCompositeOperation='screen';for(let n=0;n<34;n++){const x=((n*83+time*11)%997)/997*w,y=((n*127+time*7)%991)/991*h;ctx.fillStyle=rgba(245,210,151,.45*alpha);ctx.beginPath();ctx.arc(x,y,1+(n%4)*1.1,0,Math.PI*2);ctx.fill();}}
     ctx.globalAlpha=alpha*clamp((p-.12)*5);ctx.textAlign='center';ctx.direction='rtl';ctx.textBaseline='middle';ctx.fillStyle=outro.style==='silver'?'#e1e8f4':outro.style==='rose'?'#f0cbd2':'#f3d9a1';ctx.shadowColor='rgba(240,198,117,.32)';ctx.shadowBlur=w*.028;ctx.font='600 '+Math.round(w*.047)+'px Georgia,serif';ctx.fillText(String(title||'بداية حكاية لا تنتهي').slice(0,48),w/2,h*.49);ctx.shadowBlur=0;ctx.fillStyle='rgba(245,220,174,.85)';ctx.fillRect(w*.39,h*.55,w*.22,Math.max(1,h*.0014));ctx.font='400 '+Math.round(w*.016)+'px Arial,sans-serif';ctx.fillStyle='rgba(255,244,226,.78)';ctx.fillText('قصة حب • ذكرى تدوم',w/2,h*.595);ctx.restore();
   }
+  const CATEGORY_LABELS = Object.freeze({
+    'warm-grade':'تدرج ذهبي','golden-hour':'ضوء الغروب','golden-veil':'ستارة ذهبية','candlelight':'ضوء الشموع',
+    'soft-glow':'توهج ناعم','bloom':'انتشار الضوء','halation':'هالة الفيلم','vignette':'تظليل سينمائي',
+    'film-grain':'حبيبات الفيلم','dust':'غبار ضوئي','bokeh':'بوكيه','sparkles':'بريق','petals':'بتلات',
+    'mist':'ضباب','light-leak':'تسرب ضوئي','lens-flare':'وهج العدسة','pastel':'ألوان باستيل','matte':'ملمس مطفي',
+    'shadow-lift':'رفع الظلال','highlight-rolloff':'تنعيم الإضاءات','skin-tone':'ألوان البشرة','soft-focus':'تركيز ناعم',
+    'edge-glow':'توهج الحواف','color-wash':'غسل لوني','chromatic':'انحراف لوني','rose-haze':'ضباب وردي',
+    'velvet-black':'سواد مخملي','silver-glow':'توهج فضي','prism':'انكسار منشوري','anamorphic':'وهج أنامورفي',
+    'film-frame':'إطار فيلم','lens-distortion':'تشوه العدسة','chroma-glow':'توهج طيفي','soft-vignette':'تظليل ناعم',
+    'sun-rays':'أشعة الشمس','sparkle-trail':'مسار البريق','wedding-grain':'تحبب سينمائي','warm-split-tone':'تقسيم لوني دافئ'
+  });
   function renderEffectCards(pack,selectedIds,search){
     const q=String(search||'').trim().toLowerCase();
     return pack.effects.filter(e=>!q||(e.name+' '+e.type).toLowerCase().includes(q)).map(e=>{
-      const on=selectedIds.includes(e.id);return '<button type="button" class="wfx-effect '+(on?'is-selected':'')+'" data-wfx-effect="'+e.id+'" aria-pressed="'+on+'"><strong>'+String(e.name).replace(/[&<>"]/g,'')+'</strong><small>'+String(e.category).replace(/[&<>"]/g,'')+'</small></button>';
+      const category=CATEGORY_LABELS[e.type]||'مؤثر سينمائي';
+      return '<button type="button" class="wfx-effect '+(on?'is-selected':'')+'" data-wfx-effect="'+e.id+'" aria-pressed="'+on+'"><strong>'+String(e.name).replace(/[&<>"]/g,'')+'</strong><small>'+category+' · المستوى '+Number(e.level||1)+'/10</small></button>';
     }).join('');
   }
   window.ClipForgeWeddingFX=Object.freeze({PACK_KEY,EFFECT_LIMIT,getPack,validatePack,installPack,downloadPack,selected,drawEffects,drawTransition,drawTitle,drawOutro,renderEffectCards});
