@@ -68,6 +68,7 @@ jobs:
         working-directory: ${{ runner.temp }}/clipforge-source/ClipForge_AI_Android
         run: |
           set -euo pipefail
+          python -m py_compile "$GITHUB_WORKSPACE/clipforge-ai-studio/patches/apply_wedding_fx.py"
           cat scripts/validate-release.py
           python "$GITHUB_WORKSPACE/clipforge-ai-studio/patches/apply_wedding_fx.py" "$CLIPFORGE_PROJECT"
           node --check app/src/main/assets/www/wedding-fx-engine.js
