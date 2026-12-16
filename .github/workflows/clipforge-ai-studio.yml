@@ -80,10 +80,10 @@ jobs:
           pack=json.loads(Path(os.environ["PACK_FILE"]).read_text(encoding="utf-8"))
           assert len(pack["effects"]) == 280
           assert len(pack["transitions"]) == 200
-          assert len(pack["titles"]) == 24
+          assert len(pack["titles"]) == 0
           assert len(pack["outros"]) == 12
           assert all(x["style"] in {"gold","black","ivory","rose","credits","particles","curtain","bokeh","dissolve","silver","vignette","spotlight"} for x in pack["outros"])
-          print("Wedding Cinema Pro pack schema: OK", len(pack["effects"]), len(pack["transitions"]), len(pack["titles"]), len(pack["outros"]))
+          print("Wedding Cinema Pro pack schema: OK — effects, transitions, cinematic outros only", len(pack["effects"]), len(pack["transitions"]), len(pack["outros"]))
           PY
           grep -q 'android.permission.INTERNET' app/src/main/AndroidManifest.xml
           grep -q 'wedding:true' app/src/main/assets/www/app.js
