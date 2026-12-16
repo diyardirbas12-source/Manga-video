@@ -102,7 +102,7 @@ jobs:
           tar -xzf "$RUNNER_TEMP/scene-intelligence-upgrade.tar.gz" -C "$RUNNER_TEMP/scene-intelligence"
           python -m py_compile "$RUNNER_TEMP/scene-intelligence/apply_scene_intelligence.py"
           python "$RUNNER_TEMP/scene-intelligence/apply_scene_intelligence.py" "$CLIPFORGE_PROJECT"
-          cp "$RUNNER_TEMP/scene-intelligence/scene-intelligence.test.cjs" "$RUNNER_TEMP/scene-intelligence.test.cjs"
+          cp "$RUNNER_TEMP/scene-intelligence/scene-intelligence.test.cjs" "$GITHUB_WORKSPACE/clipforge-ai-studio/tests/scene-intelligence.test.cjs"
 
       - name: JavaScript syntax and unit tests
         working-directory: ${{ runner.temp }}/clipforge-source/ClipForge_AI_Android
@@ -110,7 +110,7 @@ jobs:
           node --check app/src/main/assets/www/editor-core.js
           node --check app/src/main/assets/www/wedding-fx-engine.js
           node --check app/src/main/assets/www/scene-intelligence.js
-          node --test "$RUNNER_TEMP/scene-intelligence.test.cjs"
+          node --test "$GITHUB_WORKSPACE/clipforge-ai-studio/tests/scene-intelligence.test.cjs"
           node --check app/src/main/assets/www/app.js
           node --test app/src/main/assets/www/test/editor-core.test.cjs
           node --test "$GITHUB_WORKSPACE/clipforge-ai-studio/tests/wedding-fx.test.cjs"
