@@ -73,10 +73,10 @@ jobs:
           node --check app/src/main/assets/www/wedding-fx-engine.js
           node --check app/src/main/assets/www/app.js
           python3 -m json.tool "$GITHUB_WORKSPACE/clipforge-ai-studio/packs/wedding-cinema-pro-v1.json" >/dev/null
-          python3 - <<'PY'
-          import json
+          PACK_FILE="$GITHUB_WORKSPACE/clipforge-ai-studio/packs/wedding-cinema-pro-v1.json" python3 - <<'PY'
+          import json, os
           from pathlib import Path
-          pack=json.loads(Path("$GITHUB_WORKSPACE/clipforge-ai-studio/packs/wedding-cinema-pro-v1.json").read_text(encoding="utf-8"))
+          pack=json.loads(Path(os.environ["PACK_FILE"]).read_text(encoding="utf-8"))
           assert len(pack["effects"]) == 280
           assert len(pack["transitions"]) == 200
           assert len(pack["titles"]) == 24
