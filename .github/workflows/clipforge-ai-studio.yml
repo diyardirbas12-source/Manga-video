@@ -97,6 +97,7 @@ jobs:
           node --check app/src/main/assets/www/wedding-fx-engine.js
           node --check app/src/main/assets/www/app.js
           node --test app/src/main/assets/www/test/editor-core.test.cjs
+          node --test "$GITHUB_WORKSPACE/clipforge-ai-studio/tests/wedding-fx.test.cjs"
 
       - name: Release contract and XML checks
         working-directory: ${{ runner.temp }}/clipforge-source/ClipForge_AI_Android
