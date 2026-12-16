@@ -1,0 +1,1 @@
+Temporary workflow-trigger file for inspecting wedding-template integration points. Safe to retain as build documentation.
