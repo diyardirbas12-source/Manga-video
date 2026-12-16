@@ -90,6 +90,7 @@ jobs:
           ! grep -q 'android.permission.INTERNET' app/src/main/AndroidManifest.xml
           grep -q 'wedding:true' app/src/main/assets/www/app.js
           grep -q 'wedding-fx-engine.js' app/src/main/assets/www/index.html
+          grep -q 'wedding-cinema-pro-v1.js' app/src/main/assets/www/index.html
           tar -cJf "$CLIPFORGE_ARCHIVE" -C "$RUNNER_TEMP/clipforge-source" ClipForge_AI_Android
 
       - name: JavaScript syntax and unit tests
