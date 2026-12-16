@@ -1,4 +1,5 @@
 name: ClipForge AI Studio Android
+# Rebuild after switching Wedding Cinema Pro to an offline bundled asset.
 
 on:
   push:
