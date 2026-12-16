@@ -37,5 +37,9 @@ jobs:
           find "$WWW" -maxdepth 3 -type f -iname '*.css' -print
           echo "=== ANDROID MANIFEST AND BRIDGE ==="
           grep -nE 'INTERNET|class AndroidBridge|@JavascriptInterface|fun .*Download|fun .*download|fun .*Fetch|fun .*fetch|loadUrl|WebViewAssetLoader' "$ROOT/app/src/main/AndroidManifest.xml" "$ROOT/app/src/main/java/com/clipforge/ai/MainActivity.kt" | head -n 180
+          echo "=== WEBVIEW NETWORK POLICY ==="
+          sed -n '135,225p' "$ROOT/app/src/main/java/com/clipforge/ai/MainActivity.kt"
+          echo "=== NETWORK FILTER HELPERS ==="
+          grep -nE 'blockNetwork|isBundledAsset|shouldInterceptRequest|shouldOverrideUrlLoading|allowFileAccess|mixedContent|https?://' "$ROOT/app/src/main/java/com/clipforge/ai/MainActivity.kt" "$ROOT/scripts/validate-release.py" | head -n 180
           echo "=== BUILD TESTS ==="
           find "$ROOT/app/src/main/assets/www" -maxdepth 3 -type f -path '*test*' -print
