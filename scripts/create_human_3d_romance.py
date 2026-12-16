@@ -186,6 +186,39 @@ import_street_building(os.path.join(ENV_DIR, "realistic-city-building.glb"),
 import_street_building(os.path.join(ENV_DIR, "city-block-corner-building.glb"),
                        "CC0 street-end landmark", 0.0, 33.0, 11.0, 90.0)
 
+# Irregular shallow puddles add real wet-surface highlights near the actors
+# and especially around the rose hand-off point.
+water_mat = material("Shallow rainwater | dark reflective", (0.012, 0.024, 0.034), 0.095, 0.28)
+water_bs = water_mat.node_tree.nodes.get("Principled BSDF")
+if water_bs and "Coat Weight" in water_bs.inputs:
+    water_bs.inputs["Coat Weight"].default_value = 0.38
+    water_bs.inputs["Coat Roughness"].default_value = 0.08
+
+def create_puddle(name, center_x, center_y, radius_x, radius_y, seed):
+    vertices = []
+    count = 24
+    for i in range(count):
+        angle = math.tau * i / count
+        ripple = 1.0 + 0.10 * math.sin(angle * 3.0 + seed) + 0.045 * math.sin(angle * 7.0 - seed)
+        vertices.append((
+            center_x + math.cos(angle) * radius_x * ripple,
+            center_y + math.sin(angle) * radius_y * ripple,
+            0.004 + 0.001 * math.sin(angle * 5.0 + seed)
+        ))
+    mesh = bpy.data.meshes.new(name + " | irregular surface")
+    mesh.from_pydata(vertices, [], [tuple(range(count))])
+    mesh.materials.append(water_mat)
+    mesh.update()
+    obj = bpy.data.objects.new(name, mesh)
+    scene.collection.objects.link(obj)
+    return obj
+
+create_puddle("Puddle | rose hand-off", 0.0, -0.56, 1.0, 0.42, 0.8)
+create_puddle("Puddle | approach path", -1.35, 0.55, 0.82, 0.31, 1.9)
+create_puddle("Puddle | storefront reflection", 2.35, 2.15, 1.0, 0.34, 3.1)
+create_puddle("Puddle | near curb", -3.1, 3.8, 0.88, 0.28, 4.2)
+create_puddle("Puddle | distant reflection", 3.6, 5.2, 0.95, 0.33, 5.0)
+
 # Street lamps and pools of warm light.
 for x in (-5.8, 5.8):
     cylinder("Lamp base", (x, 1.8, 0.32), 0.16, 0.64, metal)
@@ -365,7 +398,8 @@ def resolve_right_hand_bone(arm):
                   if "hand" in b.name.lower() or "wrist" in b.name.lower()]
     compact = {name: "".join(ch for ch in name.lower() if ch.isalnum())
                for name in candidates}
-    preferred = ("handr", "righthand", "handright", "handr001", "wristhandr")
+    preferred = ("handr", "righthand", "handright", "handr001",
+                 "wristr", "rightwrist", "wristright", "wristr001")
     for wanted in preferred:
         for name, key in compact.items():
             if key == wanted:
@@ -430,9 +464,9 @@ held_rose = build_rose(
     "Handheld red rose",
     parent_armature=male_arm,
     parent_bone=RIGHT_HAND_BONE,
-    location=(0.015, 0.015, 0.015),
-    rotation=(math.radians(12), math.radians(4), math.radians(-18)),
-    scale=0.16
+    location=(0.0, -0.035, 0.025),
+    rotation=(math.radians(10), math.radians(7), math.radians(-14)),
+    scale=0.17
 )
 ground_rose = build_rose(
     "Rose left on wet pavement",
