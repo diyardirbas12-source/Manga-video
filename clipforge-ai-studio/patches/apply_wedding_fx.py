@@ -9,16 +9,18 @@ app = www / "app.js"
 html = www / "index.html"
 css = www / "styles.css"
 manifest = root / "app/src/main/AndroidManifest.xml"
+sw = www / "sw.js"
 pack_src = repo / "clipforge-ai-studio/packs/wedding-cinema-pro-v1.json"
 engine_src = repo / "clipforge-ai-studio/packs/wedding-fx-engine.js"
 engine_dst = www / "wedding-fx-engine.js"
 
-for path in (app, html, css, manifest, engine_src, pack_src):
+for path in (app, html, css, manifest, sw, engine_src, pack_src):
     if not path.is_file():
         raise SystemExit("Required Wedding FX input is missing: " + str(path))
 
 engine_dst.write_text(engine_src.read_text(encoding="utf-8"), encoding="utf-8")
-(www / "wedding-cinema-pro-v1.json").write_text(pack_src.read_text(encoding="utf-8"), encoding="utf-8")
+pack_text = pack_src.read_text(encoding="utf-8")
+(www / "wedding-cinema-pro-v1.js").write_text("window.ClipForgeWeddingPack = " + pack_text + ";\\n", encoding="utf-8")
 page = html.read_text(encoding="utf-8")
 
 preview_old = '<div class="timeline-preview-screen"><video id="timelinePreview" controls playsinline preload="metadata"></video></div>'
@@ -36,7 +38,7 @@ panel = """      <section class="panel wedding-fx-panel" id="weddingFxPanel" hid
         <p class="wfx-description">معالجة لونية وإضاءة وملمس سينمائي وانتقالات قابلة للمعاينة. يمكنك دمج حتى أربعة مؤثرات في اللقطة الواحدة.</p>
         <div class="wfx-download-row">
           <div><b>Wedding Cinema Pro</b><small id="wfxPackStatus">692 خياراً: 380 مؤثراً و300 انتقال و12 خاتمة سينمائية.</small></div>
-          <button type="button" class="wfx-download-button" id="wfxDownloadPack">تنزيل الحزمة</button>
+          <button type="button" class="wfx-download-button" id="wfxDownloadPack">تثبيت الحزمة</button>
         </div>
         <div class="wfx-select-grid">
           <label><span>الخاتمة السينمائية</span><select id="wfxOutroStyle" disabled><option value="">نزّل الحزمة أولاً</option></select></label>
@@ -46,7 +48,7 @@ panel = """      <section class="panel wedding-fx-panel" id="weddingFxPanel" hid
         <input id="wfxSearch" class="wfx-search" type="search" placeholder="مثال: ذهبي، بوكيه، وهج، غبار..." disabled>
         <div class="wfx-selected-row"><b>المؤثرات المختارة</b><span id="wfxSelectedCount">0 / 4</span></div>
         <div id="wfxEffectsGrid" class="wfx-effects-grid"><p class="wfx-empty">نزّل الحزمة لفتح مكتبة المؤثرات.</p></div>
-        <div class="wfx-disclaimer">تُحمّل الحزمة من المستودع إلى مساحة التطبيق المحلية. لا يتم إرسال فيديوهاتك أو مشاريعك أو ملفاتك الشخصية إلى الخادم.</div>
+        <div class="wfx-disclaimer">الحزمة مضمّنة داخل التطبيق وتُثبّت محلياً دون اتصال بالإنترنت. لا يتم إرسال فيديوهاتك أو مشاريعك أو ملفاتك الشخصية إلى أي خادم.</div>
       </section>
 
 """
@@ -62,6 +64,24 @@ if script_marker not in page:
 if 'wedding-fx-engine.js' not in page:
     page = page.replace(script_marker, script_new, 1)
 html.write_text(page, encoding="utf-8")
+
+# Refresh the PWA asset cache so clients cannot retain the pre-pack editor.
+sw_text = sw.read_text(encoding="utf-8")
+if "clipforge-mobile-v040" not in sw_text:
+    raise SystemExit("Expected PWA cache version v040 was not found")
+sw_text = sw_text.replace("clipforge-mobile-v040", "clipforge-mobile-v041", 1)
+old_core = "'./editor-core.js','./app.js'"
+new_core = "'./editor-core.js','./wedding-cinema-pro-v1.js','./wedding-fx-engine.js','./app.js'"
+if old_core not in sw_text:
+    raise SystemExit("PWA core asset list marker not found")
+sw_text = sw_text.replace(old_core, new_core, 1)
+sw.write_text(sw_text, encoding="utf-8")
+
+validator = root / "scripts/validate-release.py"
+validator_text = validator.read_text(encoding="utf-8")
+if "clipforge-mobile-v040" not in validator_text:
+    raise SystemExit("Expected validator cache marker v040 was not found")
+validator.write_text(validator_text.replace("clipforge-mobile-v040", "clipforge-mobile-v041", 1), encoding="utf-8")
 
 # The complete effects pack is bundled locally; no network permission is required.
 manifest_text = manifest.read_text(encoding="utf-8")
@@ -162,7 +182,7 @@ ui_code = r"""
     const ready=pack.effects.length>0;
     $('wfxPackCount').textContent=ready?(pack.effects.length+' مؤثر · '+pack.transitions.length+' انتقال'):'الحزمة غير مثبتة';
     $('wfxPackStatus').textContent=ready?'الحزمة مثبتة محلياً؛ تعمل المكتبة دون اتصال بعد التنزيل.':'692 خياراً مرفقاً داخل التطبيق: 380 مؤثراً و300 انتقال و12 خاتمة سينمائية فقط.';
-    $('wfxDownloadPack').textContent=ready?'تحديث الحزمة':'تنزيل الحزمة';
+    $('wfxDownloadPack').textContent=ready?'إعادة تثبيت الحزمة':'تثبيت الحزمة';
     $('wfxDownloadPack').disabled=false;
     $('wfxSearch').disabled=!ready;
     fillWeddingSelect('wfxOutroStyle',pack.outros,state.weddingFx.outroId);
@@ -178,7 +198,7 @@ ui_code = r"""
       state.weddingFxPack=WeddingFX.getPack();
       renderWeddingFxControls();
       $('wfxPackStatus').textContent='تم التثبيت: '+result.effects+' مؤثراً و'+result.transitions+' انتقالاً و'+(result.titles.length+result.outros.length)+' خاتمة سينمائية.';
-      toast('تم تنزيل حزمة الأعراس وحفظها محلياً.');
+      toast('تم تثبيت حزمة الأعراس وحفظها محلياً.');
       saveProjectSettings();
     }catch(error){$('wfxPackStatus').textContent=error.message||'تعذر تنزيل الحزمة.';toast(error.message||'تعذر تنزيل الحزمة.');}
     finally{button.disabled=false;}
