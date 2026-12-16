@@ -30,6 +30,11 @@ on:
 permissions:
   contents: read
 
+# Prevent several expensive Blender jobs from rendering the same project at once.
+concurrency:
+  group: human-3d-romance-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   render-film:
     runs-on: ubuntu-latest
@@ -159,6 +164,7 @@ jobs:
           name: cinematic-human-romance-preflight
           path: |
             output/preview.jpg
+            output/shot-framing.json
             output/preflight_*.png
           if-no-files-found: error
           retention-days: 14
@@ -171,6 +177,7 @@ jobs:
           path: |
             output/romantic-human-3d-final.mp4
             output/final-preview.jpg
+            output/shot-framing.json
             output/romantic-human-3d.mp4
           if-no-files-found: error
           retention-days: 14
