@@ -2245,6 +2245,806 @@
       "level": 10,
       "intensity": 0.855,
       "category": "silver-glow"
+    },
+    {
+      "id": "prism-01",
+      "name": "طيف منشوري",
+      "type": "prism",
+      "level": 1,
+      "intensity": 0.16,
+      "category": "prism"
+    },
+    {
+      "id": "prism-02",
+      "name": "طيف زجاجي",
+      "type": "prism",
+      "level": 2,
+      "intensity": 0.235,
+      "category": "prism"
+    },
+    {
+      "id": "prism-03",
+      "name": "انكسار قوس قزح",
+      "type": "prism",
+      "level": 3,
+      "intensity": 0.31,
+      "category": "prism"
+    },
+    {
+      "id": "prism-04",
+      "name": "منشور ذهبي",
+      "type": "prism",
+      "level": 4,
+      "intensity": 0.385,
+      "category": "prism"
+    },
+    {
+      "id": "prism-05",
+      "name": "منشور وردي",
+      "type": "prism",
+      "level": 5,
+      "intensity": 0.46,
+      "category": "prism"
+    },
+    {
+      "id": "prism-06",
+      "name": "انكسار ناعم",
+      "type": "prism",
+      "level": 6,
+      "intensity": 0.535,
+      "category": "prism"
+    },
+    {
+      "id": "prism-07",
+      "name": "طيف ضوئي",
+      "type": "prism",
+      "level": 7,
+      "intensity": 0.61,
+      "category": "prism"
+    },
+    {
+      "id": "prism-08",
+      "name": "زجاج كريستالي",
+      "type": "prism",
+      "level": 8,
+      "intensity": 0.685,
+      "category": "prism"
+    },
+    {
+      "id": "prism-09",
+      "name": "قوس ضوئي",
+      "type": "prism",
+      "level": 9,
+      "intensity": 0.76,
+      "category": "prism"
+    },
+    {
+      "id": "prism-10",
+      "name": "منشور سينمائي",
+      "type": "prism",
+      "level": 10,
+      "intensity": 0.835,
+      "category": "prism"
+    },
+    {
+      "id": "anamorphic-01",
+      "name": "شريط عدسة عريض",
+      "type": "anamorphic",
+      "level": 1,
+      "intensity": 0.16,
+      "category": "anamorphic"
+    },
+    {
+      "id": "anamorphic-02",
+      "name": "وهج أنامورفي ذهبي",
+      "type": "anamorphic",
+      "level": 2,
+      "intensity": 0.235,
+      "category": "anamorphic"
+    },
+    {
+      "id": "anamorphic-03",
+      "name": "خط ضوء سينمائي",
+      "type": "anamorphic",
+      "level": 3,
+      "intensity": 0.31,
+      "category": "anamorphic"
+    },
+    {
+      "id": "anamorphic-04",
+      "name": "وهج أفقي ناعم",
+      "type": "anamorphic",
+      "level": 4,
+      "intensity": 0.385,
+      "category": "anamorphic"
+    },
+    {
+      "id": "anamorphic-05",
+      "name": "شعاع عدسة مزدوج",
+      "type": "anamorphic",
+      "level": 5,
+      "intensity": 0.46,
+      "category": "anamorphic"
+    },
+    {
+      "id": "anamorphic-06",
+      "name": "شريط فضي",
+      "type": "anamorphic",
+      "level": 6,
+      "intensity": 0.535,
+      "category": "anamorphic"
+    },
+    {
+      "id": "anamorphic-07",
+      "name": "وهج عدسة دافئ",
+      "type": "anamorphic",
+      "level": 7,
+      "intensity": 0.61,
+      "category": "anamorphic"
+    },
+    {
+      "id": "anamorphic-08",
+      "name": "شعاع عريض",
+      "type": "anamorphic",
+      "level": 8,
+      "intensity": 0.685,
+      "category": "anamorphic"
+    },
+    {
+      "id": "anamorphic-09",
+      "name": "وهج عدسة وردي",
+      "type": "anamorphic",
+      "level": 9,
+      "intensity": 0.76,
+      "category": "anamorphic"
+    },
+    {
+      "id": "anamorphic-10",
+      "name": "خط سينمائي",
+      "type": "anamorphic",
+      "level": 10,
+      "intensity": 0.835,
+      "category": "anamorphic"
+    },
+    {
+      "id": "film-frame-01",
+      "name": "إطار فيلم كلاسيكي",
+      "type": "film-frame",
+      "level": 1,
+      "intensity": 0.16,
+      "category": "film-frame"
+    },
+    {
+      "id": "film-frame-02",
+      "name": "إطار سينمائي عريض",
+      "type": "film-frame",
+      "level": 2,
+      "intensity": 0.235,
+      "category": "film-frame"
+    },
+    {
+      "id": "film-frame-03",
+      "name": "حواف فيلم ناعمة",
+      "type": "film-frame",
+      "level": 3,
+      "intensity": 0.31,
+      "category": "film-frame"
+    },
+    {
+      "id": "film-frame-04",
+      "name": "شريط فيلم ذهبي",
+      "type": "film-frame",
+      "level": 4,
+      "intensity": 0.385,
+      "category": "film-frame"
+    },
+    {
+      "id": "film-frame-05",
+      "name": "إطار عتيق",
+      "type": "film-frame",
+      "level": 5,
+      "intensity": 0.46,
+      "category": "film-frame"
+    },
+    {
+      "id": "film-frame-06",
+      "name": "إطار أسود فاخر",
+      "type": "film-frame",
+      "level": 6,
+      "intensity": 0.535,
+      "category": "film-frame"
+    },
+    {
+      "id": "film-frame-07",
+      "name": "إطار عرض سينمائي",
+      "type": "film-frame",
+      "level": 7,
+      "intensity": 0.61,
+      "category": "film-frame"
+    },
+    {
+      "id": "film-frame-08",
+      "name": "حواف 35mm",
+      "type": "film-frame",
+      "level": 8,
+      "intensity": 0.685,
+      "category": "film-frame"
+    },
+    {
+      "id": "film-frame-09",
+      "name": "إطار فيلم ناعم",
+      "type": "film-frame",
+      "level": 9,
+      "intensity": 0.76,
+      "category": "film-frame"
+    },
+    {
+      "id": "film-frame-10",
+      "name": "سينما عريضة",
+      "type": "film-frame",
+      "level": 10,
+      "intensity": 0.835,
+      "category": "film-frame"
+    },
+    {
+      "id": "lens-distortion-01",
+      "name": "تشوه عدسة خفيف",
+      "type": "lens-distortion",
+      "level": 1,
+      "intensity": 0.16,
+      "category": "lens-distortion"
+    },
+    {
+      "id": "lens-distortion-02",
+      "name": "انحناء بصري ناعم",
+      "type": "lens-distortion",
+      "level": 2,
+      "intensity": 0.235,
+      "category": "lens-distortion"
+    },
+    {
+      "id": "lens-distortion-03",
+      "name": "عدسة واسعة حالمة",
+      "type": "lens-distortion",
+      "level": 3,
+      "intensity": 0.31,
+      "category": "lens-distortion"
+    },
+    {
+      "id": "lens-distortion-04",
+      "name": "تموج عدسي",
+      "type": "lens-distortion",
+      "level": 4,
+      "intensity": 0.385,
+      "category": "lens-distortion"
+    },
+    {
+      "id": "lens-distortion-05",
+      "name": "عمق عدسة رقيق",
+      "type": "lens-distortion",
+      "level": 5,
+      "intensity": 0.46,
+      "category": "lens-distortion"
+    },
+    {
+      "id": "lens-distortion-06",
+      "name": "انكسار بصري",
+      "type": "lens-distortion",
+      "level": 6,
+      "intensity": 0.535,
+      "category": "lens-distortion"
+    },
+    {
+      "id": "lens-distortion-07",
+      "name": "عدسة سينمائية",
+      "type": "lens-distortion",
+      "level": 7,
+      "intensity": 0.61,
+      "category": "lens-distortion"
+    },
+    {
+      "id": "lens-distortion-08",
+      "name": "تشوه أطراف ناعم",
+      "type": "lens-distortion",
+      "level": 8,
+      "intensity": 0.685,
+      "category": "lens-distortion"
+    },
+    {
+      "id": "lens-distortion-09",
+      "name": "تأثير زجاجي",
+      "type": "lens-distortion",
+      "level": 9,
+      "intensity": 0.76,
+      "category": "lens-distortion"
+    },
+    {
+      "id": "lens-distortion-10",
+      "name": "انحناء خفيف",
+      "type": "lens-distortion",
+      "level": 10,
+      "intensity": 0.835,
+      "category": "lens-distortion"
+    },
+    {
+      "id": "chroma-glow-01",
+      "name": "توهج لوني مزدوج",
+      "type": "chroma-glow",
+      "level": 1,
+      "intensity": 0.16,
+      "category": "chroma-glow"
+    },
+    {
+      "id": "chroma-glow-02",
+      "name": "هالة لونية",
+      "type": "chroma-glow",
+      "level": 2,
+      "intensity": 0.235,
+      "category": "chroma-glow"
+    },
+    {
+      "id": "chroma-glow-03",
+      "name": "وهج طيفي",
+      "type": "chroma-glow",
+      "level": 3,
+      "intensity": 0.31,
+      "category": "chroma-glow"
+    },
+    {
+      "id": "chroma-glow-04",
+      "name": "توهج وردي ذهبي",
+      "type": "chroma-glow",
+      "level": 4,
+      "intensity": 0.385,
+      "category": "chroma-glow"
+    },
+    {
+      "id": "chroma-glow-05",
+      "name": "حافة لونية ناعمة",
+      "type": "chroma-glow",
+      "level": 5,
+      "intensity": 0.46,
+      "category": "chroma-glow"
+    },
+    {
+      "id": "chroma-glow-06",
+      "name": "توهج كريستالي",
+      "type": "chroma-glow",
+      "level": 6,
+      "intensity": 0.535,
+      "category": "chroma-glow"
+    },
+    {
+      "id": "chroma-glow-07",
+      "name": "تداخل ألوان",
+      "type": "chroma-glow",
+      "level": 7,
+      "intensity": 0.61,
+      "category": "chroma-glow"
+    },
+    {
+      "id": "chroma-glow-08",
+      "name": "وهج باستيل",
+      "type": "chroma-glow",
+      "level": 8,
+      "intensity": 0.685,
+      "category": "chroma-glow"
+    },
+    {
+      "id": "chroma-glow-09",
+      "name": "طيف ناعم",
+      "type": "chroma-glow",
+      "level": 9,
+      "intensity": 0.76,
+      "category": "chroma-glow"
+    },
+    {
+      "id": "chroma-glow-10",
+      "name": "هالة سينمائية",
+      "type": "chroma-glow",
+      "level": 10,
+      "intensity": 0.835,
+      "category": "chroma-glow"
+    },
+    {
+      "id": "soft-vignette-01",
+      "name": "تظليل ناعم",
+      "type": "soft-vignette",
+      "level": 1,
+      "intensity": 0.16,
+      "category": "soft-vignette"
+    },
+    {
+      "id": "soft-vignette-02",
+      "name": "تظليل أطراف خفيف",
+      "type": "soft-vignette",
+      "level": 2,
+      "intensity": 0.235,
+      "category": "soft-vignette"
+    },
+    {
+      "id": "soft-vignette-03",
+      "name": "تظليل بورتريه",
+      "type": "soft-vignette",
+      "level": 3,
+      "intensity": 0.31,
+      "category": "soft-vignette"
+    },
+    {
+      "id": "soft-vignette-04",
+      "name": "تظليل ذهبي",
+      "type": "soft-vignette",
+      "level": 4,
+      "intensity": 0.385,
+      "category": "soft-vignette"
+    },
+    {
+      "id": "soft-vignette-05",
+      "name": "تظليل رومانسي",
+      "type": "soft-vignette",
+      "level": 5,
+      "intensity": 0.46,
+      "category": "soft-vignette"
+    },
+    {
+      "id": "soft-vignette-06",
+      "name": "تظليل مركزي",
+      "type": "soft-vignette",
+      "level": 6,
+      "intensity": 0.535,
+      "category": "soft-vignette"
+    },
+    {
+      "id": "soft-vignette-07",
+      "name": "تظليل ناعم عميق",
+      "type": "soft-vignette",
+      "level": 7,
+      "intensity": 0.61,
+      "category": "soft-vignette"
+    },
+    {
+      "id": "soft-vignette-08",
+      "name": "تظليل فيلم",
+      "type": "soft-vignette",
+      "level": 8,
+      "intensity": 0.685,
+      "category": "soft-vignette"
+    },
+    {
+      "id": "soft-vignette-09",
+      "name": "تظليل مخملي",
+      "type": "soft-vignette",
+      "level": 9,
+      "intensity": 0.76,
+      "category": "soft-vignette"
+    },
+    {
+      "id": "soft-vignette-10",
+      "name": "إطار ضوئي",
+      "type": "soft-vignette",
+      "level": 10,
+      "intensity": 0.835,
+      "category": "soft-vignette"
+    },
+    {
+      "id": "sun-rays-01",
+      "name": "أشعة شمس ناعمة",
+      "type": "sun-rays",
+      "level": 1,
+      "intensity": 0.16,
+      "category": "sun-rays"
+    },
+    {
+      "id": "sun-rays-02",
+      "name": "أشعة غروب ذهبية",
+      "type": "sun-rays",
+      "level": 2,
+      "intensity": 0.235,
+      "category": "sun-rays"
+    },
+    {
+      "id": "sun-rays-03",
+      "name": "ضوء نافذة",
+      "type": "sun-rays",
+      "level": 3,
+      "intensity": 0.31,
+      "category": "sun-rays"
+    },
+    {
+      "id": "sun-rays-04",
+      "name": "أشعة خلفية",
+      "type": "sun-rays",
+      "level": 4,
+      "intensity": 0.385,
+      "category": "sun-rays"
+    },
+    {
+      "id": "sun-rays-05",
+      "name": "شعاع دافئ",
+      "type": "sun-rays",
+      "level": 5,
+      "intensity": 0.46,
+      "category": "sun-rays"
+    },
+    {
+      "id": "sun-rays-06",
+      "name": "ضوء صباحي",
+      "type": "sun-rays",
+      "level": 6,
+      "intensity": 0.535,
+      "category": "sun-rays"
+    },
+    {
+      "id": "sun-rays-07",
+      "name": "أشعة رومانسية",
+      "type": "sun-rays",
+      "level": 7,
+      "intensity": 0.61,
+      "category": "sun-rays"
+    },
+    {
+      "id": "sun-rays-08",
+      "name": "شمس متوهجة",
+      "type": "sun-rays",
+      "level": 8,
+      "intensity": 0.685,
+      "category": "sun-rays"
+    },
+    {
+      "id": "sun-rays-09",
+      "name": "أشعة خفيفة",
+      "type": "sun-rays",
+      "level": 9,
+      "intensity": 0.76,
+      "category": "sun-rays"
+    },
+    {
+      "id": "sun-rays-10",
+      "name": "ضوء حالم",
+      "type": "sun-rays",
+      "level": 10,
+      "intensity": 0.835,
+      "category": "sun-rays"
+    },
+    {
+      "id": "sparkle-trail-01",
+      "name": "مسار بريق",
+      "type": "sparkle-trail",
+      "level": 1,
+      "intensity": 0.16,
+      "category": "sparkle-trail"
+    },
+    {
+      "id": "sparkle-trail-02",
+      "name": "نجوم متحركة",
+      "type": "sparkle-trail",
+      "level": 2,
+      "intensity": 0.235,
+      "category": "sparkle-trail"
+    },
+    {
+      "id": "sparkle-trail-03",
+      "name": "ذرات ضوء",
+      "type": "sparkle-trail",
+      "level": 3,
+      "intensity": 0.31,
+      "category": "sparkle-trail"
+    },
+    {
+      "id": "sparkle-trail-04",
+      "name": "بريق عروس",
+      "type": "sparkle-trail",
+      "level": 4,
+      "intensity": 0.385,
+      "category": "sparkle-trail"
+    },
+    {
+      "id": "sparkle-trail-05",
+      "name": "شرارات ذهبية",
+      "type": "sparkle-trail",
+      "level": 5,
+      "intensity": 0.46,
+      "category": "sparkle-trail"
+    },
+    {
+      "id": "sparkle-trail-06",
+      "name": "مسار لامع",
+      "type": "sparkle-trail",
+      "level": 6,
+      "intensity": 0.535,
+      "category": "sparkle-trail"
+    },
+    {
+      "id": "sparkle-trail-07",
+      "name": "ذرات متلألئة",
+      "type": "sparkle-trail",
+      "level": 7,
+      "intensity": 0.61,
+      "category": "sparkle-trail"
+    },
+    {
+      "id": "sparkle-trail-08",
+      "name": "وميض رقيق",
+      "type": "sparkle-trail",
+      "level": 8,
+      "intensity": 0.685,
+      "category": "sparkle-trail"
+    },
+    {
+      "id": "sparkle-trail-09",
+      "name": "نجوم ناعمة",
+      "type": "sparkle-trail",
+      "level": 9,
+      "intensity": 0.76,
+      "category": "sparkle-trail"
+    },
+    {
+      "id": "sparkle-trail-10",
+      "name": "غبار مضيء",
+      "type": "sparkle-trail",
+      "level": 10,
+      "intensity": 0.835,
+      "category": "sparkle-trail"
+    },
+    {
+      "id": "wedding-grain-01",
+      "name": "حبيبات فيلم دقيقة",
+      "type": "wedding-grain",
+      "level": 1,
+      "intensity": 0.16,
+      "category": "wedding-grain"
+    },
+    {
+      "id": "wedding-grain-02",
+      "name": "حبيبات 35mm",
+      "type": "wedding-grain",
+      "level": 2,
+      "intensity": 0.235,
+      "category": "wedding-grain"
+    },
+    {
+      "id": "wedding-grain-03",
+      "name": "ملمس فيلم دافئ",
+      "type": "wedding-grain",
+      "level": 3,
+      "intensity": 0.31,
+      "category": "wedding-grain"
+    },
+    {
+      "id": "wedding-grain-04",
+      "name": "تحبب سينمائي",
+      "type": "wedding-grain",
+      "level": 4,
+      "intensity": 0.385,
+      "category": "wedding-grain"
+    },
+    {
+      "id": "wedding-grain-05",
+      "name": "حبيبات ناعمة",
+      "type": "wedding-grain",
+      "level": 5,
+      "intensity": 0.46,
+      "category": "wedding-grain"
+    },
+    {
+      "id": "wedding-grain-06",
+      "name": "ملمس أرشيفي",
+      "type": "wedding-grain",
+      "level": 6,
+      "intensity": 0.535,
+      "category": "wedding-grain"
+    },
+    {
+      "id": "wedding-grain-07",
+      "name": "فيلم كلاسيكي",
+      "type": "wedding-grain",
+      "level": 7,
+      "intensity": 0.61,
+      "category": "wedding-grain"
+    },
+    {
+      "id": "wedding-grain-08",
+      "name": "حبيبات ذهبية",
+      "type": "wedding-grain",
+      "level": 8,
+      "intensity": 0.685,
+      "category": "wedding-grain"
+    },
+    {
+      "id": "wedding-grain-09",
+      "name": "حبيبات خفيفة",
+      "type": "wedding-grain",
+      "level": 9,
+      "intensity": 0.76,
+      "category": "wedding-grain"
+    },
+    {
+      "id": "wedding-grain-10",
+      "name": "ملمس تصوير",
+      "type": "wedding-grain",
+      "level": 10,
+      "intensity": 0.835,
+      "category": "wedding-grain"
+    },
+    {
+      "id": "warm-split-tone-01",
+      "name": "تقسيم ذهبي دافئ",
+      "type": "warm-split-tone",
+      "level": 1,
+      "intensity": 0.16,
+      "category": "warm-split-tone"
+    },
+    {
+      "id": "warm-split-tone-02",
+      "name": "ظلال باردة وإضاءة دافئة",
+      "type": "warm-split-tone",
+      "level": 2,
+      "intensity": 0.235,
+      "category": "warm-split-tone"
+    },
+    {
+      "id": "warm-split-tone-03",
+      "name": "تقسيم وردي ذهبي",
+      "type": "warm-split-tone",
+      "level": 3,
+      "intensity": 0.31,
+      "category": "warm-split-tone"
+    },
+    {
+      "id": "warm-split-tone-04",
+      "name": "ألوان غروب",
+      "type": "warm-split-tone",
+      "level": 4,
+      "intensity": 0.385,
+      "category": "warm-split-tone"
+    },
+    {
+      "id": "warm-split-tone-05",
+      "name": "توازن لوني رومانسي",
+      "type": "warm-split-tone",
+      "level": 5,
+      "intensity": 0.46,
+      "category": "warm-split-tone"
+    },
+    {
+      "id": "warm-split-tone-06",
+      "name": "إضاءة دافئة وظلال ناعمة",
+      "type": "warm-split-tone",
+      "level": 6,
+      "intensity": 0.535,
+      "category": "warm-split-tone"
+    },
+    {
+      "id": "warm-split-tone-07",
+      "name": "تقسيم سينمائي",
+      "type": "warm-split-tone",
+      "level": 7,
+      "intensity": 0.61,
+      "category": "warm-split-tone"
+    },
+    {
+      "id": "warm-split-tone-08",
+      "name": "لون عاجي دافئ",
+      "type": "warm-split-tone",
+      "level": 8,
+      "intensity": 0.685,
+      "category": "warm-split-tone"
+    },
+    {
+      "id": "warm-split-tone-09",
+      "name": "تدرج ذهبي",
+      "type": "warm-split-tone",
+      "level": 9,
+      "intensity": 0.76,
+      "category": "warm-split-tone"
+    },
+    {
+      "id": "warm-split-tone-10",
+      "name": "تلوين فيلم",
+      "type": "warm-split-tone",
+      "level": 10,
+      "intensity": 0.835,
+      "category": "warm-split-tone"
     }
   ],
   "transitions": [
@@ -4047,6 +4847,906 @@
       "variant": 10,
       "direction": "reverse",
       "category": "petal-wipe"
+    },
+    {
+      "id": "cross-zoom-01",
+      "name": "تكبير متداخل",
+      "type": "cross-zoom",
+      "duration": 0.28,
+      "variant": 1,
+      "direction": "forward",
+      "category": "cross-zoom"
+    },
+    {
+      "id": "cross-zoom-02",
+      "name": "تقريب سينمائي متداخل",
+      "type": "cross-zoom",
+      "duration": 0.365,
+      "variant": 2,
+      "direction": "reverse",
+      "category": "cross-zoom"
+    },
+    {
+      "id": "cross-zoom-03",
+      "name": "اندفاع عدسة",
+      "type": "cross-zoom",
+      "duration": 0.45,
+      "variant": 3,
+      "direction": "forward",
+      "category": "cross-zoom"
+    },
+    {
+      "id": "cross-zoom-04",
+      "name": "تكبير ناعم",
+      "type": "cross-zoom",
+      "duration": 0.535,
+      "variant": 4,
+      "direction": "reverse",
+      "category": "cross-zoom"
+    },
+    {
+      "id": "cross-zoom-05",
+      "name": "تقريب متوازن",
+      "type": "cross-zoom",
+      "duration": 0.62,
+      "variant": 5,
+      "direction": "forward",
+      "category": "cross-zoom"
+    },
+    {
+      "id": "cross-zoom-06",
+      "name": "اندفاع قريب",
+      "type": "cross-zoom",
+      "duration": 0.705,
+      "variant": 6,
+      "direction": "reverse",
+      "category": "cross-zoom"
+    },
+    {
+      "id": "cross-zoom-07",
+      "name": "انتقال تقريب عميق",
+      "type": "cross-zoom",
+      "duration": 0.79,
+      "variant": 7,
+      "direction": "forward",
+      "category": "cross-zoom"
+    },
+    {
+      "id": "cross-zoom-08",
+      "name": "تكبير ذهبي",
+      "type": "cross-zoom",
+      "duration": 0.875,
+      "variant": 8,
+      "direction": "reverse",
+      "category": "cross-zoom"
+    },
+    {
+      "id": "cross-zoom-09",
+      "name": "عدسة متحركة",
+      "type": "cross-zoom",
+      "duration": 0.96,
+      "variant": 9,
+      "direction": "forward",
+      "category": "cross-zoom"
+    },
+    {
+      "id": "cross-zoom-10",
+      "name": "تكبير فيلم",
+      "type": "cross-zoom",
+      "duration": 1.045,
+      "variant": 10,
+      "direction": "reverse",
+      "category": "cross-zoom"
+    },
+    {
+      "id": "spin-blur-01",
+      "name": "دوران ضبابي",
+      "type": "spin-blur",
+      "duration": 0.28,
+      "variant": 1,
+      "direction": "forward",
+      "category": "spin-blur"
+    },
+    {
+      "id": "spin-blur-02",
+      "name": "دوران سينمائي",
+      "type": "spin-blur",
+      "duration": 0.365,
+      "variant": 2,
+      "direction": "reverse",
+      "category": "spin-blur"
+    },
+    {
+      "id": "spin-blur-03",
+      "name": "التفاف ناعم",
+      "type": "spin-blur",
+      "duration": 0.45,
+      "variant": 3,
+      "direction": "forward",
+      "category": "spin-blur"
+    },
+    {
+      "id": "spin-blur-04",
+      "name": "دوران ذهبي",
+      "type": "spin-blur",
+      "duration": 0.535,
+      "variant": 4,
+      "direction": "reverse",
+      "category": "spin-blur"
+    },
+    {
+      "id": "spin-blur-05",
+      "name": "دوران سريع",
+      "type": "spin-blur",
+      "duration": 0.62,
+      "variant": 5,
+      "direction": "forward",
+      "category": "spin-blur"
+    },
+    {
+      "id": "spin-blur-06",
+      "name": "دوران هادئ",
+      "type": "spin-blur",
+      "duration": 0.705,
+      "variant": 6,
+      "direction": "reverse",
+      "category": "spin-blur"
+    },
+    {
+      "id": "spin-blur-07",
+      "name": "دوامة ضوئية",
+      "type": "spin-blur",
+      "duration": 0.79,
+      "variant": 7,
+      "direction": "forward",
+      "category": "spin-blur"
+    },
+    {
+      "id": "spin-blur-08",
+      "name": "دوران بؤري",
+      "type": "spin-blur",
+      "duration": 0.875,
+      "variant": 8,
+      "direction": "reverse",
+      "category": "spin-blur"
+    },
+    {
+      "id": "spin-blur-09",
+      "name": "التفاف عدسة",
+      "type": "spin-blur",
+      "duration": 0.96,
+      "variant": 9,
+      "direction": "forward",
+      "category": "spin-blur"
+    },
+    {
+      "id": "spin-blur-10",
+      "name": "دوران فيلم",
+      "type": "spin-blur",
+      "duration": 1.045,
+      "variant": 10,
+      "direction": "reverse",
+      "category": "spin-blur"
+    },
+    {
+      "id": "vertical-wipe-01",
+      "name": "مسح عمودي",
+      "type": "vertical-wipe",
+      "duration": 0.28,
+      "variant": 1,
+      "direction": "forward",
+      "category": "vertical-wipe"
+    },
+    {
+      "id": "vertical-wipe-02",
+      "name": "ستارة رأسية",
+      "type": "vertical-wipe",
+      "duration": 0.365,
+      "variant": 2,
+      "direction": "reverse",
+      "category": "vertical-wipe"
+    },
+    {
+      "id": "vertical-wipe-03",
+      "name": "نزول ضوئي",
+      "type": "vertical-wipe",
+      "duration": 0.45,
+      "variant": 3,
+      "direction": "forward",
+      "category": "vertical-wipe"
+    },
+    {
+      "id": "vertical-wipe-04",
+      "name": "صعود ضوئي",
+      "type": "vertical-wipe",
+      "duration": 0.535,
+      "variant": 4,
+      "direction": "reverse",
+      "category": "vertical-wipe"
+    },
+    {
+      "id": "vertical-wipe-05",
+      "name": "قطع رأسي ناعم",
+      "type": "vertical-wipe",
+      "duration": 0.62,
+      "variant": 5,
+      "direction": "forward",
+      "category": "vertical-wipe"
+    },
+    {
+      "id": "vertical-wipe-06",
+      "name": "مسح من الأعلى",
+      "type": "vertical-wipe",
+      "duration": 0.705,
+      "variant": 6,
+      "direction": "reverse",
+      "category": "vertical-wipe"
+    },
+    {
+      "id": "vertical-wipe-07",
+      "name": "مسح من الأسفل",
+      "type": "vertical-wipe",
+      "duration": 0.79,
+      "variant": 7,
+      "direction": "forward",
+      "category": "vertical-wipe"
+    },
+    {
+      "id": "vertical-wipe-08",
+      "name": "شريط عمودي",
+      "type": "vertical-wipe",
+      "duration": 0.875,
+      "variant": 8,
+      "direction": "reverse",
+      "category": "vertical-wipe"
+    },
+    {
+      "id": "vertical-wipe-09",
+      "name": "انتقال رأسي عريض",
+      "type": "vertical-wipe",
+      "duration": 0.96,
+      "variant": 9,
+      "direction": "forward",
+      "category": "vertical-wipe"
+    },
+    {
+      "id": "vertical-wipe-10",
+      "name": "ستارة سينمائية",
+      "type": "vertical-wipe",
+      "duration": 1.045,
+      "variant": 10,
+      "direction": "reverse",
+      "category": "vertical-wipe"
+    },
+    {
+      "id": "diagonal-wipe-01",
+      "name": "مسح قطري",
+      "type": "diagonal-wipe",
+      "duration": 0.28,
+      "variant": 1,
+      "direction": "forward",
+      "category": "diagonal-wipe"
+    },
+    {
+      "id": "diagonal-wipe-02",
+      "name": "قطر ذهبي",
+      "type": "diagonal-wipe",
+      "duration": 0.365,
+      "variant": 2,
+      "direction": "reverse",
+      "category": "diagonal-wipe"
+    },
+    {
+      "id": "diagonal-wipe-03",
+      "name": "قص مائل",
+      "type": "diagonal-wipe",
+      "duration": 0.45,
+      "variant": 3,
+      "direction": "forward",
+      "category": "diagonal-wipe"
+    },
+    {
+      "id": "diagonal-wipe-04",
+      "name": "شعاع قطري",
+      "type": "diagonal-wipe",
+      "duration": 0.535,
+      "variant": 4,
+      "direction": "reverse",
+      "category": "diagonal-wipe"
+    },
+    {
+      "id": "diagonal-wipe-05",
+      "name": "مسح زاوي",
+      "type": "diagonal-wipe",
+      "duration": 0.62,
+      "variant": 5,
+      "direction": "forward",
+      "category": "diagonal-wipe"
+    },
+    {
+      "id": "diagonal-wipe-06",
+      "name": "قطع قطري ناعم",
+      "type": "diagonal-wipe",
+      "duration": 0.705,
+      "variant": 6,
+      "direction": "reverse",
+      "category": "diagonal-wipe"
+    },
+    {
+      "id": "diagonal-wipe-07",
+      "name": "شريط مائل",
+      "type": "diagonal-wipe",
+      "duration": 0.79,
+      "variant": 7,
+      "direction": "forward",
+      "category": "diagonal-wipe"
+    },
+    {
+      "id": "diagonal-wipe-08",
+      "name": "انتقال مائل",
+      "type": "diagonal-wipe",
+      "duration": 0.875,
+      "variant": 8,
+      "direction": "reverse",
+      "category": "diagonal-wipe"
+    },
+    {
+      "id": "diagonal-wipe-09",
+      "name": "وميض قطري",
+      "type": "diagonal-wipe",
+      "duration": 0.96,
+      "variant": 9,
+      "direction": "forward",
+      "category": "diagonal-wipe"
+    },
+    {
+      "id": "diagonal-wipe-10",
+      "name": "زاوية سينمائية",
+      "type": "diagonal-wipe",
+      "duration": 1.045,
+      "variant": 10,
+      "direction": "reverse",
+      "category": "diagonal-wipe"
+    },
+    {
+      "id": "shutter-01",
+      "name": "غالق كاميرا",
+      "type": "shutter",
+      "duration": 0.28,
+      "variant": 1,
+      "direction": "forward",
+      "category": "shutter"
+    },
+    {
+      "id": "shutter-02",
+      "name": "غالق مزدوج",
+      "type": "shutter",
+      "duration": 0.365,
+      "variant": 2,
+      "direction": "reverse",
+      "category": "shutter"
+    },
+    {
+      "id": "shutter-03",
+      "name": "شرائح غالق",
+      "type": "shutter",
+      "duration": 0.45,
+      "variant": 3,
+      "direction": "forward",
+      "category": "shutter"
+    },
+    {
+      "id": "shutter-04",
+      "name": "إغلاق عدسة",
+      "type": "shutter",
+      "duration": 0.535,
+      "variant": 4,
+      "direction": "reverse",
+      "category": "shutter"
+    },
+    {
+      "id": "shutter-05",
+      "name": "فتح غالق",
+      "type": "shutter",
+      "duration": 0.62,
+      "variant": 5,
+      "direction": "forward",
+      "category": "shutter"
+    },
+    {
+      "id": "shutter-06",
+      "name": "غالق ناعم",
+      "type": "shutter",
+      "duration": 0.705,
+      "variant": 6,
+      "direction": "reverse",
+      "category": "shutter"
+    },
+    {
+      "id": "shutter-07",
+      "name": "شرائح سينمائية",
+      "type": "shutter",
+      "duration": 0.79,
+      "variant": 7,
+      "direction": "forward",
+      "category": "shutter"
+    },
+    {
+      "id": "shutter-08",
+      "name": "غالق سريع",
+      "type": "shutter",
+      "duration": 0.875,
+      "variant": 8,
+      "direction": "reverse",
+      "category": "shutter"
+    },
+    {
+      "id": "shutter-09",
+      "name": "غالق بطيء",
+      "type": "shutter",
+      "duration": 0.96,
+      "variant": 9,
+      "direction": "forward",
+      "category": "shutter"
+    },
+    {
+      "id": "shutter-10",
+      "name": "وميض غالق",
+      "type": "shutter",
+      "duration": 1.045,
+      "variant": 10,
+      "direction": "reverse",
+      "category": "shutter"
+    },
+    {
+      "id": "flash-zoom-01",
+      "name": "وميض وتقريب",
+      "type": "flash-zoom",
+      "duration": 0.28,
+      "variant": 1,
+      "direction": "forward",
+      "category": "flash-zoom"
+    },
+    {
+      "id": "flash-zoom-02",
+      "name": "Flash Zoom سريع",
+      "type": "flash-zoom",
+      "duration": 0.365,
+      "variant": 2,
+      "direction": "reverse",
+      "category": "flash-zoom"
+    },
+    {
+      "id": "flash-zoom-03",
+      "name": "وميض ذهبي متقارب",
+      "type": "flash-zoom",
+      "duration": 0.45,
+      "variant": 3,
+      "direction": "forward",
+      "category": "flash-zoom"
+    },
+    {
+      "id": "flash-zoom-04",
+      "name": "اندفاع فلاش",
+      "type": "flash-zoom",
+      "duration": 0.535,
+      "variant": 4,
+      "direction": "reverse",
+      "category": "flash-zoom"
+    },
+    {
+      "id": "flash-zoom-05",
+      "name": "تقريب ضوئي",
+      "type": "flash-zoom",
+      "duration": 0.62,
+      "variant": 5,
+      "direction": "forward",
+      "category": "flash-zoom"
+    },
+    {
+      "id": "flash-zoom-06",
+      "name": "فلاش سينمائي",
+      "type": "flash-zoom",
+      "duration": 0.705,
+      "variant": 6,
+      "direction": "reverse",
+      "category": "flash-zoom"
+    },
+    {
+      "id": "flash-zoom-07",
+      "name": "وميض أبيض وتقريب",
+      "type": "flash-zoom",
+      "duration": 0.79,
+      "variant": 7,
+      "direction": "forward",
+      "category": "flash-zoom"
+    },
+    {
+      "id": "flash-zoom-08",
+      "name": "تقريب وردي",
+      "type": "flash-zoom",
+      "duration": 0.875,
+      "variant": 8,
+      "direction": "reverse",
+      "category": "flash-zoom"
+    },
+    {
+      "id": "flash-zoom-09",
+      "name": "فلاش عدسة",
+      "type": "flash-zoom",
+      "duration": 0.96,
+      "variant": 9,
+      "direction": "forward",
+      "category": "flash-zoom"
+    },
+    {
+      "id": "flash-zoom-10",
+      "name": "اندفاع لامع",
+      "type": "flash-zoom",
+      "duration": 1.045,
+      "variant": 10,
+      "direction": "reverse",
+      "category": "flash-zoom"
+    },
+    {
+      "id": "lens-iris-01",
+      "name": "قزحية عدسة",
+      "type": "lens-iris",
+      "duration": 0.28,
+      "variant": 1,
+      "direction": "forward",
+      "category": "lens-iris"
+    },
+    {
+      "id": "lens-iris-02",
+      "name": "فتحة عدسة",
+      "type": "lens-iris",
+      "duration": 0.365,
+      "variant": 2,
+      "direction": "reverse",
+      "category": "lens-iris"
+    },
+    {
+      "id": "lens-iris-03",
+      "name": "قزحية ناعمة",
+      "type": "lens-iris",
+      "duration": 0.45,
+      "variant": 3,
+      "direction": "forward",
+      "category": "lens-iris"
+    },
+    {
+      "id": "lens-iris-04",
+      "name": "عدسة دائرية",
+      "type": "lens-iris",
+      "duration": 0.535,
+      "variant": 4,
+      "direction": "reverse",
+      "category": "lens-iris"
+    },
+    {
+      "id": "lens-iris-05",
+      "name": "فتحة سينمائية",
+      "type": "lens-iris",
+      "duration": 0.62,
+      "variant": 5,
+      "direction": "forward",
+      "category": "lens-iris"
+    },
+    {
+      "id": "lens-iris-06",
+      "name": "قزحية ذهبية",
+      "type": "lens-iris",
+      "duration": 0.705,
+      "variant": 6,
+      "direction": "reverse",
+      "category": "lens-iris"
+    },
+    {
+      "id": "lens-iris-07",
+      "name": "إغلاق عدسة دائري",
+      "type": "lens-iris",
+      "duration": 0.79,
+      "variant": 7,
+      "direction": "forward",
+      "category": "lens-iris"
+    },
+    {
+      "id": "lens-iris-08",
+      "name": "فتح عدسة دائري",
+      "type": "lens-iris",
+      "duration": 0.875,
+      "variant": 8,
+      "direction": "reverse",
+      "category": "lens-iris"
+    },
+    {
+      "id": "lens-iris-09",
+      "name": "قزحية ضوئية",
+      "type": "lens-iris",
+      "duration": 0.96,
+      "variant": 9,
+      "direction": "forward",
+      "category": "lens-iris"
+    },
+    {
+      "id": "lens-iris-10",
+      "name": "عدسة كلاسيكية",
+      "type": "lens-iris",
+      "duration": 1.045,
+      "variant": 10,
+      "direction": "reverse",
+      "category": "lens-iris"
+    },
+    {
+      "id": "film-gate-01",
+      "name": "بوابة فيلم",
+      "type": "film-gate",
+      "duration": 0.28,
+      "variant": 1,
+      "direction": "forward",
+      "category": "film-gate"
+    },
+    {
+      "id": "film-gate-02",
+      "name": "شريط فيلم متحرك",
+      "type": "film-gate",
+      "duration": 0.365,
+      "variant": 2,
+      "direction": "reverse",
+      "category": "film-gate"
+    },
+    {
+      "id": "film-gate-03",
+      "name": "إطار عرض",
+      "type": "film-gate",
+      "duration": 0.45,
+      "variant": 3,
+      "direction": "forward",
+      "category": "film-gate"
+    },
+    {
+      "id": "film-gate-04",
+      "name": "بوابة 35mm",
+      "type": "film-gate",
+      "duration": 0.535,
+      "variant": 4,
+      "direction": "reverse",
+      "category": "film-gate"
+    },
+    {
+      "id": "film-gate-05",
+      "name": "فيلم قديم",
+      "type": "film-gate",
+      "duration": 0.62,
+      "variant": 5,
+      "direction": "forward",
+      "category": "film-gate"
+    },
+    {
+      "id": "film-gate-06",
+      "name": "شرائط عرض",
+      "type": "film-gate",
+      "duration": 0.705,
+      "variant": 6,
+      "direction": "reverse",
+      "category": "film-gate"
+    },
+    {
+      "id": "film-gate-07",
+      "name": "إطار متتابع",
+      "type": "film-gate",
+      "duration": 0.79,
+      "variant": 7,
+      "direction": "forward",
+      "category": "film-gate"
+    },
+    {
+      "id": "film-gate-08",
+      "name": "قطع شريط فيلم",
+      "type": "film-gate",
+      "duration": 0.875,
+      "variant": 8,
+      "direction": "reverse",
+      "category": "film-gate"
+    },
+    {
+      "id": "film-gate-09",
+      "name": "بوابة سينمائية",
+      "type": "film-gate",
+      "duration": 0.96,
+      "variant": 9,
+      "direction": "forward",
+      "category": "film-gate"
+    },
+    {
+      "id": "film-gate-10",
+      "name": "فيلم كلاسيكي",
+      "type": "film-gate",
+      "duration": 1.045,
+      "variant": 10,
+      "direction": "reverse",
+      "category": "film-gate"
+    },
+    {
+      "id": "light-leak-wipe-01",
+      "name": "مسح بتسرب الضوء",
+      "type": "light-leak-wipe",
+      "duration": 0.28,
+      "variant": 1,
+      "direction": "forward",
+      "category": "light-leak-wipe"
+    },
+    {
+      "id": "light-leak-wipe-02",
+      "name": "شريط ضوء ذهبي",
+      "type": "light-leak-wipe",
+      "duration": 0.365,
+      "variant": 2,
+      "direction": "reverse",
+      "category": "light-leak-wipe"
+    },
+    {
+      "id": "light-leak-wipe-03",
+      "name": "حرق ضوئي متحرك",
+      "type": "light-leak-wipe",
+      "duration": 0.45,
+      "variant": 3,
+      "direction": "forward",
+      "category": "light-leak-wipe"
+    },
+    {
+      "id": "light-leak-wipe-04",
+      "name": "تسرب عدسة",
+      "type": "light-leak-wipe",
+      "duration": 0.535,
+      "variant": 4,
+      "direction": "reverse",
+      "category": "light-leak-wipe"
+    },
+    {
+      "id": "light-leak-wipe-05",
+      "name": "موجة ضوئية",
+      "type": "light-leak-wipe",
+      "duration": 0.62,
+      "variant": 5,
+      "direction": "forward",
+      "category": "light-leak-wipe"
+    },
+    {
+      "id": "light-leak-wipe-06",
+      "name": "شعاع عابر",
+      "type": "light-leak-wipe",
+      "duration": 0.705,
+      "variant": 6,
+      "direction": "reverse",
+      "category": "light-leak-wipe"
+    },
+    {
+      "id": "light-leak-wipe-07",
+      "name": "وميض شريطي",
+      "type": "light-leak-wipe",
+      "duration": 0.79,
+      "variant": 7,
+      "direction": "forward",
+      "category": "light-leak-wipe"
+    },
+    {
+      "id": "light-leak-wipe-08",
+      "name": "مسح ضوئي دافئ",
+      "type": "light-leak-wipe",
+      "duration": 0.875,
+      "variant": 8,
+      "direction": "reverse",
+      "category": "light-leak-wipe"
+    },
+    {
+      "id": "light-leak-wipe-09",
+      "name": "ضوء وردي عابر",
+      "type": "light-leak-wipe",
+      "duration": 0.96,
+      "variant": 9,
+      "direction": "forward",
+      "category": "light-leak-wipe"
+    },
+    {
+      "id": "light-leak-wipe-10",
+      "name": "احتراق فيلم",
+      "type": "light-leak-wipe",
+      "duration": 1.045,
+      "variant": 10,
+      "direction": "reverse",
+      "category": "light-leak-wipe"
+    },
+    {
+      "id": "soft-luma-01",
+      "name": "تلاشي ضوئي",
+      "type": "soft-luma",
+      "duration": 0.28,
+      "variant": 1,
+      "direction": "forward",
+      "category": "soft-luma"
+    },
+    {
+      "id": "soft-luma-02",
+      "name": "تداخل سطوع",
+      "type": "soft-luma",
+      "duration": 0.365,
+      "variant": 2,
+      "direction": "reverse",
+      "category": "soft-luma"
+    },
+    {
+      "id": "soft-luma-03",
+      "name": "مسح بالإضاءة",
+      "type": "soft-luma",
+      "duration": 0.45,
+      "variant": 3,
+      "direction": "forward",
+      "category": "soft-luma"
+    },
+    {
+      "id": "soft-luma-04",
+      "name": "تلاشي ناعم",
+      "type": "soft-luma",
+      "duration": 0.535,
+      "variant": 4,
+      "direction": "reverse",
+      "category": "soft-luma"
+    },
+    {
+      "id": "soft-luma-05",
+      "name": "ذوبان أبيض",
+      "type": "soft-luma",
+      "duration": 0.62,
+      "variant": 5,
+      "direction": "forward",
+      "category": "soft-luma"
+    },
+    {
+      "id": "soft-luma-06",
+      "name": "تلاشي ذهبي",
+      "type": "soft-luma",
+      "duration": 0.705,
+      "variant": 6,
+      "direction": "reverse",
+      "category": "soft-luma"
+    },
+    {
+      "id": "soft-luma-07",
+      "name": "انتقال ضبابي ضوئي",
+      "type": "soft-luma",
+      "duration": 0.79,
+      "variant": 7,
+      "direction": "forward",
+      "category": "soft-luma"
+    },
+    {
+      "id": "soft-luma-08",
+      "name": "تداخل سطوع سينمائي",
+      "type": "soft-luma",
+      "duration": 0.875,
+      "variant": 8,
+      "direction": "reverse",
+      "category": "soft-luma"
+    },
+    {
+      "id": "soft-luma-09",
+      "name": "تلاشي عاجي",
+      "type": "soft-luma",
+      "duration": 0.96,
+      "variant": 9,
+      "direction": "forward",
+      "category": "soft-luma"
+    },
+    {
+      "id": "soft-luma-10",
+      "name": "ذوبان ضوئي",
+      "type": "soft-luma",
+      "duration": 1.045,
+      "variant": 10,
+      "direction": "reverse",
+      "category": "soft-luma"
     }
   ],
   "titles": [],
