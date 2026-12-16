@@ -181,7 +181,8 @@
   });
   function renderEffectCards(pack,selectedIds,search){
     const q=String(search||'').trim().toLowerCase();
-    return pack.effects.filter(e=>!q||(e.name+' '+e.type).toLowerCase().includes(q)).map(e=>{
+    return pack.effects.filter(e=>!q||(e.name+' '+e.type+' '+(CATEGORY_LABELS[e.type]||'')).toLowerCase().includes(q)).map(e=>{
+      const on=selectedIds.includes(e.id);
       const category=CATEGORY_LABELS[e.type]||'مؤثر سينمائي';
       return '<button type="button" class="wfx-effect '+(on?'is-selected':'')+'" data-wfx-effect="'+e.id+'" aria-pressed="'+on+'"><strong>'+String(e.name).replace(/[&<>"]/g,'')+'</strong><small>'+category+' · المستوى '+Number(e.level||1)+'/10</small></button>';
     }).join('');
