@@ -20,18 +20,22 @@ jobs:
           cat clipforge-ai-studio/package/part-*.b64 | base64 --decode > "$RUNNER_TEMP/source.tar.xz"
           tar -xJf "$RUNNER_TEMP/source.tar.xz" -C "$RUNNER_TEMP/clipforge"
           find "$RUNNER_TEMP/clipforge" -maxdepth 6 -type f | sort | sed "s#^$RUNNER_TEMP/clipforge/##" | head -n 180
-          echo "=== APP JS ==="
-          APP="$RUNNER_TEMP/clipforge/ClipForge_AI_Android/app/src/main/assets/www/app.js"
-          wc -l -c "$APP"
-          grep -nE 'function |const .*=>|templates|template|transition|effect|renderVideo|drawImage|title|outro|export' "$APP" | head -n 300
-          echo "=== EDITOR CORE ==="
-          CORE="$RUNNER_TEMP/clipforge/ClipForge_AI_Android/app/src/main/assets/www/editor-core.js"
-          wc -l -c "$CORE"
-          cat "$CORE"
-          echo "=== INDEX ==="
-          HTML="$RUNNER_TEMP/clipforge/ClipForge_AI_Android/app/src/main/assets/www/index.html"
-          grep -nE 'template|transition|effect|title|outro|editor-core|app.js' "$HTML" | head -n 260
-          echo "=== CSS ==="
-          CSS="$RUNNER_TEMP/clipforge/ClipForge_AI_Android/app/src/main/assets/www/style.css"
-          wc -l -c "$CSS"
-          grep -nE 'template|transition|effect|title|outro' "$CSS" | head -n 220
+          ROOT="$RUNNER_TEMP/clipforge/ClipForge_AI_Android"
+          WWW="$ROOT/app/src/main/assets/www"
+          APP="$WWW/app.js"
+          echo "=== APP JS: templates, state and UI binding ==="
+          sed -n '1,120p' "$APP"
+          echo "=== APP JS: template and timeline functions ==="
+          sed -n '300,445p' "$APP"
+          echo "=== APP JS: rendering and drawing ==="
+          sed -n '445,660p' "$APP"
+          echo "=== APP JS: project export ==="
+          sed -n '690,760p' "$APP"
+          echo "=== HTML ==="
+          sed -n '1,160p' "$WWW/index.html"
+          echo "=== STYLES FOUND ==="
+          find "$WWW" -maxdepth 3 -type f -iname '*.css' -print
+          echo "=== ANDROID MANIFEST AND BRIDGE ==="
+          grep -nE 'INTERNET|class AndroidBridge|@JavascriptInterface|fun .*Download|fun .*download|fun .*Fetch|fun .*fetch|loadUrl|WebViewAssetLoader' "$ROOT/app/src/main/AndroidManifest.xml" "$ROOT/app/src/main/java/com/clipforge/ai/MainActivity.kt" | head -n 180
+          echo "=== BUILD TESTS ==="
+          find "$ROOT/app/src/main/assets/www" -maxdepth 3 -type f -path '*test*' -print
