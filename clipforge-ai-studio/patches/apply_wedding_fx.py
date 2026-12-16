@@ -33,11 +33,10 @@ panel = """      <section class="panel wedding-fx-panel" id="weddingFxPanel" hid
         </div>
         <p class="wfx-description">معالجة لونية وإضاءة وملمس سينمائي وانتقالات قابلة للمعاينة. يمكنك دمج حتى أربعة مؤثرات في اللقطة الواحدة.</p>
         <div class="wfx-download-row">
-          <div><b>Wedding Cinema Pro</b><small id="wfxPackStatus">516 خياراً: مؤثرات وانتقالات وعناوين وخواتيم سينمائية.</small></div>
+          <div><b>Wedding Cinema Pro</b><small id="wfxPackStatus">492 خياراً: 280 مؤثراً و200 انتقال و12 خاتمة سينمائية.</small></div>
           <button type="button" class="wfx-download-button" id="wfxDownloadPack">تنزيل الحزمة</button>
         </div>
         <div class="wfx-select-grid">
-          <label><span>نمط عنوان البداية</span><select id="wfxTitleStyle" disabled><option value="">نزّل الحزمة أولاً</option></select></label>
           <label><span>الخاتمة السينمائية</span><select id="wfxOutroStyle" disabled><option value="">نزّل الحزمة أولاً</option></select></label>
           <label><span>انتقال اللقطات</span><select id="wfxTransition" disabled><option value="">نزّل الحزمة أولاً</option></select></label>
         </div>
@@ -121,7 +120,7 @@ css.write_text(styles, encoding="utf-8")
 
 js = app.read_text(encoding="utf-8")
 state_old = "const state = { videos: [], music: null, template: 'cinematic', outputBlob: null, outputUrl: null, faceDetector: null, selected: [], suggestedTimeline: [], analysisReady: false, nativeExportInProgress: false, busy: false, cancelRequested: false, addingMedia: false, previewClipEnd: null, previewClipIndex: -1 };"
-state_new = "const state = { videos: [], music: null, template: 'cinematic', outputBlob: null, outputUrl: null, faceDetector: null, selected: [], suggestedTimeline: [], analysisReady: false, nativeExportInProgress: false, busy: false, cancelRequested: false, addingMedia: false, previewClipEnd: null, previewClipIndex: -1, weddingFx: { selected: [], transitionId: 'crossfade-02', titleId: 'gold-serif', outroId: 'golden-fade', outroEnabled: true }, weddingFxPack: window.ClipForgeWeddingFX.getPack() };"
+state_new = "const state = { videos: [], music: null, template: 'cinematic', outputBlob: null, outputUrl: null, faceDetector: null, selected: [], suggestedTimeline: [], analysisReady: false, nativeExportInProgress: false, busy: false, cancelRequested: false, addingMedia: false, previewClipEnd: null, previewClipIndex: -1, weddingFx: { selected: [], transitionId: 'crossfade-02', outroId: 'golden-fade', outroEnabled: true }, weddingFxPack: window.ClipForgeWeddingFX.getPack() };"
 if state_old not in js:
     raise SystemExit("App state insertion point not found")
 js = js.replace(state_old, state_new, 1)
@@ -180,10 +179,9 @@ ui_code = r"""
     $('wfxDownloadPack').textContent=ready?'تحديث الحزمة':'تنزيل الحزمة';
     $('wfxDownloadPack').disabled=false;
     $('wfxSearch').disabled=!ready;
-    fillWeddingSelect('wfxTitleStyle',pack.titles,state.weddingFx.titleId);
     fillWeddingSelect('wfxOutroStyle',pack.outros,state.weddingFx.outroId);
     fillWeddingSelect('wfxTransition',pack.transitions,state.weddingFx.transitionId);
-    $('wfxTitleStyle').disabled=!ready;$('wfxOutroStyle').disabled=!ready;$('wfxTransition').disabled=!ready;
+    $('wfxOutroStyle').disabled=!ready;$('wfxTransition').disabled=!ready;
     $('wfxEffectsGrid').innerHTML=ready?WeddingFX.renderEffectCards(pack,state.weddingFx.selected,$('wfxSearch').value):'<p class="wfx-empty">نزّل الحزمة لفتح مكتبة المؤثرات.</p>';
     $('wfxSelectedCount').textContent=state.weddingFx.selected.length+' / '+WeddingFX.EFFECT_LIMIT;
   }
@@ -193,7 +191,7 @@ ui_code = r"""
       const result=await WeddingFX.downloadPack(status=>{$('wfxPackStatus').textContent=status;});
       state.weddingFxPack=WeddingFX.getPack();
       renderWeddingFxControls();
-      $('wfxPackStatus').textContent='تم التثبيت: '+result.effects+' مؤثراً و'+result.transitions+' انتقالاً و'+(result.titles.length+result.outros.length)+' نمط عنوان وختام.';
+      $('wfxPackStatus').textContent='تم التثبيت: '+result.effects+' مؤثراً و'+result.transitions+' انتقالاً و'+(result.titles.length+result.outros.length)+' خاتمة سينمائية.';
       toast('تم تنزيل حزمة الأعراس وحفظها محلياً.');
       saveProjectSettings();
     }catch(error){$('wfxPackStatus').textContent=error.message||'تعذر تنزيل الحزمة.';toast(error.message||'تعذر تنزيل الحزمة.');}
@@ -209,7 +207,7 @@ ui_code = r"""
     else {toast('يمكن دمج أربعة مؤثرات كحد أقصى للحفاظ على سرعة المعاينة والتصدير.');return;}
     state.weddingFx.selected=items;renderWeddingFxControls();resetResult();saveProjectSettings();
   });
-  [['wfxTitleStyle','titleId'],['wfxOutroStyle','outroId'],['wfxTransition','transitionId']].forEach(([id,key])=>{
+  [['wfxOutroStyle','outroId'],['wfxTransition','transitionId']].forEach(([id,key])=>{
     $(id).addEventListener('change',()=>{state.weddingFx[key]=$(id).value;resetResult();saveProjectSettings();});
   });
   updateWeddingPanel();
@@ -234,10 +232,6 @@ frame_code = """if(template.wedding&&window.ClipForgeWeddingFX){
     paintOverlay(ctx,w,h,template,progress,index,total,title,$('introTitle').checked);
     if(template.wedding&&window.ClipForgeWeddingFX){
       const pack=state.weddingFxPack||WeddingFX.getPack();
-      if(index===0&&$('introTitle').checked){
-        const titleStyle=pack.titles.find(x=>x.id===state.weddingFx.titleId)||pack.titles[0];
-        if(titleStyle)WeddingFX.drawTitle(ctx,w,h,title,titleStyle,Math.min(1,progress/.68));
-      }
       if(index===total-1&&state.weddingFx.outroEnabled){
         const outro=pack.outros.find(x=>x.id===state.weddingFx.outroId)||pack.outros[0];
         const span=Math.min(.9,2.5/Math.max(.7,segment.duration||3));
@@ -328,4 +322,4 @@ js = js.replace(bind_sync_marker, bind_sync_marker + "\n  updateWeddingPanel();"
 
 app.write_text(js, encoding="utf-8")
 
-print("Wedding FX patch applied: download UI, 516-option pack, canvas effects, transitions, title styles, cinematic outros, and wedding preview/export path.")
+print("Wedding FX patch applied: download UI, 492-option pack, canvas effects, transitions, cinematic outros only, and wedding preview/export path.")
