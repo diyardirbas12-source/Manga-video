@@ -103,6 +103,8 @@ jobs:
           SCENE_PATCH="$RUNNER_TEMP/scene-awareness-bundle/clipforge-ai-studio/patches/apply_scene_awareness.py"
           python -m py_compile "$SCENE_PATCH"
           CLIPFORGE_SCENE_PATCH_ROOT="$RUNNER_TEMP/scene-awareness-bundle/clipforge-ai-studio" python "$SCENE_PATCH" "$CLIPFORGE_PROJECT"
+          # ImageLabelerOptions in the base model supports confidence threshold only.
+          sed -i '/\.setMaxResultCount(8)/d' "$CLIPFORGE_PROJECT/app/src/main/java/com/clipforge/ai/MainActivity.kt"
           node --check "$CLIPFORGE_PROJECT/app/src/main/assets/www/scene-intelligence.js"
           node --check "$CLIPFORGE_PROJECT/app/src/main/assets/www/app.js"
           CLIPFORGE_ARCHIVE="$RUNNER_TEMP/ClipForge_AI_Studio_0.6.0.tar.xz"
