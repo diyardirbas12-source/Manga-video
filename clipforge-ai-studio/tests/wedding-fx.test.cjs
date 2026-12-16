@@ -34,6 +34,27 @@ test('Wedding Cinema Pro pack validates and contains only cinematic endings in t
   assert.ok(pack.transitions.every(x => typeof x.id === 'string'));
 });
 
+test('offline installer uses the embedded pack and never calls fetch', async () => {
+  const values = new Map();
+  global.localStorage = {
+    getItem(key) { return values.has(key) ? values.get(key) : null; },
+    setItem(key, value) { values.set(key, String(value)); }
+  };
+  global.ClipForgeWeddingPack = pack;
+  const previousFetch = global.fetch;
+  global.fetch = () => { throw new Error('fetch must not be used by the offline installer'); };
+  try {
+    const result = await FX.downloadPack();
+    assert.deepEqual(result, { effects: 380, transitions: 300, titles: 0, outros: 12 });
+    assert.ok(values.has(FX.PACK_KEY));
+    assert.equal(JSON.parse(values.get(FX.PACK_KEY)).packId, 'wedding-cinema-pro-v1');
+  } finally {
+    global.fetch = previousFetch;
+    delete global.localStorage;
+    delete global.ClipForgeWeddingPack;
+  }
+});
+
 test('effect and transition IDs are unique and family diversity is real', () => {
   assert.equal(new Set(pack.effects.map(x => x.id)).size, 380);
   assert.equal(new Set(pack.transitions.map(x => x.id)).size, 300);
