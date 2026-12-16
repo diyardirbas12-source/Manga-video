@@ -9,14 +9,16 @@ app = www / "app.js"
 html = www / "index.html"
 css = www / "styles.css"
 manifest = root / "app/src/main/AndroidManifest.xml"
+pack_src = repo / "clipforge-ai-studio/packs/wedding-cinema-pro-v1.json"
 engine_src = repo / "clipforge-ai-studio/packs/wedding-fx-engine.js"
 engine_dst = www / "wedding-fx-engine.js"
 
-for path in (app, html, css, manifest, engine_src):
+for path in (app, html, css, manifest, engine_src, pack_src):
     if not path.is_file():
         raise SystemExit("Required Wedding FX input is missing: " + str(path))
 
 engine_dst.write_text(engine_src.read_text(encoding="utf-8"), encoding="utf-8")
+(www / "wedding-cinema-pro-v1.json").write_text(pack_src.read_text(encoding="utf-8"), encoding="utf-8")
 page = html.read_text(encoding="utf-8")
 
 preview_old = '<div class="timeline-preview-screen"><video id="timelinePreview" controls playsinline preload="metadata"></video></div>'
@@ -33,7 +35,7 @@ panel = """      <section class="panel wedding-fx-panel" id="weddingFxPanel" hid
         </div>
         <p class="wfx-description">معالجة لونية وإضاءة وملمس سينمائي وانتقالات قابلة للمعاينة. يمكنك دمج حتى أربعة مؤثرات في اللقطة الواحدة.</p>
         <div class="wfx-download-row">
-          <div><b>Wedding Cinema Pro</b><small id="wfxPackStatus">692 خياراً: 280 مؤثراً و200 انتقال و12 خاتمة سينمائية.</small></div>
+          <div><b>Wedding Cinema Pro</b><small id="wfxPackStatus">692 خياراً: 380 مؤثراً و300 انتقال و12 خاتمة سينمائية.</small></div>
           <button type="button" class="wfx-download-button" id="wfxDownloadPack">تنزيل الحزمة</button>
         </div>
         <div class="wfx-select-grid">
@@ -61,29 +63,17 @@ if 'wedding-fx-engine.js' not in page:
     page = page.replace(script_marker, script_new, 1)
 html.write_text(page, encoding="utf-8")
 
+# The complete effects pack is bundled locally; no network permission is required.
 manifest_text = manifest.read_text(encoding="utf-8")
-if 'android.permission.INTERNET' not in manifest_text:
-    app_marker = '<application'
-    if app_marker not in manifest_text:
-        raise SystemExit("Manifest application marker not found")
-    manifest_text = manifest_text.replace(app_marker, '    <uses-permission android:name="android.permission.INTERNET" />\n\n    ' + app_marker, 1)
+manifest_text = manifest_text.replace('    <uses-permission android:name="android.permission.INTERNET" />\\n\\n', '')
 manifest.write_text(manifest_text, encoding="utf-8")
 
-# Permit INTERNET only for the fixed, user-initiated effects-pack fetch; keep all project media local.
 validator = root / "scripts/validate-release.py"
 validator_text = validator.read_text(encoding="utf-8")
-old_network_check = """require(manifest.find("uses-permission[@android:name='android.permission.INTERNET']", {"android": ANDROID}) is None, "The local-first build must not request INTERNET")"""
-new_network_check = """internet_permission = manifest.find("uses-permission[@android:name='android.permission.INTERNET']", {"android": ANDROID})
-if internet_permission is not None:
-    fx_engine = (WEB / "wedding-fx-engine.js").read_text(encoding="utf-8")
-    fixed_pack_url = "https://raw.githubusercontent.com/diyardirbas12-source/Manga-video/clipforge-ai-studio/clipforge-ai-studio/packs/wedding-cinema-pro-v1.json"
-    require(fixed_pack_url in fx_engine and "await fetch(url," in fx_engine and fx_engine.count("fetch(") == 1, "INTERNET must be limited to the fixed, user-initiated Wedding Cinema Pro pack download")
-    require("credentials:'omit'" in fx_engine and "redirect:'error'" in fx_engine, "Wedding pack download must omit credentials and reject redirects")
-    require("state.videos" not in fx_engine and "state.music" not in fx_engine, "Downloaded pack engine must not access project media")
-"""
-if old_network_check not in validator_text:
-    raise SystemExit("Local-first INTERNET release check not found")
-validator.write_text(validator_text.replace(old_network_check, new_network_check, 1), encoding="utf-8")
+network_check = '''require(manifest.find("uses-permission[@android:name='android.permission.INTERNET']", {"android": ANDROID}) is None, "The offline effects-pack build must not request INTERNET")'''
+if network_check not in validator_text:
+    raise SystemExit("Expected release network check not found")
+validator.write_text(validator_text, encoding="utf-8")
 
 styles = css.read_text(encoding="utf-8")
 styles += """
@@ -175,7 +165,7 @@ ui_code = r"""
     const pack=WeddingFX.getPack();state.weddingFxPack=pack;
     const ready=pack.effects.length>0;
     $('wfxPackCount').textContent=ready?(pack.effects.length+' مؤثر · '+pack.transitions.length+' انتقال'):'الحزمة غير مثبتة';
-    $('wfxPackStatus').textContent=ready?'الحزمة مثبتة محلياً؛ تعمل المكتبة دون اتصال بعد التنزيل.':'692 خياراً جاهزاً للتنزيل: مؤثرات وانتقالات وخواتيم سينمائية فقط.';
+    $('wfxPackStatus').textContent=ready?'الحزمة مثبتة محلياً؛ تعمل المكتبة دون اتصال بعد التنزيل.':'692 خياراً مرفقاً داخل التطبيق: 380 مؤثراً و300 انتقال و12 خاتمة سينمائية فقط.';
     $('wfxDownloadPack').textContent=ready?'تحديث الحزمة':'تنزيل الحزمة';
     $('wfxDownloadPack').disabled=false;
     $('wfxSearch').disabled=!ready;
