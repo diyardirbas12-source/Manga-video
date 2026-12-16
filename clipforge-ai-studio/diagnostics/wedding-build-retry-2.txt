@@ -1,0 +1,1 @@
+Retry Wedding Cinema Pro feature integration build after syntax and release-contract fixes.
