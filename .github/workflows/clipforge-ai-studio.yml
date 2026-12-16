@@ -64,24 +64,36 @@ jobs:
           echo "CLIPFORGE_PROJECT=$RUNNER_TEMP/clipforge-source/ClipForge_AI_Android" >> "$GITHUB_ENV"
           echo "CLIPFORGE_ARCHIVE=$RUNNER_TEMP/ClipForge_AI_Studio_0.4.0.tar.xz" >> "$GITHUB_ENV"
 
-      - name: Inspect effect and template integration points
+      - name: Apply Wedding FX feature pack
         working-directory: ${{ runner.temp }}/clipforge-source/ClipForge_AI_Android
         run: |
-          echo '=== ASSET TREE ==='
-          find app/src/main/assets/www -maxdepth 2 -type f -printf '%p %s bytes\\n' | sort
-          echo '=== APP SYMBOLS ==='
-          grep -nE 'templates|template|transition|effect|renderVideo|drawImage|canvas|title|outro|export' app/src/main/assets/www/app.js | head -n 260 || true
-          echo '=== HTML SECTIONS ==='
-          grep -nE 'template|transition|effect|title|outro|editor-core|app.js' app/src/main/assets/www/index.html | head -n 200 || true
-          echo '=== CORE SYMBOLS ==='
-          grep -nE 'template|transition|effect|title|outro|export' app/src/main/assets/www/editor-core.js | head -n 200 || true
-          echo '=== ASSET CSS SYMBOLS ==='
-          grep -nE 'template|transition|effect|title|outro' app/src/main/assets/www/style.css | head -n 160 || true
+          set -euo pipefail
+          cat scripts/validate-release.py
+          python "$GITHUB_WORKSPACE/clipforge-ai-studio/patches/apply_wedding_fx.py" "$CLIPFORGE_PROJECT"
+          node --check app/src/main/assets/www/wedding-fx-engine.js
+          node --check app/src/main/assets/www/app.js
+          python3 -m json.tool "$GITHUB_WORKSPACE/clipforge-ai-studio/packs/wedding-cinema-pro-v1.json" >/dev/null
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          pack=json.loads(Path("$GITHUB_WORKSPACE/clipforge-ai-studio/packs/wedding-cinema-pro-v1.json").read_text(encoding="utf-8"))
+          assert len(pack["effects"]) == 280
+          assert len(pack["transitions"]) == 200
+          assert len(pack["titles"]) == 24
+          assert len(pack["outros"]) == 12
+          assert all(x["style"] in {"gold","black","ivory","rose","credits","particles","curtain","bokeh","dissolve","silver","vignette","spotlight"} for x in pack["outros"])
+          print("Wedding Cinema Pro pack schema: OK", len(pack["effects"]), len(pack["transitions"]), len(pack["titles"]), len(pack["outros"]))
+          PY
+          grep -q 'android.permission.INTERNET' app/src/main/AndroidManifest.xml
+          grep -q 'wedding:true' app/src/main/assets/www/app.js
+          grep -q 'wedding-fx-engine.js' app/src/main/assets/www/index.html
+          tar -cJf "$CLIPFORGE_ARCHIVE" -C "$RUNNER_TEMP/clipforge-source" ClipForge_AI_Android
 
       - name: JavaScript syntax and unit tests
         working-directory: ${{ runner.temp }}/clipforge-source/ClipForge_AI_Android
         run: |
           node --check app/src/main/assets/www/editor-core.js
+          node --check app/src/main/assets/www/wedding-fx-engine.js
           node --check app/src/main/assets/www/app.js
           node --test app/src/main/assets/www/test/editor-core.test.cjs
 
