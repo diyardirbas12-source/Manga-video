@@ -85,7 +85,8 @@ jobs:
           assert all(x["style"] in {"gold","black","ivory","rose","credits","particles","curtain","bokeh","dissolve","silver","vignette","spotlight"} for x in pack["outros"])
           print("Wedding Cinema Pro pack schema: OK — 380 effects, 300 transitions, 12 cinematic outros only", len(pack["effects"]), len(pack["transitions"]), len(pack["outros"]))
           PY
-          grep -q 'android.permission.INTERNET' app/src/main/AndroidManifest.xml
+          test -s app/src/main/assets/www/wedding-cinema-pro-v1.json
+          ! grep -q 'android.permission.INTERNET' app/src/main/AndroidManifest.xml
           grep -q 'wedding:true' app/src/main/assets/www/app.js
           grep -q 'wedding-fx-engine.js' app/src/main/assets/www/index.html
           tar -cJf "$CLIPFORGE_ARCHIVE" -C "$RUNNER_TEMP/clipforge-source" ClipForge_AI_Android
