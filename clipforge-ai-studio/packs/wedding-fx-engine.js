@@ -12,7 +12,7 @@
   function validatePack(pack) {
     if (!pack || pack.schemaVersion!==1 || pack.packId!=='wedding-cinema-pro-v1') throw new Error('ملف الحزمة غير معروف أو غير متوافق.');
     ['effects','transitions','titles','outros'].forEach(k=>{if(!Array.isArray(pack[k]))throw new Error('بنية مكتبة المؤثرات غير صالحة.');});
-    if(pack.effects.length<250||pack.transitions.length<180||pack.titles.length<12||pack.outros.length<6)throw new Error('الحزمة ناقصة؛ لم يتم تثبيتها.');
+    if(pack.effects.length<250||pack.transitions.length<180||pack.outros.length<6)throw new Error('الحزمة ناقصة؛ لم يتم تثبيتها.');
     const ids=new Set();
     pack.effects.forEach(e=>{
       if(!e||typeof e.id!=='string'||typeof e.name!=='string'||!EFFECT_TYPES.has(e.type)||!Number.isFinite(Number(e.intensity))||Number(e.intensity)<0||Number(e.intensity)>1)throw new Error('يوجد مؤثر غير صالح داخل الحزمة.');
@@ -23,7 +23,6 @@
       if(!t||typeof t.id!=='string'||typeof t.name!=='string'||!TRANSITION_TYPES.has(t.type)||!Number.isFinite(Number(t.duration))||Number(t.duration)<.2||Number(t.duration)>1.2)throw new Error('يوجد انتقال غير صالح داخل الحزمة.');
       if(ids.has(t.id))throw new Error('معرّفات الانتقالات مكررة.');ids.add(t.id);
     });
-    pack.titles.forEach(t=>{if(!t||typeof t.id!=='string'||typeof t.name!=='string'||!['Georgia','Arial','cursive','serif'].includes(t.font)||!/^#[0-9a-f]{6}$/i.test(t.color||''))throw new Error('نمط عنوان غير صالح.');});
     const outroStyles=['gold','black','ivory','rose','credits','particles','curtain','bokeh','dissolve','silver','vignette','spotlight'];
     pack.outros.forEach(o=>{if(!o||typeof o.id!=='string'||typeof o.name!=='string'||!outroStyles.includes(o.style))throw new Error('الحزمة تحتوي على خاتمة غير سينمائية أو غير صالحة.');});
     return Object.freeze(pack);
