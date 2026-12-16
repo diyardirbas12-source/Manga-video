@@ -64,6 +64,20 @@ jobs:
           echo "CLIPFORGE_PROJECT=$RUNNER_TEMP/clipforge-source/ClipForge_AI_Android" >> "$GITHUB_ENV"
           echo "CLIPFORGE_ARCHIVE=$RUNNER_TEMP/ClipForge_AI_Studio_0.4.0.tar.xz" >> "$GITHUB_ENV"
 
+      - name: Inspect effect and template integration points
+        working-directory: ${{ runner.temp }}/clipforge-source/ClipForge_AI_Android
+        run: |
+          echo '=== ASSET TREE ==='
+          find app/src/main/assets/www -maxdepth 2 -type f -printf '%p %s bytes\\n' | sort
+          echo '=== APP SYMBOLS ==='
+          grep -nE 'templates|template|transition|effect|renderVideo|drawImage|canvas|title|outro|export' app/src/main/assets/www/app.js | head -n 260 || true
+          echo '=== HTML SECTIONS ==='
+          grep -nE 'template|transition|effect|title|outro|editor-core|app.js' app/src/main/assets/www/index.html | head -n 200 || true
+          echo '=== CORE SYMBOLS ==='
+          grep -nE 'template|transition|effect|title|outro|export' app/src/main/assets/www/editor-core.js | head -n 200 || true
+          echo '=== ASSET CSS SYMBOLS ==='
+          grep -nE 'template|transition|effect|title|outro' app/src/main/assets/www/style.css | head -n 160 || true
+
       - name: JavaScript syntax and unit tests
         working-directory: ${{ runner.temp }}/clipforge-source/ClipForge_AI_Android
         run: |
