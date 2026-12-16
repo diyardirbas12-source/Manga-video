@@ -5,10 +5,19 @@ import glob
 import subprocess
 from mathutils import Vector, Matrix
 
-W, H, FPS, DURATION = 960, 540, 24, 30
-END = FPS * DURATION
+FPS, DURATION = 24, 30
 RENDER_MODE = os.environ.get("RENDER_MODE", "preview").strip().lower()
+OUTPUT_QUALITY = os.environ.get("OUTPUT_QUALITY", "1080p").strip().lower()
 IS_PREFLIGHT = RENDER_MODE != "full"
+if IS_PREFLIGHT:
+    W, H = 960, 540
+elif OUTPUT_QUALITY == "720p":
+    W, H = 1280, 720
+elif OUTPUT_QUALITY == "1080p":
+    W, H = 1920, 1080
+else:
+    raise RuntimeError("OUTPUT_QUALITY must be either 720p or 1080p")
+END = FPS * DURATION
 PREFLIGHT_FRAMES = (70, 225, 390, 485, 505, 650)
 OUT = os.environ.get("OUTPUT_MP4", "output/romantic-human-3d.mp4")
 OUT_DIR = os.path.dirname(os.path.abspath(OUT))
@@ -41,7 +50,7 @@ scene.render.use_compositing = True
 scene.render.use_sequencer = False
 if hasattr(scene, "eevee"):
     if hasattr(scene.eevee, "taa_render_samples"):
-        scene.eevee.taa_render_samples = 24
+        scene.eevee.taa_render_samples = 24 if IS_PREFLIGHT else (48 if OUTPUT_QUALITY == "720p" else 64)
     if hasattr(scene.eevee, "use_gtao"):
         scene.eevee.use_gtao = True
         if hasattr(scene.eevee, "gtao_distance"):
@@ -247,10 +256,19 @@ for i in range(80):
     vec = end - start
     bpy.ops.mesh.primitive_cylinder_add(vertices=5, radius=0.006, depth=vec.length, location=mid)
     drop = bpy.context.object
-    drop.name = "Fine rain streak"
+    drop.name = "Animated rain streak"
     drop.rotation_mode = "QUATERNION"
     drop.rotation_quaternion = vec.to_track_quat("Z", "Y")
     drop.data.materials.append(rainmat)
+    # Three key poses create continuous downward rain motion in the full
+    # animation and in every sampled preflight still.
+    base_z = drop.location.z
+    drop.location.z = base_z + 2.4
+    drop.keyframe_insert(data_path="location", frame=1)
+    drop.location.z = base_z
+    drop.keyframe_insert(data_path="location", frame=END // 2)
+    drop.location.z = base_z - 2.4
+    drop.keyframe_insert(data_path="location", frame=END)
 
 # Import real MakeHuman-derived GLB actors and retain their skinning, textures and rig.
 glbs = glob.glob(os.path.join("characters", "*.glb")) + glob.glob(os.path.join("characters", "**", "*.glb"), recursive=True)
