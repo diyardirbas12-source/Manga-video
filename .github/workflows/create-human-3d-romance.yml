@@ -18,6 +18,14 @@ on:
           - full
         default: preview
         required: true
+      render_quality:
+        description: "Resolution used for the full film render"
+        type: choice
+        options:
+          - 720p
+          - 1080p
+        default: 1080p
+        required: true
 
 permissions:
   contents: read
@@ -31,6 +39,7 @@ jobs:
       ARA3D_CACHE: ${{ github.workspace }}/.ara3d-cache
       OUTPUT_MP4: output/romantic-human-3d.mp4
       RENDER_MODE: ${{ github.event.inputs.render_mode || 'preview' }}
+      OUTPUT_QUALITY: ${{ github.event.inputs.render_quality || '1080p' }}
     steps:
       - uses: actions/checkout@v4
 
