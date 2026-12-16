@@ -666,6 +666,7 @@ for frame, beat, actors in [
 audit_path = os.path.join(OUT_DIR, "shot-framing.json")
 with open(audit_path, "w", encoding="utf-8") as audit_file:
     json.dump(shot_audit, audit_file, ensure_ascii=False, indent=2)
+print("CINEMATIC_SCENE_AUDIT_VERSION", "1.0")
 print("SHOT_FRAMING_AUDIT", json.dumps(shot_audit, ensure_ascii=False))
 
 scene.frame_set(1)
