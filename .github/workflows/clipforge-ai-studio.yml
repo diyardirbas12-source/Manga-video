@@ -1,5 +1,5 @@
 name: ClipForge AI Studio Android
-# Rebuild after switching Wedding Cinema Pro to an offline bundled asset.
+# Build scene-aware wedding editing with a text-free rendered frame.
 
 on:
   push:
@@ -73,6 +73,8 @@ jobs:
           cat scripts/validate-release.py
           python "$GITHUB_WORKSPACE/clipforge-ai-studio/patches/apply_wedding_fx.py" "$CLIPFORGE_PROJECT"
           node --check app/src/main/assets/www/wedding-fx-engine.js
+          node --check app/src/main/assets/www/scene-intelligence.js
+          node --test "$RUNNER_TEMP/scene-intelligence.test.cjs"
           node --check app/src/main/assets/www/app.js
           python3 -m json.tool "$GITHUB_WORKSPACE/clipforge-ai-studio/packs/wedding-cinema-pro-v1.json" >/dev/null
           PACK_FILE="$GITHUB_WORKSPACE/clipforge-ai-studio/packs/wedding-cinema-pro-v1.json" python3 - <<'PY'
@@ -92,6 +94,17 @@ jobs:
           grep -q 'wedding-fx-engine.js' app/src/main/assets/www/index.html
           grep -q 'wedding-cinema-pro-v1.js' app/src/main/assets/www/index.html
           tar -cJf "$CLIPFORGE_ARCHIVE" -C "$RUNNER_TEMP/clipforge-source" ClipForge_AI_Android
+
+      - name: Apply scene intelligence and clean-frame export
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/scene-intelligence"
+          cat clipforge-ai-studio/scene-intelligence/upgrade.tar.gz.b64 clipforge-ai-studio/scene-intelligence/part-02-*.b64 | base64 --decode > "$RUNNER_TEMP/scene-intelligence-upgrade.tar.gz"
+          tar -tzf "$RUNNER_TEMP/scene-intelligence-upgrade.tar.gz"
+          tar -xzf "$RUNNER_TEMP/scene-intelligence-upgrade.tar.gz" -C "$RUNNER_TEMP/scene-intelligence"
+          python -m py_compile "$RUNNER_TEMP/scene-intelligence/apply_scene_intelligence.py"
+          python "$RUNNER_TEMP/scene-intelligence/apply_scene_intelligence.py" "$CLIPFORGE_PROJECT"
+          cp "$RUNNER_TEMP/scene-intelligence/scene-intelligence.test.cjs" "$RUNNER_TEMP/scene-intelligence.test.cjs"
 
       - name: JavaScript syntax and unit tests
         working-directory: ${{ runner.temp }}/clipforge-source/ClipForge_AI_Android
@@ -140,7 +153,7 @@ jobs:
       - name: Upload installable debug APK
         uses: actions/upload-artifact@v4
         with:
-          name: ClipForge-AI-Studio-0.4.0-debug-APK
+          name: ClipForge-AI-Studio-0.5.0-Scene-Intelligence-APK
           path: ${{ runner.temp }}/clipforge-source/ClipForge_AI_Android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 30
@@ -148,7 +161,7 @@ jobs:
       - name: Upload reconstructed source archive
         uses: actions/upload-artifact@v4
         with:
-          name: ClipForge-AI-Studio-0.4.0-source
+          name: ClipForge-AI-Studio-0.5.0-Scene-Intelligence-Source
           path: ${{ runner.temp }}/ClipForge_AI_Studio_0.4.0.tar.xz
           if-no-files-found: error
           retention-days: 30
