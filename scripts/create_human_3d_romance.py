@@ -65,7 +65,7 @@ asphalt = material("Wet asphalt | PBR", (0.025, 0.038, 0.052), 0.19, 0.28)
 nt = asphalt.node_tree
 bs = nt.nodes.get("Principled BSDF")
 noise = nt.nodes.new("ShaderNodeTexNoise")
-noise.inputs["Scale"].default_value = 5.5
+noise.inputs["Scale"].default_value = 18.0
 noise.inputs["Detail"].default_value = 4
 noise.inputs["Roughness"].default_value = 0.72
 ramp = nt.nodes.new("ShaderNodeValToRGB")
@@ -74,8 +74,8 @@ ramp.color_ramp.elements[0].color = (0.012, 0.018, 0.026, 1)
 ramp.color_ramp.elements[1].position = 0.78
 ramp.color_ramp.elements[1].color = (0.10, 0.13, 0.16, 1)
 bump = nt.nodes.new("ShaderNodeBump")
-bump.inputs["Strength"].default_value = 0.18
-bump.inputs["Distance"].default_value = 0.045
+bump.inputs["Strength"].default_value = 0.26
+bump.inputs["Distance"].default_value = 0.065
 nt.links.new(noise.outputs["Fac"], ramp.inputs["Fac"])
 nt.links.new(ramp.outputs["Color"], bs.inputs["Base Color"])
 nt.links.new(noise.outputs["Fac"], bump.inputs["Height"])
@@ -166,20 +166,25 @@ def import_street_building(path, label, center_x, center_y, target_height=10.0, 
     actual_height = max(v.z for v in world_corners) - min(v.z for v in world_corners)
     if abs(actual_height - target_height) > 0.15:
         raise RuntimeError(f"Building scale check failed for {label}: {actual_height:.2f}m")
-    print("STREET_BUILDING_IMPORTED", label, "meshes", len(meshes), "height", round(actual_height, 2))
+    print("STREET_BUILDING_IMPORTED", label, "meshes", len(meshes),
+          "height", round(actual_height, 2),
+          "width", round(max(v.x for v in world_corners)-min(v.x for v in world_corners), 2),
+          "depth", round(max(v.y for v in world_corners)-min(v.y for v in world_corners), 2))
     return imported
 
 ENV_DIR = os.path.join("assets", "environment")
 import_street_building(os.path.join(ENV_DIR, "city-block-corner-building.glb"),
-                       "CC0 European corner block", -9.0, 10.0, 10.5, 0.0)
+                       "CC0 European corner block", -7.6, 8.5, 10.5, 0.0)
 import_street_building(os.path.join(ENV_DIR, "realistic-city-building.glb"),
-                       "CC0 weathered city facade", 9.0, 10.0, 9.5, 180.0)
+                       "CC0 weathered city facade", 7.6, 8.5, 9.5, 180.0)
 # A second, smaller row creates a real street canyon and closes the empty
 # black horizon; the road corridor itself remains unobstructed.
 import_street_building(os.path.join(ENV_DIR, "city-block-corner-building.glb"),
-                       "CC0 European corner block distant", -8.7, 24.0, 9.2, 0.0)
+                       "CC0 European corner block distant", -7.9, 22.0, 9.2, 0.0)
 import_street_building(os.path.join(ENV_DIR, "realistic-city-building.glb"),
-                       "CC0 weathered city facade distant", 8.7, 24.0, 9.0, 180.0)
+                       "CC0 weathered city facade distant", 7.9, 22.0, 9.0, 180.0)
+import_street_building(os.path.join(ENV_DIR, "city-block-corner-building.glb"),
+                       "CC0 street-end landmark", 0.0, 33.0, 11.0, 90.0)
 
 # Street lamps and pools of warm light.
 for x in (-5.8, 5.8):
@@ -260,10 +265,13 @@ def normalized_stem(path):
 male_path = next((p for p in glbs if "young_man" in normalized_stem(p)), glbs[0])
 female_path = next((p for p in glbs if "young_woman" in normalized_stem(p)), next(p for p in glbs if p != male_path))
 print("ACTOR_GLB_SELECTION", {"male": male_path, "female": female_path})
-male_root, male_arm, male_actions = import_actor(male_path, "Young man", -4.1)
-female_root, female_arm, female_actions = import_actor(female_path, "Young woman", 2.2)
+male_root, male_arm, male_actions = import_actor(male_path, "Young man", -2.35)
+female_root, female_arm, female_actions = import_actor(female_path, "Young woman", 1.55)
 print("MALE_ANIMATION_CLIPS", [a.name for a in male_actions])
 print("FEMALE_ANIMATION_CLIPS", [a.name for a in female_actions])
+male_hand_bones = [b.name for b in male_arm.data.bones
+                   if "hand" in b.name.lower() or "wrist" in b.name.lower()]
+print("MALE_HAND_BONE_CANDIDATES", male_hand_bones)
 
 def action_for(actions, *terms):
     lowered = [a.lower() for a in terms]
@@ -305,8 +313,8 @@ def add_timed_nla(arm, actions, specs, track_name):
 
 # Explicit performance timing prevents an idle strip from swallowing the departure.
 add_timed_nla(male_arm, male_actions, [
-    (("walk",), 108),
-    (("idle",), 42),
+    (("carry walk",), 108),
+    (("carry idle",), 42),
     (("talk with gestures",), 120),
     (("idle",), 190),
     (("put down / drop",), 82),
@@ -327,46 +335,58 @@ def key_rot(obj, frame, angle):
     obj.rotation_euler[2] = math.radians(angle)
     obj.keyframe_insert(data_path="rotation_euler", frame=frame)
 
-key_vec(male_root, 1, (-3.0, -0.2, 0.0))
-key_vec(male_root, 108, (0.25, -0.2, 0.0))
-key_vec(male_root, 460, (0.25, -0.2, 0.0))
-key_vec(male_root, 542, (0.25, -0.2, 0.0))
-key_vec(male_root, 720, (-4.2, -0.8, 0.0))
+key_vec(male_root, 1, (-2.35, -0.2, 0.0))
+key_vec(male_root, 108, (-0.15, -0.2, 0.0))
+key_vec(male_root, 460, (-0.15, -0.2, 0.0))
+key_vec(male_root, 542, (-0.15, -0.2, 0.0))
+key_vec(male_root, 720, (-4.0, -0.8, 0.0))
 # Local forward is -Y: +90 degrees faces the woman on frame-right.
 key_rot(male_root, 1, 90)
 key_rot(male_root, 542, 90)
 key_rot(male_root, 565, 270)
 key_rot(male_root, 720, 270)
 
-key_vec(female_root, 1, (1.8, 0.1, 0.0))
-key_vec(female_root, 720, (1.8, 0.1, 0.0))
+key_vec(female_root, 1, (1.55, 0.1, 0.0))
+key_vec(female_root, 720, (1.55, 0.1, 0.0))
 # She initially faces him, then turns away after the unanswered offer.
 key_rot(female_root, 1, -90)
 key_rot(female_root, 300, -90)
 key_rot(female_root, 365, 90)
 key_rot(female_root, 720, 90)
 
-# Rose props: one follows the man's real hand socket; its duplicate appears
-# on the pavement only after the refusal, matching the final close-up.
-# The rose is animated in the actor root's local space, not attached to
-# the exporter's weapon socket; this remains stable across full and game rigs.
-
+# Rose prop: attach the textured GLB directly to the rig's real right-hand
+# bone so it follows the carrying, offering and put-down animation clips.
 ROSE_GLB = os.path.join("assets", "props", "red-rose-flower.glb")
 if not os.path.exists(ROSE_GLB):
     raise RuntimeError("The CC0 rose GLB is missing; refusing to render a primitive substitute")
 
+def resolve_right_hand_bone(arm):
+    candidates = [b.name for b in arm.data.bones
+                  if "hand" in b.name.lower() or "wrist" in b.name.lower()]
+    compact = {name: "".join(ch for ch in name.lower() if ch.isalnum())
+               for name in candidates}
+    preferred = ("handr", "righthand", "handright", "handr001", "wristhandr")
+    for wanted in preferred:
+        for name, key in compact.items():
+            if key == wanted:
+                return name
+    for name, key in compact.items():
+        if "hand" in key and (key.endswith("r") or "right" in key):
+            return name
+    raise RuntimeError("Could not identify the right hand bone. Available hand bones: " + repr(candidates))
+
+RIGHT_HAND_BONE = resolve_right_hand_bone(male_arm)
+print("ROSE_ATTACHED_TO_REAL_HAND", RIGHT_HAND_BONE)
+
 def build_rose(label, parent_armature=None, parent_bone=None,
-               location=(0.0, 0.0, 0.0), rotation=(0.0, 0.0, 0.0), scale=0.3):
+               location=(0.0, 0.0, 0.0), rotation=(0.0, 0.0, 0.0), scale=0.2):
     before_objects = set(bpy.data.objects)
     bpy.ops.import_scene.gltf(filepath=os.path.abspath(ROSE_GLB))
     imported = [o for o in bpy.data.objects if o not in before_objects]
     meshes = [o for o in imported if o.type == "MESH"]
     if len(meshes) != 1:
         raise RuntimeError(f"Expected one textured rose mesh from {ROSE_GLB}; found {len(meshes)}")
-
     mesh = meshes[0]
-    # The source GLB is Y-up. Find the stem end along its longest local axis
-    # and move that point to the object origin so it can sit in the hand socket.
     vertices = [v.co.copy() for v in mesh.data.vertices]
     mins = [min(v[i] for v in vertices) for i in range(3)]
     maxs = [max(v[i] for v in vertices) for i in range(3)]
@@ -376,22 +396,16 @@ def build_rose(label, parent_armature=None, parent_bone=None,
     base_vertices = [v for v in vertices if v[long_axis] <= threshold]
     if not base_vertices:
         raise RuntimeError("Could not locate the base of the rose stem")
-    base = Vector((
-        sum(v.x for v in base_vertices) / len(base_vertices),
-        sum(v.y for v in base_vertices) / len(base_vertices),
-        sum(v.z for v in base_vertices) / len(base_vertices)
-    ))
+    base = Vector(tuple(sum(v[i] for v in base_vertices) / len(base_vertices) for i in range(3)))
     for vertex in mesh.data.vertices:
         vertex.co -= base
-
-    # Preserve the GLB import's Y-up to Blender Z-up orientation and PBR mesh.
     imported_rotation = mesh.matrix_world.to_quaternion()
     imported_scale = mesh.matrix_world.to_scale()
     for obj in imported:
         if obj != mesh:
             bpy.data.objects.remove(obj, do_unlink=True)
 
-    root = bpy.data.objects.new(label + " | rose socket", None)
+    root = bpy.data.objects.new(label + " | bone-attached rose socket", None)
     scene.collection.objects.link(root)
     root.empty_display_type = "PLAIN_AXES"
     if parent_armature is not None:
@@ -412,35 +426,19 @@ def build_rose(label, parent_armature=None, parent_bone=None,
     bpy.context.view_layer.update()
     return root
 
-# Use a character-root hand-space prop instead of the unreliable generic
-# WeaponR socket: the previous socket placed the rose at the actor's feet.
-# The prop is staged at hand height, extended toward the woman, then lowered
-# to the exact pavement position before the hidden duplicate takes over.
 held_rose = build_rose(
     "Handheld red rose",
-    location=(0.0, 0.0, 0.0),
-    rotation=(math.radians(18), 0.0, math.radians(-10)),
-    scale=0.20
+    parent_armature=male_arm,
+    parent_bone=RIGHT_HAND_BONE,
+    location=(0.015, 0.015, 0.015),
+    rotation=(math.radians(12), math.radians(4), math.radians(-18)),
+    scale=0.16
 )
-held_rose.parent = male_root
-held_rose.matrix_parent_inverse = Matrix.Identity(4)
-for frame, position in [
-    (145, (0.05, -0.72, 0.98)),
-    (215, (0.05, -0.82, 1.05)),
-    (390, (0.05, -0.82, 1.05)),
-    (455, (0.05, -0.45, 0.62)),
-    # Inverse-transform the drop point through the male root's 90-degree
-    # facing rotation so the held rose meets the ground prop at hand-off.
-    (500, (-0.36, 0.25, 0.035)),
-]:
-    held_rose.location = position
-    held_rose.keyframe_insert(data_path="location", frame=frame)
-
 ground_rose = build_rose(
     "Rose left on wet pavement",
     location=(0.0, -0.56, 0.025),
     rotation=(0.0, math.radians(-90), math.radians(82)),
-    scale=0.20
+    scale=0.19
 )
 
 def object_hierarchy(root):
@@ -466,11 +464,23 @@ def key_visibility_span(root, first_visible, last_visible):
             obj.hide_render = not visible
             obj.keyframe_insert(data_path="hide_render", frame=frame)
 
-key_visibility_span(held_rose, 145, 500)
+key_visibility_span(held_rose, 1, 500)
 key_visibility_span(ground_rose, 501, END)
 
-# Assert that both the GLB mesh and its socket obey the exact story hand-off.
+# Let the rigged put-down animation determine the precise drop point. The
+# pavement rose is positioned beneath that point so the hand-off has no jump.
+scene.frame_set(500)
+bpy.context.view_layer.update()
+drop_world = held_rose.matrix_world.translation.copy()
+ground_rose.location = (drop_world.x, drop_world.y, 0.025)
+print("ROSE_HANDOFF_WORLD", tuple(round(v, 3) for v in drop_world),
+      "ground", tuple(round(v, 3) for v in ground_rose.location))
 scene.frame_set(225)
+bpy.context.view_layer.update()
+hand_world = male_arm.matrix_world @ male_arm.pose.bones[RIGHT_HAND_BONE].matrix.translation
+print("ROSE_HAND_WORLD", tuple(round(v, 3) for v in hand_world),
+      "rose", tuple(round(v, 3) for v in held_rose.matrix_world.translation),
+      "offset", tuple(round(v, 3) for v in (held_rose.matrix_world.translation - hand_world)))
 if any(o.hide_render for o in object_hierarchy(held_rose)) or any(not o.hide_render for o in object_hierarchy(ground_rose)):
     raise RuntimeError("Rose visibility preflight failed during the offer")
 scene.frame_set(505)
@@ -493,13 +503,14 @@ def area_light(name, loc, energy, color, size, target):
     light.rotation_euler = (Vector(target) - light.location).to_track_quat("-Z", "Y").to_euler()
     return light
 
-area_light("Large cool sky key", (0, -5, 9), 1850, (0.48, 0.62, 1.0), 7, (0, 0, 1.3))
-area_light("Warm storefront bounce", (-4, 1, 4), 980, (1.0, 0.42, 0.22), 4, (-1, 0, 1.3))
-area_light("Blue edge light", (4, 3, 6), 1250, (0.24, 0.42, 1.0), 3, (0, 0, 1.5))
-area_light("Soft portrait key", (1.0, -3.2, 4.6), 900, (1.0, 0.72, 0.52), 3.2, (1.1, 0.0, 1.25))
-area_light("Warm left facade wash", (-8.8, -1.5, 7.5), 2600, (1.0, 0.57, 0.30), 6.0, (-9.0, 10.0, 4.0))
-area_light("Cool right facade wash", (8.8, -1.0, 8.0), 2300, (0.45, 0.62, 1.0), 6.0, (9.0, 10.0, 4.0))
-area_light("Distant street fill", (0.0, 16.0, 10.0), 1800, (0.38, 0.50, 0.72), 10.0, (0.0, 8.0, 1.0))
+area_light("Large cool sky key", (0, -5, 9), 1320, (0.48, 0.62, 1.0), 7, (0, 0, 1.3))
+area_light("Warm storefront bounce", (-4, 1, 4), 840, (1.0, 0.42, 0.22), 4, (-1, 0, 1.3))
+area_light("Blue edge light", (4, 3, 6), 980, (0.24, 0.42, 1.0), 3, (0, 0, 1.5))
+area_light("Soft portrait key", (1.0, -3.2, 4.6), 1150, (1.0, 0.72, 0.52), 3.2, (0.4, 0.0, 1.25))
+area_light("Warm left facade wash", (-7.6, -1.5, 7.0), 1750, (1.0, 0.57, 0.30), 6.0, (-7.6, 8.5, 4.0))
+area_light("Cool right facade wash", (7.6, -1.0, 7.5), 1650, (0.45, 0.62, 1.0), 6.0, (7.6, 8.5, 4.0))
+area_light("Distant street fill", (0.0, 16.0, 10.0), 1350, (0.38, 0.50, 0.72), 10.0, (0.0, 8.0, 1.0))
+area_light("Warm character rim", (0.5, 2.8, 4.5), 1050, (1.0, 0.50, 0.28), 3.0, (0.2, 0.0, 1.2))
 
 # Three deliberate camera setups with hard editorial cuts.
 def make_camera(name, loc, target, lens):
@@ -513,11 +524,11 @@ def make_camera(name, loc, target, lens):
 
 # Five carefully staged shots: arrival, offer, reaction, rose insert, departure.
 # All are cut onto one render camera so every headless render uses the same edit.
-wide = make_camera("MASTER CAMERA | Arrival and edit camera", (0.2, -7.2, 2.45), (0.2, 0.0, 1.12), 47)
-medium = make_camera("REFERENCE | Two-shot rose offer", (1.15, -5.8, 2.25), (1.15, 0.0, 1.20), 49)
-reaction = make_camera("REFERENCE | Woman reaction close-up", (3.4, -5.1, 2.15), (1.8, 0.05, 1.20), 57)
-rose_detail = make_camera("REFERENCE | Rose on wet pavement macro", (0.7, -3.3, 1.25), (0.0, -0.56, 0.08), 74)
-final = make_camera("REFERENCE | Rose foreground and departure", (-1.5, -5.5, 2.0), (-2.1, -0.5, 0.70), 40)
+wide = make_camera("MASTER CAMERA | Arrival and edit camera", (0.15, -5.7, 2.30), (0.15, 0.0, 1.08), 54)
+medium = make_camera("REFERENCE | Intimate rose offer two-shot", (0.35, -4.7, 2.05), (0.35, 0.0, 1.12), 62)
+reaction = make_camera("REFERENCE | Woman reaction portrait", (3.05, -2.25, 1.78), (1.65, 0.02, 1.48), 72)
+rose_detail = make_camera("REFERENCE | Rose and wet pavement insert", (0.8, -2.35, 0.68), (0.0, -0.56, 0.07), 76)
+final = make_camera("REFERENCE | Rose foreground and departure", (-1.1, -5.2, 2.15), (-1.15, -0.35, 0.90), 49)
 
 for frame, label in [
     (1, "01 — Arrival"),
