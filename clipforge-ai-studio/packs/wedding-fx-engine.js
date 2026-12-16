@@ -30,13 +30,11 @@
   function getPack(){try{const raw=localStorage.getItem(PACK_KEY);return raw?validatePack(JSON.parse(raw)):emptyPack;}catch(_){return emptyPack;}}
   function installPack(pack){const valid=validatePack(pack),raw=JSON.stringify(valid);if(raw.length>700000)throw new Error('حجم الحزمة أكبر من الحد المسموح.');localStorage.setItem(PACK_KEY,raw);return valid;}
   async function downloadPack(onStatus){
-    const url='./wedding-cinema-pro-v1.json';
-    if(typeof fetch!=='function')throw new Error('التنزيل غير مدعوم في بيئة التشغيل الحالية.');
-    if(onStatus)onStatus('جار تثبيت الحزمة المرفقة بالتطبيق...');
-    const response=await fetch(url,{cache:'no-store',credentials:'omit',redirect:'error'});
-    if(!response.ok)throw new Error('تعذر تنزيل الحزمة (HTTP '+response.status+').');
-    const pack=await response.json();if(onStatus)onStatus('جار فحص سلامة الحزمة المحلية...');
+    const pack=typeof window!=='undefined'?window.ClipForgeWeddingPack:null;
+    if(!pack||typeof pack!=='object')throw new Error('ملف الحزمة المضمّن غير موجود داخل التطبيق؛ أعد تثبيت إصدار التطبيق المحدّث.');
+    if(onStatus)onStatus('جار تثبيت الحزمة المضمّنة...');
     const valid=installPack(pack);
+    if(onStatus)onStatus('تم فحص الحزمة وحفظها محلياً.');
     return {effects:valid.effects.length,transitions:valid.transitions.length,titles:valid.titles.length,outros:valid.outros.length};
   }
   function selected(pack,ids){const wanted=new Set(Array.isArray(ids)?ids.slice(0,EFFECT_LIMIT):[]);return pack.effects.filter(e=>wanted.has(e.id));}
