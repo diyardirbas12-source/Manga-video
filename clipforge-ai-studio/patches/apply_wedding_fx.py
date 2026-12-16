@@ -20,7 +20,7 @@ for path in (app, html, css, manifest, sw, engine_src, pack_src):
 
 engine_dst.write_text(engine_src.read_text(encoding="utf-8"), encoding="utf-8")
 pack_text = pack_src.read_text(encoding="utf-8")
-(www / "wedding-cinema-pro-v1.js").write_text("window.ClipForgeWeddingPack = " + pack_text + ";\\n", encoding="utf-8")
+(www / "wedding-cinema-pro-v1.js").write_text("window.ClipForgeWeddingPack = " + pack_text + ";\n", encoding="utf-8")
 page = html.read_text(encoding="utf-8")
 
 preview_old = '<div class="timeline-preview-screen"><video id="timelinePreview" controls playsinline preload="metadata"></video></div>'
@@ -58,7 +58,7 @@ if 'id="weddingFxPanel"' not in page:
     page = page.replace(panel_marker, panel + panel_marker, 1)
 
 script_marker = '  <script src="editor-core.js"></script>'
-script_new = '  <script src="editor-core.js"></script>\n  <script src="wedding-fx-engine.js"></script>'
+script_new = '  <script src="editor-core.js"></script>\n  <script src="wedding-cinema-pro-v1.js"></script>\n  <script src="wedding-fx-engine.js"></script>'
 if script_marker not in page:
     raise SystemExit("Script insertion point not found")
 if 'wedding-fx-engine.js' not in page:
