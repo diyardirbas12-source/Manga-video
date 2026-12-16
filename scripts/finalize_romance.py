@@ -34,6 +34,20 @@ def probe_duration(path: Path) -> float:
         "-of", "default=noprint_wrappers=1:nokey=1", str(path)
     ], text=True).strip())
 
+def probe_dimensions(path: Path) -> tuple[int, int]:
+    import json
+    payload = subprocess.check_output([
+        "ffprobe", "-v", "error", "-select_streams", "v:0",
+        "-show_entries", "stream=width,height", "-of", "json", str(path)
+    ], text=True)
+    streams = json.loads(payload).get("streams", [])
+    if not streams:
+        raise RuntimeError(f"No video stream found in {path}")
+    width, height = int(streams[0]["width"]), int(streams[0]["height"])
+    if width < 640 or height < 360:
+        raise RuntimeError(f"Unexpectedly small source dimensions: {width}x{height}")
+    return width, height
+
 def midi(n: int) -> float:
     return 440.0 * (2.0 ** ((n - 69) / 12.0))
 
@@ -203,44 +217,49 @@ def find_arabic_font() -> str:
     raise RuntimeError("No Arabic-capable font found; install fonts-noto-core.")
 
 def draw_title_plate(path: Path, title: str, subtitle: str, closing: bool = False) -> None:
+    scale = HEIGHT / 540.0
+    px = lambda value: int(round(value * scale))
     image = Image.new("RGBA", (WIDTH, HEIGHT), (0, 0, 0, 0))
     draw = ImageDraw.Draw(image, "RGBA")
     # Low-opacity lower-third panel and fine brass rules: the image remains
     # visible, while the text gets consistent contrast on every shot.
-    y0, y1 = (285, 488) if not closing else (190, 440)
+    y0, y1 = ((px(285), px(488)) if not closing else (px(190), px(440)))
     for y in range(y0, y1):
         alpha = int(8 + 68 * math.sin(math.pi * (y - y0) / (y1 - y0)))
-        draw.line((90, y, WIDTH - 90, y), fill=(2, 7, 13, alpha))
+        draw.line((px(90), y, WIDTH - px(90), y), fill=(2, 7, 13, alpha))
     gold = (207, 169, 105, 235)
-    draw.line((300, y0 + 18, WIDTH - 300, y0 + 18), fill=gold, width=2)
-    draw.line((340, y1 - 17, WIDTH - 340, y1 - 17), fill=(207, 169, 105, 150), width=1)
+    draw.line((px(300), y0 + px(18), WIDTH - px(300), y0 + px(18)), fill=gold, width=max(1, px(2)))
+    draw.line((px(340), y1 - px(17), WIDTH - px(340), y1 - px(17)), fill=(207, 169, 105, 150), width=max(1, px(1)))
 
     font_path = find_arabic_font()
     if not features.check_feature("raqm"):
         raise RuntimeError("Pillow RAQM is required for correctly shaped Arabic title text.")
-    title_font = ImageFont.truetype(font_path, 54 if not closing else 48)
-    sub_font = ImageFont.truetype(font_path, 24)
-    small_font = ImageFont.truetype(font_path, 18)
+    title_font = ImageFont.truetype(font_path, px(54 if not closing else 48))
+    sub_font = ImageFont.truetype(font_path, px(24))
+    small_font = ImageFont.truetype(font_path, px(18))
     center_y = (y0 + y1) // 2
-    draw.text((WIDTH // 2, center_y - 10), title, font=title_font,
+    draw.text((WIDTH // 2, center_y - px(10)), title, font=title_font,
               fill=(248, 242, 229, 255), anchor="mm",
               direction="rtl", language="ar",
-              stroke_width=1, stroke_fill=(0, 0, 0, 120))
-    draw.text((WIDTH // 2, center_y + 52), subtitle, font=sub_font,
+              stroke_width=max(1, px(1)), stroke_fill=(0, 0, 0, 120))
+    draw.text((WIDTH // 2, center_y + px(52)), subtitle, font=sub_font,
               fill=(218, 198, 161, 245), anchor="mm",
               direction="rtl", language="ar")
-    draw.text((WIDTH // 2, y0 - 3 if not closing else y0 - 12),
+    draw.text((WIDTH // 2, y0 - px(3) if not closing else y0 - px(12)),
               "A SHORT FILM" if not closing else "THE LAST ROSE",
               font=small_font, fill=(225, 222, 214, 215), anchor="mm")
     path.parent.mkdir(parents=True, exist_ok=True)
     image.save(path)
 
 def finalize(source: Path, destination: Path) -> None:
+    global WIDTH, HEIGHT
     for tool in ("ffmpeg", "ffprobe"):
         if not shutil.which(tool):
             raise RuntimeError(f"Missing required program: {tool}")
     if not source.exists() or source.stat().st_size < 500_000:
         raise RuntimeError(f"Base render is missing or unexpectedly small: {source}")
+    WIDTH, HEIGHT = probe_dimensions(source)
+    print("SOURCE_MASTER_DIMENSIONS", f"{WIDTH}x{HEIGHT}")
     base_duration = probe_duration(source)
     if base_duration < 29.5:
         raise RuntimeError(f"Base render is too short: {base_duration:.2f}s")
@@ -283,6 +302,9 @@ def finalize(source: Path, destination: Path) -> None:
         "[1:a]afade=t=in:st=0:d=1.2,afade=t=out:st=26.5:d=2.4,"
         "loudnorm=I=-16:TP=-1.5:LRA=9[aout]"
     )
+    filters = filters.replace("scale=960:540", f"scale={WIDTH}:{HEIGHT}")
+    filters = filters.replace("[2:v]format=rgba", f"[2:v]scale={WIDTH}:{HEIGHT},format=rgba")
+    filters = filters.replace("[3:v]format=rgba", f"[3:v]scale={WIDTH}:{HEIGHT},format=rgba")
     run([
         "ffmpeg", "-hide_banner", "-loglevel", "error", "-y",
         "-i", str(source),
