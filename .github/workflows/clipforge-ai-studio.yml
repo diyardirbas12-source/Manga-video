@@ -1,0 +1,106 @@
+name: ClipForge AI Studio Android
+
+on:
+  push:
+    branches: [clipforge-ai-studio]
+    paths:
+      - "clipforge-ai-studio/**"
+      - ".github/workflows/clipforge-ai-studio.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: clipforge-android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-debug-apk:
+    name: Validate source and build Android APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK packages
+        run: |
+          sdkmanager "platform-tools" "platforms;android-36" "build-tools;36.0.0"
+          yes | sdkmanager --licenses
+
+      - name: Set up Gradle 8.13
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.13"
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Extract ClipForge source
+        run: |
+          mkdir -p "$RUNNER_TEMP/clipforge-source"
+          unzip -q "clipforge-ai-studio/ClipForge_AI_Studio_0.4.0_source.zip" -d "$RUNNER_TEMP/clipforge-source"
+          test -f "$RUNNER_TEMP/clipforge-source/ClipForge_AI_Android/settings.gradle.kts"
+          echo "CLIPFORGE_PROJECT=$RUNNER_TEMP/clipforge-source/ClipForge_AI_Android" >> "$GITHUB_ENV"
+
+      - name: JavaScript syntax and unit tests
+        working-directory: ${{ runner.temp }}/clipforge-source/ClipForge_AI_Android
+        run: |
+          node --check app/src/main/assets/www/editor-core.js
+          node --check app/src/main/assets/www/app.js
+          node --test app/src/main/assets/www/test/editor-core.test.cjs
+
+      - name: Release contract and XML checks
+        working-directory: ${{ runner.temp }}/clipforge-source/ClipForge_AI_Android
+        run: |
+          python scripts/validate-release.py
+          python - <<'PY'
+          import xml.etree.ElementTree as ET
+          ET.parse("app/src/main/AndroidManifest.xml")
+          ET.parse("app/src/main/res/xml/data_extraction_rules.xml")
+          print("Android XML files: OK")
+          PY
+
+      - name: Build debug APK
+        working-directory: ${{ runner.temp }}/clipforge-source/ClipForge_AI_Android
+        run: gradle --no-daemon --stacktrace :app:assembleDebug
+
+      - name: Verify APK output
+        run: |
+          APK="$CLIPFORGE_PROJECT/app/build/outputs/apk/debug/app-debug.apk"
+          test -s "$APK"
+          ls -lh "$APK"
+          sha256sum "$APK"
+
+      - name: Upload installable debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: ClipForge-AI-Studio-0.4.0-debug-APK
+          path: ${{ runner.temp }}/clipforge-source/ClipForge_AI_Android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload validated source archive
+        uses: actions/upload-artifact@v4
+        with:
+          name: ClipForge-AI-Studio-0.4.0-source
+          path: clipforge-ai-studio/ClipForge_AI_Studio_0.4.0_source.zip
+          if-no-files-found: error
+          retention-days: 30
