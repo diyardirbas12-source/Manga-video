@@ -594,10 +594,10 @@ def make_camera(name, loc, target, lens):
 # Five carefully staged shots: arrival, offer, reaction, rose insert, departure.
 # All are cut onto one render camera so every headless render uses the same edit.
 wide = make_camera("MASTER CAMERA | Arrival and edit camera", (0.15, -7.2, 2.45), (0.15, 0.2, 1.12), 48)
-medium = make_camera("REFERENCE | Intimate rose offer two-shot", (0.70, -7.8, 2.25), (0.70, 0.0, 1.05), 43)
-reaction = make_camera("REFERENCE | Woman reaction portrait", (1.55, -4.6, 1.75), (1.55, 0.05, 1.28), 52)
+medium = make_camera("REFERENCE | Intimate rose offer two-shot", (0.70, -6.5, 2.25), (0.70, 0.0, 1.00), 48)
+reaction = make_camera("REFERENCE | Woman reaction portrait", (3.20, -5.8, 1.90), (2.00, 0.05, 0.40), 55)
 rose_detail = make_camera("REFERENCE | Rose and wet pavement insert", (0.8, -2.35, 0.68), (0.0, -0.56, 0.07), 76)
-final = make_camera("REFERENCE | Rose foreground and departure", (-1.35, -8.0, 2.65), (-1.35, -0.2, 1.02), 36)
+final = make_camera("REFERENCE | Rose foreground and departure", (-1.35, -7.2, 2.55), (-1.35, -0.2, 0.95), 38)
 
 for frame, label in [
     (1, "01 — Arrival"),
@@ -683,7 +683,7 @@ for frame, beat, actors in [
 audit_path = os.path.join(OUT_DIR, "shot-framing.json")
 with open(audit_path, "w", encoding="utf-8") as audit_file:
     json.dump(shot_audit, audit_file, ensure_ascii=False, indent=2)
-print("CINEMATIC_SCENE_AUDIT_VERSION", "1.2")
+print("CINEMATIC_SCENE_AUDIT_VERSION", "1.3")
 print("SHOT_FRAMING_AUDIT", json.dumps(shot_audit, ensure_ascii=False))
 
 scene.frame_set(1)
