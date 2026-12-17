@@ -76,7 +76,7 @@ print('ClipForge 0.9.0 integrated patch set applied')
 
 # 11) Match Media3 1.11.1 Kotlin API signatures explicitly.
 k=KT.read_text()
-k=k.replace("import androidx.media3.common.OverlaySettings\\n", "")
+k=k.replace("import androidx.media3.common.OverlaySettings", "")
 k=replace_once(k,
     "override fun getOutputSize(inputSizes:List<Size>):Size=Size(width,height)",
     "override fun getOutputSize(inputSizes:MutableList<Size>):Size=Size(width,height)",
