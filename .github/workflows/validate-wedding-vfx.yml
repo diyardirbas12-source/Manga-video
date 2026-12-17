@@ -1,0 +1,88 @@
+name: Validate wedding VFX pipeline
+
+on:
+  push:
+    paths:
+      - "scripts/generate_vfx_textures.py"
+      - "scripts/track_vfx_subjects.py"
+      - "scripts/render_vfx_overlay.py"
+      - "scripts/composite_vfx.py"
+      - "assets/effects/tracking/*.json"
+      - ".github/workflows/validate-wedding-vfx.yml"
+  pull_request:
+    paths:
+      - "scripts/generate_vfx_textures.py"
+      - "scripts/track_vfx_subjects.py"
+      - "scripts/render_vfx_overlay.py"
+      - "scripts/composite_vfx.py"
+      - "assets/effects/tracking/*.json"
+      - ".github/workflows/validate-wedding-vfx.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  syntax-and-config:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Compile all Python entry points
+        run: |
+          set -euo pipefail
+          python -m py_compile \
+            scripts/generate_vfx_textures.py \
+            scripts/track_vfx_subjects.py \
+            scripts/render_vfx_overlay.py \
+            scripts/composite_vfx.py
+
+      - name: Install Blender runtime for a tiny render test
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y blender libegl1 libgl1 libglx-mesa0 libegl-mesa0 libgbm1 mesa-vulkan-drivers
+          python -m pip install --upgrade pip
+          python -m pip install opencv-python-headless numpy
+          python - <<'PY'
+          import cv2, numpy
+          print("VFX_DEPENDENCIES_OK", cv2.__version__, numpy.__version__)
+          PY
+          blender --version | head -n 2
+      - name: Smoke-test texture generation and Blender transparent render
+        run: |
+          set -euo pipefail
+          python scripts/generate_vfx_textures.py --output-dir assets/effects/textures
+          mkdir -p output/vfx-smoke
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          frames = []
+          for i in range(1, 4):
+              frames.append({
+                  "frame": i,
+                  "subjects": {
+                      "bride": {"center": [0.36 + i * 0.005, 0.56], "size": [0.24, 0.72]},
+                      "groom": {"center": [0.66 - i * 0.004, 0.55], "size": [0.22, 0.70]}
+                  }
+              })
+          Path("output/vfx-smoke/tracking.json").write_text(json.dumps({
+              "schema_version": 2, "width": 320, "height": 180,
+              "track_width": 320, "track_height": 180, "fps": 24,
+              "frame_count": 3, "frames": frames
+          }), encoding="utf-8")
+          PY
+          blender -b -t 2 --python scripts/render_vfx_overlay.py -- \
+            --tracking output/vfx-smoke/tracking.json \
+            --output-dir output/vfx-smoke/overlays \
+            --texture-dir assets/effects/textures \
+            --blend-output output/vfx-smoke/wedding-vfx-smoke.blend
+          test -s output/vfx-smoke/overlays/frame_000001.png
+          test -s output/vfx-smoke/overlays/frame_000003.png
+          test -s output/vfx-smoke/wedding-vfx-smoke.blend
+
+      - name: Validate tracking JSON
+        run: |
+          set -euo pipefail
+          python -m json.tool assets/effects/tracking/subjects.example.json >/dev/null
