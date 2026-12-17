@@ -1,1 +1,118 @@
- 
+# 13) 0.9.1 correctness pass: V1 duration is authoritative, preview honors the active template.
+core = CORE.read_text()
+if 'function mainTimelineDuration(clips)' not in core:
+    core = replace_once(core,
+        '  function placeTrackClip(items, clip, start, totalDuration, minGap = .02) {',
+        '''  function mainTimelineDuration(clips) {
+    if (!Array.isArray(clips)) return 0;
+    return clips.reduce((sum, clip) => {
+      const duration = finiteNumber(clip?.duration, 0);
+      return sum + (duration > 0 ? duration : 0);
+    }, 0);
+  }
+
+  function placeTrackClip(items, clip, start, totalDuration, minGap = .02) {''',
+        'add V1-authoritative timeline duration helper')
+    core = replace_once(core,
+        '    validateProjectSnapshot,\n    placeTrackClip',
+        '    validateProjectSnapshot,\n    mainTimelineDuration,\n    placeTrackClip',
+        'export V1 timeline duration helper')
+    CORE.write_text(core)
+
+app = APP.read_text()
+if 'const timelineTotal=()=>EditorCore.mainTimelineDuration(state.selected)' not in app:
+    app = replace_once(app,
+        '  const timelineTotal=()=>Math.max(state.selected.reduce((sum,clip)=>sum+clip.duration,0),...([2,3].flatMap(id=>state.videoTracks[id].map(clip=>(Number(clip.timelineStart)||0)+(Number(clip.duration)||0)))),0);',
+        '  // V2/V3 are overlays, not timeline extensions: V1 defines the project duration.\n  const timelineTotal=()=>EditorCore.mainTimelineDuration(state.selected);',
+        'prevent overlay lanes from extending V1 timeline')
+if 'const activeTemplate=templates[state.template]||templates.cinematic' not in app:
+    app = replace_once(app,
+        "    const ctx=canvas.getContext('2d');drawFrame(ctx,player,canvas.width,canvas.height,templates.wedding,clip,Math.max(0,state.previewClipIndex),Math.max(1,state.selected.length),local,$('videoTitle').value.trim(),clip.focus||{x:.5,y:.5},$('smartFrame').checked);",
+        "    const ctx=canvas.getContext('2d');\n    const activeTemplate=templates[state.template]||templates.cinematic;\n    drawFrame(ctx,player,canvas.width,canvas.height,activeTemplate,clip,Math.max(0,state.previewClipIndex),Math.max(1,state.selected.length),local,$('videoTitle').value.trim(),clip.focus||{x:.5,y:.5},$('smartFrame').checked);",
+        'preview the selected template rather than forcing wedding treatment')
+app = app.replace('اضغط طبقة في المسار لحذفها.', 'اضغط طبقة لتحريرها؛ استخدم زر حذف الطبقة لإزالتها.')
+APP.write_text(app)
+
+# Validate overlay bounds against V1 duration before native project persistence.
+k = KT.read_text()
+if 'val mainTimelineDuration = (0 until timeline.length()).sumOf' not in k:
+    k = replace_once(k,
+        '                val music = project.optJSONObject("music")',
+        '                val mainTimelineDuration = (0 until timeline.length()).sumOf { timeline.getJSONObject(it).optDouble("duration", 0.0) }\n                val music = project.optJSONObject("music")',
+        'calculate V1 duration before validating saved overlays')
+if 'timelineStart + duration > mainTimelineDuration + .12) return false' not in k:
+    k = replace_once(k,
+        'timelineStart + duration > 30.0 * 60.0) return false',
+        'timelineStart + duration > mainTimelineDuration + .12) return false',
+        'reject saved overlay clips beyond V1 end')
+KT.write_text(k)
+
+# Version/cache bump and release contract.
+gradle = ROOT/'app/build.gradle.kts'
+g = gradle.read_text()
+if 'versionCode = 11' not in g: g = replace_once(g, 'versionCode = 10', 'versionCode = 11', 'bump version code')
+if 'versionName = "0.9.1"' not in g: g = replace_once(g, 'versionName = "0.9.0"', 'versionName = "0.9.1"', 'bump version name')
+gradle.write_text(g)
+
+sw = WEB/'sw.js'
+sw.write_text(sw.read_text().replace('clipforge-mobile-v45', 'clipforge-mobile-v46'))
+
+validator = ROOT/'scripts/validate-release.py'
+v = validator.read_text()
+if 'versionCode\\s*=\\s*11\\b' not in v:
+    v = replace_once(v, 'versionCode\\s*=\\s*10\\b', 'versionCode\\s*=\\s*11\\b', 'validate new version code')
+if 'versionName\\s*=\\s*"0\\.9\\.1"' not in v:
+    v = replace_once(v, 'versionName\\s*=\\s*"0\\.9\\.0"', 'versionName\\s*=\\s*"0\\.9\\.1"', 'validate new version name')
+if 'clipforge-mobile-v46' not in v:
+    v = replace_once(v, 'clipforge-mobile-v45', 'clipforge-mobile-v46', 'validate new service worker cache')
+v = v.replace('Service worker cache version is not v44', 'Service worker cache version is not v46')
+v = v.replace('versionCode 10', 'versionCode 11').replace('versionName 0.9.0', 'versionName 0.9.1')
+if '"mainTimelineDuration"):' not in v:
+    v = replace_once(v,
+        'for marker in ("validateProjectSnapshot", "clampTrim", "videoBitrate", "outputDimensions"):',
+        'for marker in ("validateProjectSnapshot", "clampTrim", "videoBitrate", "outputDimensions", "mainTimelineDuration"):',
+        'require V1 duration helper in release contract')
+if 'V1 must define the project duration' not in v:
+    v += '''
+require("const timelineTotal=()=>EditorCore.mainTimelineDuration(state.selected)" in renderer_js, "V1 must define the project duration; overlay lanes must not extend it")
+require("const activeTemplate=templates[state.template]||templates.cinematic" in renderer_js, "Preview must use the active template rather than forcing the wedding look")
+require("timelineStart + duration > mainTimelineDuration + .12" in source, "Native project persistence must reject overlays beyond V1 duration")
+'''
+validator.write_text(v)
+
+# Add regression coverage.
+test_core = WEB/'test/editor-core.test.cjs'
+ts = test_core.read_text()
+if 'V1 alone defines total project duration' not in ts:
+    ts += '''
+
+test('V1 alone defines total project duration; overlays cannot extend the timeline', () => {
+  assert.equal(core.mainTimelineDuration([{ duration: 2.5 }, { duration: 3 }, { duration: 1.25 }]), 6.75);
+  assert.equal(core.mainTimelineDuration([]), 0);
+  assert.equal(core.mainTimelineDuration(null), 0);
+  assert.equal(core.mainTimelineDuration([{ duration: -3 }, { duration: 2 }]), 2);
+});
+'''
+    test_core.write_text(ts)
+
+readme = ROOT/'README_AR.md'
+r = readme.read_text()
+if 'تصحيحات جودة التحرير في 0.9.1' not in r:
+    r = r.replace('Android 0.9.0', 'Android 0.9.1', 1)
+    r += '''
+
+## تصحيحات جودة التحرير في 0.9.1
+
+- مدة المشروع يحكمها مسار V1 الرئيسي فقط؛ لا تستطيع طبقات V2/V3 تمديد المشروع أو تجاوز نهاية الفيديو الرئيسي.
+- معاينة الإطار تستخدم القالب المحدد فعلياً، بدلاً من فرض معالجة قالب الأعراس على القوالب الأخرى.
+- تحقق Android الأصلي من ملفات المشروع يرفض الآن أي طبقة تتجاوز نهاية V1، حتى إذا وصلته بيانات مشروع غير صالحة.
+'''
+    readme.write_text(r)
+
+changelog = ROOT/'CHANGELOG_AR.md'
+if changelog.exists():
+    ch = changelog.read_text()
+    if '0.9.1' not in ch:
+        changelog.write_text('## 0.9.1 — تصحيح سلامة الخط الزمني والمعاينة\n\n- جعل V1 المرجع الوحيد لمدة المشروع، ومنع طبقات V2/V3 من تجاوز نهايته عند حفظ المشروع.\n- إصلاح اختيار القالب في المعاينة كي يطابق القالب النشط.\n- إضافة اختبار رجعي لمدة الخط الزمني وتحديث فحص الإصدار وذاكرة الخدمة.\n\n' + ch)
+
+print('ClipForge 0.9.1 correctness patch applied')
