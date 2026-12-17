@@ -77,6 +77,20 @@ jobs:
         run: |
           set -euo pipefail
           cat clipforge-ai-studio/upgrade-v090/part-*.pyfrag > "$RUNNER_TEMP/upgrade_v090.py"
+          python - <<'PY'
+          from pathlib import Path
+          import os
+          p=Path(os.environ['RUNNER_TEMP'])/'upgrade_v090.py'
+          lines=p.read_text(encoding='utf-8').splitlines()
+          for n in range(536, min(548, len(lines)+1)):
+              print('UPGRADE_LINE_%d: %r' % (n, lines[n-1]))
+          try:
+              compile(p.read_text(encoding='utf-8'), str(p), 'exec')
+          except IndentationError as error:
+              print('INDENTATION_DETAIL: %r' % error)
+              print('OFFENDING_LINE: %r' % lines[error.lineno-1])
+              raise
+          PY
           python -m py_compile "$RUNNER_TEMP/upgrade_v090.py"
           python "$RUNNER_TEMP/upgrade_v090.py" "$CLIPFORGE_PROJECT"
           test -s "$CLIPFORGE_PROJECT/app/src/main/assets/www/cinema-fx-engine.js"
