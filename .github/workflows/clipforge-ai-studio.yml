@@ -1,11 +1,11 @@
-name: ClipForge AI Studio Android
-# Build AI-assisted multi-stage editing with a text-free rendered frame.
+name: ClipForge AI Studio 0.9.0 Android
 
 on:
   push:
     branches: [clipforge-ai-studio]
     paths:
-      - "clipforge-ai-studio/**"
+      - "clipforge-ai-studio/upgrade-v090/**"
+      - "clipforge-ai-studio/package-v080/**"
       - ".github/workflows/clipforge-ai-studio.yml"
   workflow_dispatch:
 
@@ -13,14 +13,14 @@ permissions:
   contents: read
 
 concurrency:
-  group: clipforge-android-${{ github.ref }}
+  group: clipforge-090-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   build-debug-apk:
-    name: Validate source and build Android APK
+    name: Validate, test and build ClipForge 0.9.0
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -35,7 +35,9 @@ jobs:
         uses: android-actions/setup-android@v4
 
       - name: Install Android SDK packages
+        shell: bash
         run: |
+          set -euo pipefail
           sdkmanager "platform-tools" "platforms;android-36" "build-tools;36.0.0"
           yes | sdkmanager --licenses
 
@@ -44,193 +46,114 @@ jobs:
         with:
           gradle-version: "8.13"
 
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-
-      - name: Set up Node
+      - name: Set up Node 22 and Python 3.12
         uses: actions/setup-node@v4
         with:
           node-version: "22"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
 
-      - name: Reassemble source archive
+      - name: Restore verified 0.8.0 Android source
+        shell: bash
         run: |
+          set -euo pipefail
           mkdir -p "$RUNNER_TEMP/clipforge-source"
-          cat clipforge-ai-studio/package/part-*.b64 | base64 --decode > "$RUNNER_TEMP/ClipForge_AI_Studio_0.4.0.tar.xz"
-          test -s "$RUNNER_TEMP/ClipForge_AI_Studio_0.4.0.tar.xz"
-          sha256sum "$RUNNER_TEMP/ClipForge_AI_Studio_0.4.0.tar.xz"
-          tar -xJf "$RUNNER_TEMP/ClipForge_AI_Studio_0.4.0.tar.xz" -C "$RUNNER_TEMP/clipforge-source"
-          test -f "$RUNNER_TEMP/clipforge-source/ClipForge_AI_Android/settings.gradle.kts"
-          echo "CLIPFORGE_PROJECT=$RUNNER_TEMP/clipforge-source/ClipForge_AI_Android" >> "$GITHUB_ENV"
-          echo "CLIPFORGE_ARCHIVE=$RUNNER_TEMP/ClipForge_AI_Studio_0.4.0.tar.xz" >> "$GITHUB_ENV"
-
-      - name: Apply Wedding FX feature pack
-        working-directory: ${{ runner.temp }}/clipforge-source/ClipForge_AI_Android
-        run: |
-          set -euo pipefail
-          python -m py_compile "$GITHUB_WORKSPACE/clipforge-ai-studio/patches/apply_wedding_fx.py"
-          cat scripts/validate-release.py
-          python "$GITHUB_WORKSPACE/clipforge-ai-studio/patches/apply_wedding_fx.py" "$CLIPFORGE_PROJECT"
-          node --check app/src/main/assets/www/wedding-fx-engine.js
-          node --check app/src/main/assets/www/app.js
-          python3 -m json.tool "$GITHUB_WORKSPACE/clipforge-ai-studio/packs/wedding-cinema-pro-v1.json" >/dev/null
-          PACK_FILE="$GITHUB_WORKSPACE/clipforge-ai-studio/packs/wedding-cinema-pro-v1.json" python3 - <<'PY'
-          import json, os
-          from pathlib import Path
-          pack=json.loads(Path(os.environ["PACK_FILE"]).read_text(encoding="utf-8"))
-          assert len(pack["effects"]) == 380
-          assert len(pack["transitions"]) == 300
-          assert len(pack["titles"]) == 0
-          assert len(pack["outros"]) == 12
-          assert all(x["style"] in {"gold","black","ivory","rose","credits","particles","curtain","bokeh","dissolve","silver","vignette","spotlight"} for x in pack["outros"])
-          print("Wedding Cinema Pro pack schema: OK — 380 effects, 300 transitions, 12 cinematic outros only", len(pack["effects"]), len(pack["transitions"]), len(pack["outros"]))
-          PY
-          test -s app/src/main/assets/www/wedding-cinema-pro-v1.js
-          ! grep -q 'android.permission.INTERNET' app/src/main/AndroidManifest.xml
-          grep -q 'wedding:true' app/src/main/assets/www/app.js
-          grep -q 'wedding-fx-engine.js' app/src/main/assets/www/index.html
-          grep -q 'wedding-cinema-pro-v1.js' app/src/main/assets/www/index.html
-          tar -cJf "$CLIPFORGE_ARCHIVE" -C "$RUNNER_TEMP/clipforge-source" ClipForge_AI_Android
-
-      - name: Apply semantic scene intelligence and text-free rendering
-        run: |
-          set -euo pipefail
-          mkdir -p "$RUNNER_TEMP/scene-awareness-bundle"
-          cat clipforge-ai-studio/scene-awareness/part-*.b64 | base64 --decode > "$RUNNER_TEMP/scene-awareness-v0.6.0.tar.gz"
-          tar -tzf "$RUNNER_TEMP/scene-awareness-v0.6.0.tar.gz"
-          tar -xzf "$RUNNER_TEMP/scene-awareness-v0.6.0.tar.gz" -C "$RUNNER_TEMP/scene-awareness-bundle"
-          SCENE_PATCH="$RUNNER_TEMP/scene-awareness-bundle/clipforge-ai-studio/patches/apply_scene_awareness.py"
-          python -m py_compile "$SCENE_PATCH"
-          CLIPFORGE_SCENE_PATCH_ROOT="$RUNNER_TEMP/scene-awareness-bundle/clipforge-ai-studio" python "$SCENE_PATCH" "$CLIPFORGE_PROJECT"
-          # ImageLabelerOptions in the base model supports confidence threshold only.
-          sed -i '/\.setMaxResultCount(8)/d' "$CLIPFORGE_PROJECT/app/src/main/java/com/clipforge/ai/MainActivity.kt"
-          node --check "$CLIPFORGE_PROJECT/app/src/main/assets/www/scene-intelligence.js"
-          node --check "$CLIPFORGE_PROJECT/app/src/main/assets/www/app.js"
-          CLIPFORGE_ARCHIVE="$RUNNER_TEMP/ClipForge_AI_Studio_0.8.0.tar.xz"
-          echo "CLIPFORGE_ARCHIVE=$CLIPFORGE_ARCHIVE" >> "$GITHUB_ENV"
-          tar -cJf "$CLIPFORGE_ARCHIVE" -C "$RUNNER_TEMP/clipforge-source" ClipForge_AI_Android
-          test -s "$CLIPFORGE_ARCHIVE"
-          sha256sum "$CLIPFORGE_ARCHIVE"
-
-      - name: Apply AI Suite 0.7 and export-performance improvements
-        working-directory: ${{ runner.temp }}/clipforge-source/ClipForge_AI_Android
-        run: |
-          set -euo pipefail
-          PATCH_ROOT="$GITHUB_WORKSPACE/clipforge-ai-studio/ai-suite-patch"
-          mkdir -p "$PATCH_ROOT"
-          base64 --decode "$PATCH_ROOT/ai-suite-patch-v07.tar.gz.b64" | tar -xz -C "$PATCH_ROOT"
-          python -m py_compile "$PATCH_ROOT/apply_ai_suite_v07.py"
-          python "$PATCH_ROOT/apply_ai_suite_v07.py" "$CLIPFORGE_PROJECT"
-          node --check app/src/main/assets/www/ai-suite-engine.js
-          node --check app/src/main/assets/www/app.js
-          CLIPFORGE_ARCHIVE="$RUNNER_TEMP/ClipForge_AI_Studio_0.7.0.tar.xz"
-          echo "CLIPFORGE_ARCHIVE=$CLIPFORGE_ARCHIVE" >> "$GITHUB_ENV"
-          tar -cJf "$CLIPFORGE_ARCHIVE" -C "$RUNNER_TEMP/clipforge-source" ClipForge_AI_Android
-          test -s "$CLIPFORGE_ARCHIVE"
-          sha256sum "$CLIPFORGE_ARCHIVE"
-
-      - name: Apply integrated ClipForge 0.8 project snapshot
-        run: |
-          set -euo pipefail
-          PACKAGE="$GITHUB_WORKSPACE/clipforge-ai-studio/package-v080"
           ARCHIVE="$RUNNER_TEMP/ClipForge_AI_Studio_0.8.0.tar.xz"
-          cat "$PACKAGE"/part-* | tr -d '\r\n ' | base64 --decode > "$ARCHIVE"
-          xz -t "$ARCHIVE"
-          sha256sum "$ARCHIVE"
-          rm -rf "$CLIPFORGE_PROJECT"
-          tar -xJf "$ARCHIVE" -C "$RUNNER_TEMP/clipforge-source"
-          test -f "$CLIPFORGE_PROJECT/app/src/main/java/com/clipforge/ai/MainActivity.kt"
-          test -f "$CLIPFORGE_PROJECT/app/src/main/assets/www/ai-suite-engine.js"
-          echo "CLIPFORGE_ARCHIVE=$ARCHIVE" >> "$GITHUB_ENV"
-
-      - name: Fix Media3 compositor API package and Kotlin override contract
-        working-directory: ${{ runner.temp }}/clipforge-source/ClipForge_AI_Android
-        run: |
-          set -euo pipefail
-          MAIN="app/src/main/java/com/clipforge/ai/MainActivity.kt"
-          sed -i 's/import androidx.media3.effect.OverlaySettings/import androidx.media3.common.OverlaySettings/' "$MAIN"
-          sed -i '/import android.util.Size/d' "$MAIN"
-          sed -i '/import androidx.media3.common.VideoCompositorSettings/a import androidx.media3.common.util.Size' "$MAIN"
-          sed -i 's/inputSizes:List<Size>/inputSizes:List<Size>/' "$MAIN"
-          sed -i 's/inputSizes:MutableList<Size>/inputSizes:List<Size>/' "$MAIN"
-          grep -F 'import androidx.media3.common.OverlaySettings' "$MAIN"
-          grep -F 'import androidx.media3.common.util.Size' "$MAIN"
-          grep -F 'override fun getOutputSize(inputSizes:List<Size>):Size' "$MAIN"
-          ! grep -F 'import android.util.Size' "$MAIN"
-          ! grep -F 'import androidx.media3.effect.OverlaySettings' "$MAIN"
-
-      - name: Package final patched 0.8.0 source archive
-        run: |
-          set -euo pipefail
-          ARCHIVE="$RUNNER_TEMP/ClipForge_AI_Studio_0.8.0.tar.xz"
-          tar -cJf "$ARCHIVE" -C "$RUNNER_TEMP/clipforge-source" ClipForge_AI_Android
-          xz -t "$ARCHIVE"
+          cat clipforge-ai-studio/package-v080/part-* | tr -d '\r\n ' | base64 --decode > "$ARCHIVE"
           test -s "$ARCHIVE"
+          xz -t "$ARCHIVE"
           sha256sum "$ARCHIVE"
-          ls -lh "$ARCHIVE"
-          echo "CLIPFORGE_ARCHIVE=$ARCHIVE" >> "$GITHUB_ENV"
+          tar -xJf "$ARCHIVE" -C "$RUNNER_TEMP/clipforge-source"
+          PROJECT="$RUNNER_TEMP/clipforge-source/ClipForge_AI_Android"
+          test -f "$PROJECT/settings.gradle.kts"
+          test -f "$PROJECT/app/src/main/java/com/clipforge/ai/MainActivity.kt"
+          echo "CLIPFORGE_PROJECT=$PROJECT" >> "$GITHUB_ENV"
 
-      - name: JavaScript syntax and unit tests
+      - name: Apply integrated 0.9.0 upgrade
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat clipforge-ai-studio/upgrade-v090/part-*.pyfrag > "$RUNNER_TEMP/upgrade_v090.py"
+          python -m py_compile "$RUNNER_TEMP/upgrade_v090.py"
+          python "$RUNNER_TEMP/upgrade_v090.py" "$CLIPFORGE_PROJECT"
+          test -s "$CLIPFORGE_PROJECT/app/src/main/assets/www/cinema-fx-engine.js"
+          grep -F 'versionCode = 10' "$CLIPFORGE_PROJECT/app/build.gradle.kts"
+          grep -F 'versionName = "0.9.0"' "$CLIPFORGE_PROJECT/app/build.gradle.kts"
+          grep -F 'Triple<Long,Long,JSONObject>' "$CLIPFORGE_PROJECT/app/src/main/java/com/clipforge/ai/MainActivity.kt"
+
+      - name: Check JavaScript syntax and run all unit tests
+        shell: bash
         working-directory: ${{ runner.temp }}/clipforge-source/ClipForge_AI_Android
         run: |
+          set -euo pipefail
           node --check app/src/main/assets/www/editor-core.js
           node --check app/src/main/assets/www/wedding-fx-engine.js
           node --check app/src/main/assets/www/scene-intelligence.js
           node --check app/src/main/assets/www/ai-suite-engine.js
-          node --test app/src/main/assets/www/test/scene-intelligence.test.cjs
+          node --check app/src/main/assets/www/cinema-fx-engine.js
           node --check app/src/main/assets/www/app.js
           node --test app/src/main/assets/www/test/editor-core.test.cjs
+          node --test app/src/main/assets/www/test/scene-intelligence.test.cjs
           node --test app/src/main/assets/www/test/ai-suite.test.cjs
-          node --test "$GITHUB_WORKSPACE/clipforge-ai-studio/tests/wedding-fx.test.cjs"
+          node --test app/src/main/assets/www/test/cinema-fx.test.cjs
 
-      - name: Release contract and XML checks
+      - name: Validate Android release contract and XML
+        shell: bash
         working-directory: ${{ runner.temp }}/clipforge-source/ClipForge_AI_Android
         run: |
+          set -euo pipefail
           python scripts/validate-release.py
           python - <<'PY'
           import xml.etree.ElementTree as ET
           ET.parse("app/src/main/AndroidManifest.xml")
           ET.parse("app/src/main/res/xml/data_extraction_rules.xml")
-          print("Android XML files: OK")
+          print("Android XML: OK")
           PY
 
       - name: Build debug APK
+        shell: bash
         working-directory: ${{ runner.temp }}/clipforge-source/ClipForge_AI_Android
-        run: gradle --no-daemon --stacktrace :app:assembleDebug
+        run: gradle --no-daemon --stacktrace clean lintDebug testDebugUnitTest assembleDebug
 
-      - name: Verify APK output
+      - name: Verify APK, signature and package identity
+        shell: bash
         run: |
+          set -euo pipefail
           APK="$CLIPFORGE_PROJECT/app/build/outputs/apk/debug/app-debug.apk"
           test -s "$APK"
+          unzip -t "$APK"
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs "$APK"
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$APK" | tee "$RUNNER_TEMP/clipforge-badging.txt"
+          grep -F "package: name='com.clipforge.ai.debug'" "$RUNNER_TEMP/clipforge-badging.txt"
+          grep -F "versionCode='10'" "$RUNNER_TEMP/clipforge-badging.txt"
+          grep -F "versionName='0.9.0-debug'" "$RUNNER_TEMP/clipforge-badging.txt"
           ls -lh "$APK"
           sha256sum "$APK"
 
-      - name: Verify APK signature and package identity
+      - name: Package verified 0.9.0 source
+        shell: bash
         run: |
-          APK="$CLIPFORGE_PROJECT/app/build/outputs/apk/debug/app-debug.apk"
-          APKSIGNER="$ANDROID_HOME/build-tools/36.0.0/apksigner"
-          AAPT="$ANDROID_HOME/build-tools/36.0.0/aapt"
-          test -x "$APKSIGNER"
-          test -x "$AAPT"
-          "$APKSIGNER" verify --verbose --print-certs "$APK"
-          "$AAPT" dump badging "$APK" | tee "$RUNNER_TEMP/clipforge-badging.txt"
-          grep -F "package: name='com.clipforge.ai.debug'" "$RUNNER_TEMP/clipforge-badging.txt"
-          grep -F "versionCode='9'" "$RUNNER_TEMP/clipforge-badging.txt"
-          grep -F "versionName='0.8.0-debug'" "$RUNNER_TEMP/clipforge-badging.txt"
+          set -euo pipefail
+          ARCHIVE="$RUNNER_TEMP/ClipForge_AI_Studio_0.9.0_Source.tar.xz"
+          tar -cJf "$ARCHIVE" -C "$RUNNER_TEMP/clipforge-source" ClipForge_AI_Android
+          xz -t "$ARCHIVE"
+          test -s "$ARCHIVE"
+          sha256sum "$ARCHIVE"
+          ls -lh "$ARCHIVE"
 
       - name: Upload installable debug APK
         uses: actions/upload-artifact@v4
         with:
-          name: ClipForge-AI-Studio-0.8.0-MultiTrack-AI-APK
+          name: ClipForge-AI-Studio-0.9.0-APK
           path: ${{ runner.temp }}/clipforge-source/ClipForge_AI_Android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 30
 
-      - name: Upload reconstructed source archive
+      - name: Upload complete source archive
         uses: actions/upload-artifact@v4
         with:
-          name: ClipForge-AI-Studio-0.8.0-MultiTrack-AI-Source
-          path: ${{ runner.temp }}/ClipForge_AI_Studio_0.8.0.tar.xz
+          name: ClipForge-AI-Studio-0.9.0-Source
+          path: ${{ runner.temp }}/ClipForge_AI_Studio_0.9.0_Source.tar.xz
           if-no-files-found: error
           retention-days: 30
