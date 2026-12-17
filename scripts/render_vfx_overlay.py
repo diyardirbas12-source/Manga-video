@@ -186,7 +186,7 @@ def main():
     particles_mat = emission_material("Floating gold dust", (1.0, 0.68, 0.26), 3.0)
     glow_mat = textured_glow_material(texture_dir / "radial_glow.png")
 
-    names = sorted(frames[0].get("subjects", {}).keys())
+    names = sorted({name for frame in frames for name in frame.get("subjects", {})})
     if not names:
         raise SystemExit("No subjects found in tracking data.")
     actors = {}
@@ -258,6 +258,20 @@ def main():
         for name, actor in actors.items():
             entry = frame_data.get("subjects", {}).get(name)
             if not entry:
+                # A cut without a configured keyframe disables this actor.
+                # Move every child out of view and zero its geometry scale;
+                # no stale aura is allowed to remain on a guest/background.
+                anchor = actor["anchor"]
+                anchor.location = (1000.0, 1000.0, 0.0)
+                keyframe(anchor, "location", index)
+                actor["glow"].scale = (0.0, 0.0, 0.0)
+                keyframe(actor["glow"], "scale", index)
+                for ring in actor["rings"]:
+                    ring.scale = (0.0, 0.0, 0.0)
+                    keyframe(ring, "scale", index)
+                for arc in actor["arcs"]:
+                    arc.scale = (0.0, 0.0, 0.0)
+                    keyframe(arc, "scale", index)
                 continue
             cx, cy = entry["center"]
             bw, bh = entry["size"]
