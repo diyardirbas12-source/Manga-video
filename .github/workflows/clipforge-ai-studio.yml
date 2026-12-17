@@ -150,9 +150,14 @@ jobs:
           set -euo pipefail
           MAIN="app/src/main/java/com/clipforge/ai/MainActivity.kt"
           sed -i 's/import androidx.media3.effect.OverlaySettings/import androidx.media3.common.OverlaySettings/' "$MAIN"
-          sed -i 's/inputSizes:List<Size>/inputSizes:MutableList<Size>/' "$MAIN"
+          sed -i '/import android.util.Size/d' "$MAIN"
+          sed -i '/import androidx.media3.common.VideoCompositorSettings/a import androidx.media3.common.util.Size' "$MAIN"
+          sed -i 's/inputSizes:List<Size>/inputSizes:List<Size>/' "$MAIN"
+          sed -i 's/inputSizes:MutableList<Size>/inputSizes:List<Size>/' "$MAIN"
           grep -F 'import androidx.media3.common.OverlaySettings' "$MAIN"
-          grep -F 'override fun getOutputSize(inputSizes:MutableList<Size>):Size' "$MAIN"
+          grep -F 'import androidx.media3.common.util.Size' "$MAIN"
+          grep -F 'override fun getOutputSize(inputSizes:List<Size>):Size' "$MAIN"
+          ! grep -F 'import android.util.Size' "$MAIN"
           ! grep -F 'import androidx.media3.effect.OverlaySettings' "$MAIN"
 
       - name: JavaScript syntax and unit tests
