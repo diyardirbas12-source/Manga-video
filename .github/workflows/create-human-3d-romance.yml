@@ -43,7 +43,7 @@ jobs:
       ARA3D_VERSION: 0.20.0
       ARA3D_CACHE: ${{ github.workspace }}/.ara3d-cache
       OUTPUT_MP4: output/romantic-human-3d.mp4
-      RENDER_MODE: ${{ github.event.inputs.render_mode || 'preview' }}
+      RENDER_MODE: ${{ github.event.inputs.render_mode || 'full' }}
       OUTPUT_QUALITY: ${{ github.event.inputs.render_quality || '720p' }}
     steps:
       - uses: actions/checkout@v4
