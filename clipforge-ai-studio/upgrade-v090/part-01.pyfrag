@@ -1,0 +1,129 @@
+from pathlib import Path
+import re, json, sys
+ROOT=Path(sys.argv[1] if len(sys.argv)>1 else '/mnt/data/clipforge_090_work/ClipForge_AI_Android').resolve()
+WEB=ROOT/'app/src/main/assets/www'
+APP=WEB/'app.js'
+HTML=WEB/'index.html'
+CSS=WEB/'styles.css'
+CORE=WEB/'editor-core.js'
+AI=WEB/'ai-suite-engine.js'
+KT=ROOT/'app/src/main/java/com/clipforge/ai/MainActivity.kt'
+
+def replace_once(text, old, new, label):
+    if old not in text: raise SystemExit(f'Missing expected patch anchor: {label}')
+    return text.replace(old,new,1)
+
+# 1) Dedicated lightweight cinematic FX engine (offline, deterministic, canvas accelerated).
+(WEB/'cinema-fx-engine.js').write_text(r'''(function(root){
+  'use strict';
+  const PRESETS=Object.freeze([
+    {id:'none',name:'بدون مؤثر'},
+    {id:'cinematic',name:'سينمائي متكامل'},
+    {id:'light-leak',name:'تسرّب ضوئي دافئ'},
+    {id:'anamorphic',name:'وهج عدسة سينمائي'},
+    {id:'film-grain',name:'حبيبات فيلم'},
+    {id:'dust',name:'غبار وجسيمات'},
+    {id:'vignette',name:'تظليل عدسة'},
+    {id:'dream',name:'توهج حالم'}
+  ]);
+  const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,Number(v)||0));
+  const hash=(n)=>{let x=(n|0)+0x6D2B79F5;x=Math.imul(x^x>>>15,x|1);x^=x+Math.imul(x^x>>>7,x|61);return ((x^x>>>14)>>>0)/4294967296;};
+  function draw(ctx,w,h,preset='none',intensity=45,time=0){
+    const power=clamp(intensity/100);if(!ctx||w<2||h<2||preset==='none'||power<=0)return;
+    const t=Math.max(0,Number(time)||0),min=Math.min(w,h);
+    ctx.save();
+    if(preset==='cinematic'||preset==='light-leak'){
+      const x=(.12+((t*.035)%1)*.78)*w,y=.18*h;
+      const g=ctx.createRadialGradient(x,y,0,x,y,min*(preset==='cinematic'?.72:.90));
+      g.addColorStop(0,`rgba(255,176,93,${power*(preset==='cinematic'?.25:.35)})`);
+      g.addColorStop(.38,`rgba(255,92,55,${power*.12})`);g.addColorStop(1,'rgba(255,80,40,0)');
+      ctx.globalCompositeOperation='screen';ctx.fillStyle=g;ctx.fillRect(0,0,w,h);
+      if(preset==='cinematic'){
+        const vg=ctx.createRadialGradient(w*.52,h*.46,min*.18,w*.52,h*.46,min*.82);
+        vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,`rgba(0,0,0,${power*.34})`);
+        ctx.globalCompositeOperation='multiply';ctx.fillStyle=vg;ctx.fillRect(0,0,w,h);
+      }
+    }
+    if(preset==='anamorphic'||preset==='cinematic'){
+      const y=(.22+((t*.017)%1)*.53)*h;
+      const glow=ctx.createLinearGradient(0,y-min*.045,0,y+min*.045);
+      glow.addColorStop(0,'rgba(50,150,255,0)');glow.addColorStop(.46,`rgba(110,190,255,${power*.16})`);glow.addColorStop(.5,`rgba(255,241,207,${power*.42})`);glow.addColorStop(.54,`rgba(100,174,255,${power*.16})`);glow.addColorStop(1,'rgba(50,150,255,0)');
+      ctx.globalCompositeOperation='screen';ctx.fillStyle=glow;ctx.fillRect(0,y-min*.045,w,min*.09);
+      const flare=ctx.createRadialGradient(w*.53,y,0,w*.53,y,min*.12);flare.addColorStop(0,`rgba(255,245,220,${power*.36})`);flare.addColorStop(1,'rgba(130,190,255,0)');ctx.fillStyle=flare;ctx.fillRect(w*.35,y-min*.12,w*.36,min*.24);
+    }
+    if(preset==='film-grain'||preset==='cinematic'){
+      const count=Math.round((w*h/9500)*(.20+power*.65));ctx.globalCompositeOperation='soft-light';ctx.globalAlpha=preset==='cinematic'?.17*power:.24*power;
+      for(let i=0;i<Math.min(900,count);i++){const x=hash(i*13+Math.floor(t*24)*97)*w,y=hash(i*71+Math.floor(t*24)*193)*h;ctx.fillStyle=hash(i*31+Math.floor(t*24))*1>.5?'#fff':'#000';ctx.fillRect(x,y,1.2,1.2);}
+    }
+    if(preset==='dust'){
+      ctx.globalCompositeOperation='screen';ctx.fillStyle='#fff';const count=Math.round(18+power*54);
+      for(let i=0;i<count;i++){const x=((hash(i*29)+t*(.018+hash(i*7)*.035))%1)*w,y=((hash(i*83)+t*(.008+hash(i*19)*.025))%1)*h,r=.45+hash(i*11)*2.1;ctx.globalAlpha=power*(.12+hash(i*43)*.38);ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();}
+    }
+    if(preset==='vignette'||preset==='cinematic'){
+      ctx.globalCompositeOperation='multiply';const g=ctx.createRadialGradient(w*.5,h*.48,min*.18,w*.5,h*.48,min*.79);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(.7,`rgba(0,0,0,${power*.12})`);g.addColorStop(1,`rgba(0,0,0,${power*(preset==='cinematic'?.56:.48)})`);ctx.globalAlpha=1;ctx.fillStyle=g;ctx.fillRect(0,0,w,h);
+    }
+    if(preset==='dream'){
+      ctx.globalCompositeOperation='screen';ctx.globalAlpha=power*.18;ctx.filter=`blur(${Math.max(3,min*.012)}px)`;const g=ctx.createRadialGradient(w*.5,h*.42,0,w*.5,h*.42,min*.62);g.addColorStop(0,'rgba(255,221,176,.85)');g.addColorStop(1,'rgba(145,185,255,0)');ctx.fillStyle=g;ctx.fillRect(0,0,w,h);ctx.filter='none';
+    }
+    ctx.restore();
+  }
+  root.ClipForgeCinemaFX=Object.freeze({version:'1.0.0',presets:PRESETS,draw});
+})(typeof window!=='undefined'?window:globalThis);
+''',encoding='utf-8')
+
+# 2) Extend project validation with overlay transforms and timeline position utility.
+s=CORE.read_text()
+if 'positionX' not in s:
+  s=replace_once(s,"""        if (clip?.opacity != null && (!Number.isFinite(Number(clip.opacity)) || Number(clip.opacity) < 0 || Number(clip.opacity) > 1)) {
+          throw new RangeError('Overlay clip opacity must be between 0 and 1.');
+        }
+        previousEnd = timelineEnd;""","""        if (clip?.opacity != null && (!Number.isFinite(Number(clip.opacity)) || Number(clip.opacity) < 0 || Number(clip.opacity) > 1)) {
+          throw new RangeError('Overlay clip opacity must be between 0 and 1.');
+        }
+        for (const [field,min,max] of [['positionX',-90,90],['positionY',-90,90],['scale',15,80]]) {
+          if (clip?.[field] != null && (!Number.isFinite(Number(clip[field])) || Number(clip[field]) < min || Number(clip[field]) > max)) {
+            throw new RangeError(`Overlay ${field} is outside its supported range.`);
+          }
+        }
+        previousEnd = timelineEnd;""",'validate overlay transforms')
+if 'function placeTrackClip' not in s:
+  s=replace_once(s,"""  root.ClipForgeEditorCore = Object.freeze({
+    MIN_CLIP_SECONDS,""","""  function placeTrackClip(items, clip, start, totalDuration, minGap = .02) {
+    if (!Array.isArray(items) || !clip || typeof clip !== 'object') return null;
+    const duration = Math.max(MIN_CLIP_SECONDS, finiteNumber(clip.duration, MIN_CLIP_SECONDS));
+    const total = Math.max(0, finiteNumber(totalDuration, 0));
+    const safeStart = Math.max(0, Math.min(Math.max(0, total - duration), finiteNumber(start, 0)));
+    const end = safeStart + duration;
+    const overlap = items.some(item => item !== clip && safeStart < finiteNumber(item.timelineStart, 0) + finiteNumber(item.duration, 0) - minGap && end > finiteNumber(item.timelineStart, 0) + minGap);
+    return overlap ? null : safeStart;
+  }
+
+  root.ClipForgeEditorCore = Object.freeze({
+    MIN_CLIP_SECONDS,""",'export track placement helper')
+s=s.replace('    validateProjectSnapshot\n','    validateProjectSnapshot,\n    placeTrackClip\n')
+CORE.write_text(s)
+
+# 3) Add temporal evidence scoring to the local AI suite.
+s=AI.read_text()
+s=replace_once(s,"""  function nearestPeak(time, peaks, tolerance = .18) {""","""  function analyzeTemporalSamples(samples = []) {
+    const list = (Array.isArray(samples) ? samples : []).filter(x => x && Number.isFinite(Number(x.time))).slice().sort((a,b)=>Number(a.time)-Number(b.time));
+    if (!list.length) return Object.freeze({ score: .5, stability: .5, cutCount: 0, categoryChanges: 0, motion: 0, exposureStability: .5 });
+    const mean = key => list.reduce((sum,x)=>sum+clamp(x[key]),0)/list.length;
+    let categoryChanges=0,largeMotion=0,exposureVariance=0;
+    for(let i=1;i<list.length;i++){
+      const a=list[i-1],b=list[i];
+      if(a.category&&b.category&&a.category!==b.category)categoryChanges++;
+      if(Math.abs(finite(b.motion)-finite(a.motion))>.38)largeMotion++;
+    }
+    const exposure=mean('exposure');
+    for(const sample of list)exposureVariance+=Math.pow(clamp(sample.exposure)-exposure,2);
+    const exposureStability=clamp(1-Math.sqrt(exposureVariance/list.length)*1.8);
+    const stability=clamp(1-(categoryChanges/Math.max(1,list.length-1))*.72-(largeMotion/Math.max(1,list.length-1))*.18);
+    const motion=mean('motion');
+    const score=clamp(.42*mean('sharp')+.28*exposureStability+.18*stability+.12*Math.min(1,motion*1.4));
+    return Object.freeze({score,stability,cutCount:categoryChanges,categoryChanges,motion,exposureStability});
+  }
+
+  function nearestPeak(time, peaks, tolerance = .18) {""",'insert temporal scoring')
+if 'clip.temporalScore' not in s:
+  s=replace_once(s,"""      _suiteScore: scoreClip(clip)
