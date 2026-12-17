@@ -4,14 +4,13 @@ on:
   workflow_dispatch:
     inputs:
       video_file:
-        description: "Wedding source clip uploaded to input/; use the attached 37.57s clip"
+        description: "Exact wedding source MP4 uploaded under input/"
         required: true
         default: "input/89487.mp4"
         type: string
       tracking_config:
-        description: "JSON file with first-frame boxes for the people to track"
+        description: "Shot-by-shot JSON with manually verified normalized boxes; example config is rejected"
         required: true
-        default: "assets/effects/tracking/subjects.example.json"
         type: string
 
 permissions:
@@ -46,14 +45,46 @@ jobs:
           set -euo pipefail
           python3 -m py_compile scripts/generate_vfx_textures.py scripts/track_vfx_subjects.py scripts/render_vfx_overlay.py scripts/composite_vfx.py
 
-      - name: Validate source and tracking configuration
+      - name: Validate exact source and production tracking data
         env:
           VIDEO_FILE: ${{ inputs.video_file }}
           TRACKING_CONFIG: ${{ inputs.tracking_config }}
         run: |
           set -euo pipefail
-          test -s "$VIDEO_FILE" || { echo "::error::Source video not found: $VIDEO_FILE"; exit 1; }
-          test -s "$TRACKING_CONFIG" || { echo "::error::Tracking config not found: $TRACKING_CONFIG"; exit 1; }
+          test -s "$VIDEO_FILE" || { echo "::error::Exact source video not found: $VIDEO_FILE. Upload the supplied 89487.mp4; do not substitute another clip."; exit 1; }
+          test -s "$TRACKING_CONFIG" || { echo "::error::Production tracking JSON not found: $TRACKING_CONFIG"; exit 1; }
+          case "$TRACKING_CONFIG" in
+            *subjects.example.json) echo "::error::Example boxes are not production tracking. Supply verified boxes for each shot."; exit 1 ;;
+          esac
+          python3 - "$TRACKING_CONFIG" <<'PY'
+          import json, sys
+          p=sys.argv[1]
+          d=json.load(open(p, encoding="utf-8"))
+          shots=d.get("shots")
+          if not isinstance(shots,list) or not shots:
+              raise SystemExit("Tracking config must contain a non-empty shots array.")
+          starts=[float(s.get("start_time",-1)) for s in shots]
+          if starts[0] != 0 or any(b <= a for a,b in zip(starts, starts[1:])):
+              raise SystemExit("Shot keyframes must start at 0.0s and be strictly increasing.")
+          labels=set()
+          for i,s in enumerate(shots,1):
+              subjects=s.get("subjects",{})
+              if not isinstance(subjects,dict):
+                  raise SystemExit(f"Shot {i}: subjects must be an object.")
+              for name,spec in subjects.items():
+                  if spec is None:
+                      continue
+                  box=spec.get("bbox") if isinstance(spec,dict) else spec
+                  if not isinstance(box,list) or len(box)!=4:
+                      raise SystemExit(f"Shot {i}: {name} needs bbox [x,y,width,height].")
+                  x,y,w,h=map(float,box)
+                  if not (0<=x<1 and 0<=y<1 and 0<w<=1 and 0<h<=1 and x+w<=1.0001 and y+h<=1.0001):
+                      raise SystemExit(f"Shot {i}: {name} bbox is outside normalized frame bounds.")
+                  labels.add(name)
+          if not labels:
+              raise SystemExit("No tracked people were configured.")
+          print("PRODUCTION_TRACKING_CONFIG_OK", "shots=",len(shots),"labels=",sorted(labels))
+          PY
           ffprobe -v error -show_entries stream=codec_type,width,height -of default=noprint_wrappers=1 "$VIDEO_FILE"
 
       - name: Generate procedural energy textures
@@ -69,22 +100,15 @@ jobs:
           TRACKING_CONFIG: ${{ inputs.tracking_config }}
         run: |
           set -euo pipefail
-          python3 scripts/track_vfx_subjects.py \
-            --video "$VIDEO_FILE" \
-            --config "$TRACKING_CONFIG" \
-            --output-dir output/effects/tracking \
-            --matte
+          python3 scripts/track_vfx_subjects.py --video "$VIDEO_FILE" --config "$TRACKING_CONFIG" --output-dir output/effects/tracking --matte
           test -s output/effects/tracking/tracking.json
+          find output/effects/tracking/masks -name '*.png' -type f | grep -q .
 
       - name: Render animated transparent Blender effects
         run: |
           set -euo pipefail
-          mkdir -p output/effects/overlays
-          blender -b -t 4 --python scripts/render_vfx_overlay.py -- \
-            --tracking output/effects/tracking/tracking.json \
-            --output-dir output/effects/overlays \
-            --texture-dir assets/effects/textures \
-            --blend-output output/effects/blender/wedding-vfx-scene.blend
+          mkdir -p output/effects/overlays output/effects/blender
+          blender -b -t 4 --python scripts/render_vfx_overlay.py -- --tracking output/effects/tracking/tracking.json --output-dir output/effects/overlays --texture-dir assets/effects/textures --blend-output output/effects/blender/wedding-vfx-scene.blend
           test -s output/effects/overlays/frame_000001.png
           test -s output/effects/blender/wedding-vfx-scene.blend
 
@@ -93,21 +117,14 @@ jobs:
           VIDEO_FILE: ${{ inputs.video_file }}
         run: |
           set -euo pipefail
-          python3 scripts/composite_vfx.py \
-            --video "$VIDEO_FILE" \
-            --overlays-dir output/effects/overlays \
-            --masks-dir output/effects/tracking/masks \
-            --output output/wedding-vfx-final.mp4
+          python3 scripts/composite_vfx.py --video "$VIDEO_FILE" --overlays-dir output/effects/overlays --masks-dir output/effects/tracking/masks --output output/wedding-vfx-final.mp4
           test -s output/wedding-vfx-final.mp4
           ffprobe -v error -show_entries format=duration,size:stream=codec_name,width,height -of default=noprint_wrappers=1 output/wedding-vfx-final.mp4
 
       - name: Create review preview
         run: |
           set -euo pipefail
-          ffmpeg -hide_banner -loglevel error -y \
-            -i output/wedding-vfx-final.mp4 \
-            -vf "fps=1/5,scale=480:-1,tile=3x2" \
-            -frames:v 1 output/wedding-vfx-preview.jpg
+          ffmpeg -hide_banner -loglevel error -y -i output/wedding-vfx-final.mp4 -vf "fps=1/5,scale=480:-1,tile=3x2" -frames:v 1 output/wedding-vfx-preview.jpg
           test -s output/wedding-vfx-preview.jpg
 
       - name: Upload final video and review data
