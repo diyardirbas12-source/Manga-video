@@ -78,8 +78,10 @@ jobs:
           blender -b -t 4 --python scripts/render_vfx_overlay.py -- \
             --tracking output/effects/tracking/tracking.json \
             --output-dir output/effects/overlays \
-            --texture-dir assets/effects/textures
+            --texture-dir assets/effects/textures \
+            --blend-output output/effects/blender/wedding-vfx-scene.blend
           test -s output/effects/overlays/frame_000001.png
+          test -s output/effects/blender/wedding-vfx-scene.blend
 
       - name: Composite effects behind people and preserve source audio
         env:
@@ -111,5 +113,6 @@ jobs:
             output/wedding-vfx-final.mp4
             output/wedding-vfx-preview.jpg
             output/effects/tracking/tracking.json
+            output/effects/blender/wedding-vfx-scene.blend
           if-no-files-found: error
           retention-days: 14
