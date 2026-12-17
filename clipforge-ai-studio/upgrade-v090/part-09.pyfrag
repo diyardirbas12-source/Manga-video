@@ -1,0 +1,11 @@
+# Media3 1.11.1 compositor API types live in androidx.media3.common.
+k=KT.read_text()
+k=k.replace("import androidx.media3.effect.OverlaySettings", "import androidx.media3.common.OverlaySettings")
+k=k.replace("import android.util.Size", "import androidx.media3.common.util.Size")
+# Normalize if a prior source variant uses the package name in a qualified form.
+if "import androidx.media3.common.OverlaySettings" not in k:
+    k=k.replace("import androidx.media3.effect.StaticOverlaySettings", "import androidx.media3.common.OverlaySettings\nimport androidx.media3.effect.StaticOverlaySettings")
+if "import androidx.media3.common.util.Size" not in k:
+    k=k.replace("import androidx.media3.common.OverlaySettings", "import androidx.media3.common.util.Size\nimport androidx.media3.common.OverlaySettings")
+KT.write_text(k)
+print("Media3 compositor imports normalized")
