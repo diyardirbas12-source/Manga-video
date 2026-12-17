@@ -183,14 +183,27 @@ def main() -> None:
                 good_new = np.empty((0, 2), dtype=np.float32)
 
             if len(good_new) >= 3:
-                delta = good_new - good_old
-                dx, dy = np.median(delta, axis=0)
-                residual = np.linalg.norm(delta - np.asarray([dx, dy]), axis=1)
-                inliers = residual < max(4.0, 0.035 * max(state["box"][2:]))
-                if np.count_nonzero(inliers) >= 3:
-                    dx, dy = np.median(delta[inliers], axis=0)
+                affine, inliers = cv2.estimateAffinePartial2D(
+                    good_old, good_new, method=cv2.RANSAC,
+                    ransacReprojThreshold=3.0, maxIters=1000,
+                    confidence=0.98, refineIters=10
+                )
                 x, y, w, h = state["box"]
-                state["box"] = clamp_box((x + dx, y + dy, w, h), track_w, track_h)
+                if affine is not None:
+                    center = np.asarray([x + w/2, y + h/2, 1.0], dtype=np.float64)
+                    moved = affine @ center
+                    scale_factor = float(np.sqrt(affine[0, 0]**2 + affine[1, 0]**2))
+                    scale_factor = min(1.18, max(0.84, scale_factor))
+                    new_w = w * scale_factor
+                    new_h = h * scale_factor
+                    state["box"] = clamp_box(
+                        (moved[0] - new_w/2, moved[1] - new_h/2, new_w, new_h),
+                        track_w, track_h
+                    )
+                else:
+                    delta = good_new - good_old
+                    dx, dy = np.median(delta, axis=0)
+                    state["box"] = clamp_box((x + dx, y + dy, w, h), track_w, track_h)
 
             state["points"] = feature_points(gray, state["box"])
         record_frame(small, original, frame_index)
