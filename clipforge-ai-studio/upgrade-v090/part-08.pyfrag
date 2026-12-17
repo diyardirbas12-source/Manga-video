@@ -73,3 +73,16 @@ readme.write_text('''# ClipForge AI Studio — Android 0.9.0
 ''', encoding='utf-8')
 
 print('ClipForge 0.9.0 integrated patch set applied')
+
+# 11) Match Media3 1.11.1 Kotlin API signatures explicitly.
+k=KT.read_text()
+k=k.replace("import androidx.media3.common.OverlaySettings\\n", "")
+k=replace_once(k,
+    "override fun getOutputSize(inputSizes:List<Size>):Size=Size(width,height)",
+    "override fun getOutputSize(inputSizes:MutableList<Size>):Size=Size(width,height)",
+    "Media3 Java List override signature")
+k=replace_once(k,
+    "override fun getOverlaySettings(inputId:Int,presentationTimeUs:Long):OverlaySettings{",
+    "override fun getOverlaySettings(inputId:Int,presentationTimeUs:Long):StaticOverlaySettings{",
+    "Media3 covariant overlay settings return type")
+KT.write_text(k)
