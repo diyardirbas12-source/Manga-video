@@ -146,18 +146,25 @@ def main():
     scene.render.use_file_extension = True
     scene.render.image_settings.compression = 15
     scene.render.use_compositing = True
-    scene.use_nodes = True
-    comp_nodes = scene.node_tree.nodes
-    comp_nodes.clear()
-    render_layers = comp_nodes.new("CompositorNodeRLayers")
-    glare = comp_nodes.new("CompositorNodeGlare")
-    glare.glare_type = "FOG_GLOW"
-    glare.quality = "HIGH"
-    glare.threshold = 1.25
-    glare.size = 7
-    composite = comp_nodes.new("CompositorNodeComposite")
-    scene.node_tree.links.new(render_layers.outputs["Image"], glare.inputs["Image"])
-    scene.node_tree.links.new(glare.outputs["Image"], composite.inputs["Image"])
+    # Blender 5 moved the compositor tree to a reusable node-group datablock
+    # and replaced the old Composite node with Group Output. Keep a direct,
+    # alpha-preserving pass-through until the render is validated on this API.
+    if hasattr(scene, "compositing_node_group"):
+        comp_tree = bpy.data.node_groups.new("Wedding VFX | compositor", "CompositorNodeTree")
+        scene.compositing_node_group = comp_tree
+        render_layers = comp_tree.nodes.new(type="CompositorNodeRLayers")
+        group_output = comp_tree.nodes.new(type="NodeGroupOutput")
+        comp_tree.interface.new_socket(
+            name="Image", in_out="OUTPUT", socket_type="NodeSocketColor"
+        )
+        comp_tree.links.new(group_output.inputs["Image"], render_layers.outputs["Image"])
+    else:
+        scene.use_nodes = True
+        comp_tree = scene.node_tree
+        comp_tree.nodes.clear()
+        render_layers = comp_tree.nodes.new("CompositorNodeRLayers")
+        composite = comp_tree.nodes.new("CompositorNodeComposite")
+        comp_tree.links.new(render_layers.outputs["Image"], composite.inputs["Image"])
     scene.view_settings.view_transform = "Standard"
     scene.render.threads_mode = "FIXED"
     scene.render.threads = 4
