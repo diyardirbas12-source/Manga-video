@@ -107,7 +107,7 @@ jobs:
           sed -i '/\.setMaxResultCount(8)/d' "$CLIPFORGE_PROJECT/app/src/main/java/com/clipforge/ai/MainActivity.kt"
           node --check "$CLIPFORGE_PROJECT/app/src/main/assets/www/scene-intelligence.js"
           node --check "$CLIPFORGE_PROJECT/app/src/main/assets/www/app.js"
-          CLIPFORGE_ARCHIVE="$RUNNER_TEMP/ClipForge_AI_Studio_0.7.0.tar.xz"
+          CLIPFORGE_ARCHIVE="$RUNNER_TEMP/ClipForge_AI_Studio_0.8.0.tar.xz"
           echo "CLIPFORGE_ARCHIVE=$CLIPFORGE_ARCHIVE" >> "$GITHUB_ENV"
           tar -cJf "$CLIPFORGE_ARCHIVE" -C "$RUNNER_TEMP/clipforge-source" ClipForge_AI_Android
           test -s "$CLIPFORGE_ARCHIVE"
@@ -129,6 +129,20 @@ jobs:
           tar -cJf "$CLIPFORGE_ARCHIVE" -C "$RUNNER_TEMP/clipforge-source" ClipForge_AI_Android
           test -s "$CLIPFORGE_ARCHIVE"
           sha256sum "$CLIPFORGE_ARCHIVE"
+
+      - name: Apply integrated ClipForge 0.8 project snapshot
+        run: |
+          set -euo pipefail
+          PACKAGE="$GITHUB_WORKSPACE/clipforge-ai-studio/package-v080"
+          ARCHIVE="$RUNNER_TEMP/ClipForge_AI_Studio_0.8.0.tar.xz"
+          cat "$PACKAGE"/part-* | tr -d '\r\n ' | base64 --decode > "$ARCHIVE"
+          xz -t "$ARCHIVE"
+          sha256sum "$ARCHIVE"
+          rm -rf "$CLIPFORGE_PROJECT"
+          tar -xJf "$ARCHIVE" -C "$RUNNER_TEMP/clipforge-source"
+          test -f "$CLIPFORGE_PROJECT/app/src/main/java/com/clipforge/ai/MainActivity.kt"
+          test -f "$CLIPFORGE_PROJECT/app/src/main/assets/www/ai-suite-engine.js"
+          echo "CLIPFORGE_ARCHIVE=$ARCHIVE" >> "$GITHUB_ENV"
 
       - name: JavaScript syntax and unit tests
         working-directory: ${{ runner.temp }}/clipforge-source/ClipForge_AI_Android
@@ -175,13 +189,13 @@ jobs:
           "$APKSIGNER" verify --verbose --print-certs "$APK"
           "$AAPT" dump badging "$APK" | tee "$RUNNER_TEMP/clipforge-badging.txt"
           grep -F "package: name='com.clipforge.ai.debug'" "$RUNNER_TEMP/clipforge-badging.txt"
-          grep -F "versionCode='8'" "$RUNNER_TEMP/clipforge-badging.txt"
-          grep -F "versionName='0.7.0-debug'" "$RUNNER_TEMP/clipforge-badging.txt"
+          grep -F "versionCode='9'" "$RUNNER_TEMP/clipforge-badging.txt"
+          grep -F "versionName='0.8.0-debug'" "$RUNNER_TEMP/clipforge-badging.txt"
 
       - name: Upload installable debug APK
         uses: actions/upload-artifact@v4
         with:
-          name: ClipForge-AI-Studio-0.7.0-AI-Suite-APK
+          name: ClipForge-AI-Studio-0.8.0-MultiTrack-AI-APK
           path: ${{ runner.temp }}/clipforge-source/ClipForge_AI_Android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 30
@@ -189,7 +203,7 @@ jobs:
       - name: Upload reconstructed source archive
         uses: actions/upload-artifact@v4
         with:
-          name: ClipForge-AI-Studio-0.7.0-AI-Suite-Source
+          name: ClipForge-AI-Studio-0.8.0-MultiTrack-AI-Source
           path: ${{ runner.temp }}/ClipForge_AI_Studio_0.7.0.tar.xz
           if-no-files-found: error
           retention-days: 30
