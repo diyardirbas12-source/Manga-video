@@ -1,0 +1,38 @@
+# 12) Modernize back navigation and align native overlay Y with Canvas coordinates.
+gradle=ROOT/'app/build.gradle.kts'
+g=gradle.read_text()
+if 'androidx.activity:activity:1.13.0' not in g:
+    g=replace_once(g, 'dependencies {', 'dependencies {\n    implementation("androidx.activity:activity:1.13.0")', 'add AndroidX Activity dispatcher dependency')
+gradle.write_text(g)
+
+k=KT.read_text()
+k=replace_once(k, 'package com.clipforge.ai', 'package com.clipforge.ai\n\nimport androidx.activity.ComponentActivity\nimport androidx.activity.OnBackPressedCallback', 'import AndroidX back dispatcher')
+k=replace_once(k, 'import android.app.Activity', '', 'remove platform Activity base import')
+k=replace_once(k, 'class MainActivity : Activity() {', 'class MainActivity : ComponentActivity() {', 'use ComponentActivity for predictive back support')
+legacy_back='''    @Deprecated("Deprecated in Android API; retained for backward compatibility")
+    override fun onBackPressed() {
+        if (::webView.isInitialized && webView.canGoBack()) webView.goBack() else super.onBackPressed()
+    }
+
+'''
+k=replace_once(k, legacy_back, '', 'remove deprecated onBackPressed override')
+old='''        setContentView(webView)
+        webView.loadUrl("file:///android_asset/www/index.html")'''
+new='''        setContentView(webView)
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                if (this@MainActivity.webView.canGoBack()) {
+                    this@MainActivity.webView.goBack()
+                } else {
+                    isEnabled = false
+                    this@MainActivity.onBackPressedDispatcher.onBackPressed()
+                }
+            }
+        })
+        webView.loadUrl("file:///android_asset/www/index.html")'''
+k=replace_once(k, old, new, 'register AndroidX back dispatcher for WebView')
+old_y='''val y=(transform.optDouble("y",if(plan.first==2)-62.0 else 62.0).toFloat()/100f).coerceIn(-.9f,.9f)'''
+new_y='''val y=-(transform.optDouble("y",if(plan.first==2)-62.0 else 62.0).toFloat()/100f).coerceIn(-.9f,.9f)'''
+k=replace_once(k, old_y, new_y, 'align native compositor vertical coordinates with Canvas')
+KT.write_text(k)
+print('ClipForge 0.9.0 AndroidX back navigation and overlay alignment patch applied')
