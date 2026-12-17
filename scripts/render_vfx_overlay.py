@@ -5,13 +5,11 @@ from __future__ import annotations
 import argparse
 import json
 import math
-import os
 import random
 import sys
 from pathlib import Path
 
 import bpy
-from mathutils import Vector
 
 
 def arguments():
@@ -20,6 +18,7 @@ def arguments():
     parser.add_argument("--tracking", required=True)
     parser.add_argument("--output-dir", default="output/effects/overlays")
     parser.add_argument("--texture-dir", default="assets/effects/textures")
+    parser.add_argument("--blend-output", default="output/effects/blender/wedding-vfx-scene.blend")
     return parser.parse_args(argv)
 
 
@@ -147,6 +146,18 @@ def main():
     scene.render.use_file_extension = True
     scene.render.image_settings.compression = 15
     scene.render.use_compositing = True
+    scene.use_nodes = True
+    comp_nodes = scene.node_tree.nodes
+    comp_nodes.clear()
+    render_layers = comp_nodes.new("CompositorNodeRLayers")
+    glare = comp_nodes.new("CompositorNodeGlare")
+    glare.glare_type = "FOG_GLOW"
+    glare.quality = "HIGH"
+    glare.threshold = 1.25
+    glare.size = 7
+    composite = comp_nodes.new("CompositorNodeComposite")
+    scene.node_tree.links.new(render_layers.outputs["Image"], glare.inputs["Image"])
+    scene.node_tree.links.new(glare.outputs["Image"], composite.inputs["Image"])
     scene.view_settings.view_transform = "Standard"
     scene.render.threads_mode = "FIXED"
     scene.render.threads = 4
@@ -274,6 +285,9 @@ def main():
 
 
     scene.frame_set(1)
+    blend_output = Path(args.blend_output)
+    blend_output.parent.mkdir(parents=True, exist_ok=True)
+    bpy.ops.wm.save_as_mainfile(filepath=str(blend_output))
     print(f"VFX_SCENE_READY actors={len(actors)} frames={len(frames)} size={width}x{height}")
     bpy.ops.render.render(animation=True)
     expected = out / "frame_000001.png"
