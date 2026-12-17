@@ -1,0 +1,55 @@
+    }));""","""      _suiteScore: scoreClip(clip) + clamp(clip.temporalScore, 0, 1) * .10
+    }));""",'add temporal score ranking')
+if ' _score: scoreClip(clip)\n' in s:
+  s=replace_once(s,"""      _score: scoreClip(clip)
+    }));""","""      _score: scoreClip(clip) + clamp(clip.temporalScore, 0, 1) * .10
+    }));""",'add temporal score to wedding ranking')
+if "version: '0.9.0'" not in s:
+  s=replace_once(s,"""    version: '0.8.0', scoreClip, nearestPeak, buildTimeline, buildWeddingStoryboard, chapterAffinity, colorFilter, hslAdjustments,
+    estimateExport, audioEnvelope, weddingChapters: WEDDING_CHAPTERS, looks: LOOKS""","""    version: '0.9.0', scoreClip, analyzeTemporalSamples, nearestPeak, buildTimeline, buildWeddingStoryboard, chapterAffinity, colorFilter, hslAdjustments,
+    estimateExport, audioEnvelope, weddingChapters: WEDDING_CHAPTERS, looks: LOOKS""",'update AI suite API version')
+AI.write_text(s)
+
+# 4) Markup: FX controls, voiceover offset, overlay transform inspector.
+h=HTML.read_text()
+h=replace_once(h,'          <label class="range-setting" for="audioFadeDuration"><span>تدرّج دخول/خروج الصوت</span><output id="audioFadeDurationValue">0.8 ث</output><input id="audioFadeDuration" type="range" min="100" max="1500" step="50" value="800"></label>','''          <label class="range-setting" for="audioFadeDuration"><span>تدرّج دخول/خروج الصوت</span><output id="audioFadeDurationValue">0.8 ث</output><input id="audioFadeDuration" type="range" min="100" max="1500" step="50" value="800"></label>
+          <label class="range-setting" for="voiceoverOffset"><span>موضع بدء التعليق على الخط الزمني</span><output id="voiceoverOffsetValue">0.0 ث</output><input id="voiceoverOffset" type="range" min="0" max="180" step="0.1" value="0" disabled></label>''','voiceover offset control')
+h=replace_once(h,'          <label class="range-setting ai-suite-intensity" for="colorIntensity"><span>قوة المعالجة اللونية</span><output id="colorIntensityValue">35%</output><input id="colorIntensity" type="range" min="0" max="100" step="1" value="35"></label>','''          <label class="range-setting ai-suite-intensity" for="colorIntensity"><span>قوة المعالجة اللونية</span><output id="colorIntensityValue">35%</output><input id="colorIntensity" type="range" min="0" max="100" step="1" value="35"></label>
+          <div class="settings-grid cinema-fx-controls">
+            <label><span>المؤثر السينمائي</span><select id="cinemaFxPreset"><option value="none">بدون مؤثر</option><option value="cinematic">سينمائي متكامل</option><option value="light-leak">تسرّب ضوئي دافئ</option><option value="anamorphic">وهج عدسة سينمائي</option><option value="film-grain">حبيبات فيلم</option><option value="dust">غبار وجسيمات</option><option value="vignette">تظليل عدسة</option><option value="dream">توهج حالم</option></select></label>
+            <label class="range-setting" for="cinemaFxIntensity"><span>قوة المؤثر</span><output id="cinemaFxIntensityValue">45%</output><input id="cinemaFxIntensity" type="range" min="0" max="100" step="1" value="45"></label>
+          </div>
+          <p class="setting-hint" id="cinemaFxHint">المؤثرات تعمل محلياً. عند اختيار مؤثر بصري متقدم يستخدم المحرك مسار التركيب الرسومي المتوافق مع WebView.</p>''','cinema fx controls')
+h=replace_once(h,'        <div id="trackOverview" class="track-overview" aria-label="عرض مسارات الفيديو والصوت"></div>','''        <div id="trackOverview" class="track-overview" aria-label="عرض مسارات الفيديو والصوت"></div>
+        <section id="overlayEditor" class="overlay-editor" hidden>
+          <div class="overlay-editor-heading"><b id="overlayEditorTitle">تحرير طبقة فيديو</b><button type="button" id="overlayRemove" class="text-action">حذف الطبقة</button></div>
+          <div class="overlay-editor-grid">
+            <label class="range-setting" for="overlayStart"><span>موضع البداية</span><output id="overlayStartValue">0.0 ث</output><input id="overlayStart" type="range" min="0" max="180" step="0.1" value="0"></label>
+            <label class="range-setting" for="overlayDuration"><span>مدة الطبقة</span><output id="overlayDurationValue">3.0 ث</output><input id="overlayDuration" type="range" min="0.7" max="60" step="0.1" value="3"></label>
+            <label class="range-setting" for="overlayX"><span>الموضع الأفقي</span><output id="overlayXValue">62%</output><input id="overlayX" type="range" min="-90" max="90" step="1" value="62"></label>
+            <label class="range-setting" for="overlayY"><span>الموضع الرأسي</span><output id="overlayYValue">-62%</output><input id="overlayY" type="range" min="-90" max="90" step="1" value="-62"></label>
+            <label class="range-setting" for="overlayScale"><span>حجم الطبقة</span><output id="overlayScaleValue">45%</output><input id="overlayScale" type="range" min="15" max="80" step="1" value="45"></label>
+            <label class="range-setting" for="overlayOpacity"><span>الشفافية</span><output id="overlayOpacityValue">94%</output><input id="overlayOpacity" type="range" min="10" max="100" step="1" value="94"></label>
+          </div>
+          <small class="overlay-editor-note">يمكنك سحب كتلة V2 أو V3 داخل المسار لتغيير توقيتها، ثم ضبط الموضع والحجم والشفافية هنا.</small>
+        </section>''','overlay editor panel')
+HTML.write_text(h)
+
+# Add script reference for the FX engine.
+h=HTML.read_text()
+h=replace_once(h,'  <script src="ai-suite-engine.js"></script>','  <script src="ai-suite-engine.js"></script>\n  <script src="cinema-fx-engine.js"></script>','load cinema FX engine')
+HTML.write_text(h)
+
+# 5) CSS for effect controls, selected clips and touch-friendly editing.
+c=CSS.read_text()+r'''
+
+/* ClipForge 0.9 — cinematic FX and direct multitrack editing */
+.cinema-fx-controls{margin-top:10px}.cinema-fx-controls select{min-width:0;width:100%;border:1px solid var(--line);border-radius:10px;background:#171a25;color:#f2eee7;padding:10px;font:inherit;font-size:10px}
+.overlay-editor{margin-top:12px;padding:12px;border:1px solid rgba(190,148,255,.24);border-radius:13px;background:rgba(82,60,125,.09)}.overlay-editor[hidden]{display:none}.overlay-editor-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}.overlay-editor-heading b{font-size:11px;color:#e5d6ff}.overlay-editor-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.overlay-editor-grid .range-setting{min-width:0}.overlay-editor-grid input{width:100%;accent-color:var(--purple)}.overlay-editor-note{display:block;color:var(--muted);font-size:9px;line-height:1.6;margin-top:8px}.track-block.overlay{touch-action:pan-y;user-select:none}.track-block.overlay.selected{outline:2px solid #d6bdff;outline-offset:1px;background:linear-gradient(135deg,rgba(174,132,244,.78),rgba(83,67,133,.78))}.track-block.overlay.dragging{z-index:4;opacity:.86}.media-track-actions{display:flex;gap:4px;grid-column:2/-1;justify-content:flex-end}.media-track-actions button{border:1px solid rgba(190,148,255,.28);background:rgba(137,101,197,.12);color:#e5d6ff;border-radius:6px;padding:4px 7px;font:inherit;font-size:9px}.media-item{grid-template-columns:36px minmax(0,1fr) auto}.media-item .media-info{min-width:0}.media-item .remove-media{grid-column:3;grid-row:1}.media-item .media-track-actions{grid-column:2/4;justify-content:flex-start}.track-row .track-label{font-variant-numeric:tabular-nums}
+@media(max-width:430px){.overlay-editor-grid{grid-template-columns:1fr}.media-track-actions{grid-column:1/-1}.media-item .remove-media{grid-column:3;grid-row:1}}
+'''
+CSS.write_text(c)
+
+# 6) App behavior: source-media overlays, free-position editor, draggable tracks, FX, AI temporal evidence, audio offset.
+a=APP.read_text()
+a=a.replace("videoTracks: {2: [], 3: []}, voiceover: null,", "videoTracks: {2: [], 3: []}, selectedOverlay: null, voiceover: null, cinemaFx: {preset:'none',intensity:45},")
