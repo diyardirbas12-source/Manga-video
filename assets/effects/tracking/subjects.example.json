@@ -1,11 +1,11 @@
 {
   "subjects": [
     {
-      "name": "person_a",
+      "name": "bride",
       "bbox": [0.18, 0.12, 0.28, 0.78]
     },
     {
-      "name": "person_b",
+      "name": "groom",
       "bbox": [0.54, 0.12, 0.28, 0.78]
     }
   ]
