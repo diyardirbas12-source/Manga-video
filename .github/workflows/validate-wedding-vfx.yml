@@ -1,0 +1,43 @@
+name: Validate wedding VFX pipeline
+
+on:
+  push:
+    paths:
+      - "scripts/generate_vfx_textures.py"
+      - "scripts/track_vfx_subjects.py"
+      - "scripts/render_vfx_overlay.py"
+      - "scripts/composite_vfx.py"
+      - "assets/effects/tracking/*.json"
+      - ".github/workflows/validate-wedding-vfx.yml"
+  pull_request:
+    paths:
+      - "scripts/generate_vfx_textures.py"
+      - "scripts/track_vfx_subjects.py"
+      - "scripts/render_vfx_overlay.py"
+      - "scripts/composite_vfx.py"
+      - "assets/effects/tracking/*.json"
+      - ".github/workflows/validate-wedding-vfx.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  syntax-and-config:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Compile all Python entry points
+        run: |
+          set -euo pipefail
+          python -m py_compile \
+            scripts/generate_vfx_textures.py \
+            scripts/track_vfx_subjects.py \
+            scripts/render_vfx_overlay.py \
+            scripts/composite_vfx.py
+      - name: Validate tracking JSON
+        run: |
+          set -euo pipefail
+          python -m json.tool assets/effects/tracking/subjects.example.json >/dev/null
