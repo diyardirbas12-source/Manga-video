@@ -47,7 +47,7 @@ def textured_glow_material(image_path):
     image = nodes.new("ShaderNodeTexImage")
     image.image = bpy.data.images.load(str(image_path), check_existing=True)
     image.extension = "CLIP"
-    separate = nodes.new("ShaderNodeSeparateRGB")
+    separate = nodes.new("ShaderNodeSeparateColor") if "ShaderNodeSeparateColor" in bpy.types.ShaderNode.bl_rna_get_subclass_py.__self__ else nodes.new("ShaderNodeSeparateRGB")
     transparent = nodes.new("ShaderNodeBsdfTransparent")
     emission = nodes.new("ShaderNodeEmission")
     emission.inputs["Color"].default_value = (1.0, 0.48, 0.12, 1.0)
@@ -123,7 +123,7 @@ def main():
     scene.render.film_transparent = True
     scene.render.image_settings.color_depth = "8"
     scene.render.resolution_percentage = 100
-    scene.render.filepath = str(out / "frame_")
+    scene.render.filepath = str(out / "frame_######")
     scene.render.use_file_extension = True
     scene.render.image_settings.compression = 15
     scene.render.use_compositing = True
