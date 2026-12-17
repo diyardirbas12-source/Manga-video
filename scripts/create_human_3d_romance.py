@@ -564,6 +564,23 @@ area_light("Cool right facade wash", (7.6, -1.0, 7.5), 1650, (0.45, 0.62, 1.0), 
 area_light("Distant street fill", (0.0, 16.0, 10.0), 1350, (0.38, 0.50, 0.72), 10.0, (0.0, 8.0, 1.0))
 area_light("Warm character rim", (0.5, 2.8, 4.5), 1050, (1.0, 0.50, 0.28), 3.0, (0.2, 0.0, 1.2))
 
+# EEVEE shadow-atlas optimization:
+# The imported city assets contain thousands of shadow casters. Keeping every
+# area/point light shadow-enabled exhausts the shadow atlas and makes CPU
+# rendering impractically slow. Preserve one key shadow source; keep the other
+# practical/fill lights as illumination only.
+for light_obj in [obj for obj in scene.objects if obj.type == "LIGHT"]:
+    if hasattr(light_obj.data, "use_shadow"):
+        light_obj.data.use_shadow = (light_obj.name == "Large cool sky key")
+    if hasattr(light_obj.data, "use_contact_shadow"):
+        light_obj.data.use_contact_shadow = (light_obj.name == "Large cool sky key")
+
+# Rain streaks are atmospheric highlights, not meaningful shadow casters.
+for rain_obj in [obj for obj in scene.objects if obj.name.startswith("Animated rain streak")]:
+    if hasattr(rain_obj, "visible_shadow"):
+        rain_obj.visible_shadow = False
+
+
 # Three deliberate camera setups with hard editorial cuts.
 def make_camera(name, loc, target, lens):
     bpy.ops.object.camera_add(location=loc)
