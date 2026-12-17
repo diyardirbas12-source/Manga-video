@@ -144,6 +144,17 @@ jobs:
           test -f "$CLIPFORGE_PROJECT/app/src/main/assets/www/ai-suite-engine.js"
           echo "CLIPFORGE_ARCHIVE=$ARCHIVE" >> "$GITHUB_ENV"
 
+      - name: Fix Media3 compositor API package and Kotlin override contract
+        working-directory: ${{ runner.temp }}/clipforge-source/ClipForge_AI_Android
+        run: |
+          set -euo pipefail
+          MAIN="app/src/main/java/com/clipforge/ai/MainActivity.kt"
+          sed -i 's/import androidx.media3.effect.OverlaySettings/import androidx.media3.common.OverlaySettings/' "$MAIN"
+          sed -i 's/inputSizes:List<Size>/inputSizes:MutableList<Size>/' "$MAIN"
+          grep -F 'import androidx.media3.common.OverlaySettings' "$MAIN"
+          grep -F 'override fun getOutputSize(inputSizes:MutableList<Size>):Size' "$MAIN"
+          ! grep -F 'import androidx.media3.effect.OverlaySettings' "$MAIN"
+
       - name: JavaScript syntax and unit tests
         working-directory: ${{ runner.temp }}/clipforge-source/ClipForge_AI_Android
         run: |
