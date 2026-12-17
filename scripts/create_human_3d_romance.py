@@ -742,3 +742,5 @@ if duration < 29.5:
     raise RuntimeError(f"Unexpected output duration: {duration}")
 print("VIDEO_PROBE", probe.stdout)
 print("CINEMATIC_FILM_CREATED", OUT, os.path.getsize(OUT), "duration", duration)
+
+# Full cinematic MP4 render trigger: 2026-12-17
