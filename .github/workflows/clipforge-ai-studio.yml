@@ -1,4 +1,4 @@
-name: ClipForge AI Studio 0.9.1 Android
+name: ClipForge AI Studio 0.10.0 Android
 
 on:
   push:
@@ -13,12 +13,12 @@ permissions:
   contents: read
 
 concurrency:
-  group: clipforge-091-${{ github.ref }}
+  group: clipforge-0100-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   build-debug-apk:
-    name: Validate, test and build ClipForge 0.9.1
+    name: Validate, test and build ClipForge 0.10.0
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
@@ -72,15 +72,16 @@ jobs:
           test -f "$PROJECT/app/src/main/java/com/clipforge/ai/MainActivity.kt"
           echo "CLIPFORGE_PROJECT=$PROJECT" >> "$GITHUB_ENV"
 
-      - name: Apply integrated 0.9.1 upgrade
+      - name: Apply integrated 0.10.0 upgrade
         shell: bash
         run: |
           set -euo pipefail
-          cat clipforge-ai-studio/upgrade-v090/part-*.pyfrag > "$RUNNER_TEMP/upgrade_v091.py"
+          cat clipforge-ai-studio/upgrade-v090/part-*.pyfrag > "$RUNNER_TEMP/upgrade_v100.py"
+          cat clipforge-ai-studio/upgrade-v090/part-12-xz-*.b64 | tr -d '\r\n ' | base64 --decode | xz -dc >> "$RUNNER_TEMP/upgrade_v100.py"
           python - <<'PY'
           from pathlib import Path
           import os
-          p=Path(os.environ['RUNNER_TEMP'])/'upgrade_v091.py'
+          p=Path(os.environ['RUNNER_TEMP'])/'upgrade_v100.py'
           lines=p.read_text(encoding='utf-8').splitlines()
           for n in range(536, min(548, len(lines)+1)):
               print('UPGRADE_LINE_%d: %r' % (n, lines[n-1]))
@@ -91,11 +92,11 @@ jobs:
               print('OFFENDING_LINE: %r' % lines[error.lineno-1])
               raise
           PY
-          python -m py_compile "$RUNNER_TEMP/upgrade_v091.py"
-          python "$RUNNER_TEMP/upgrade_v091.py" "$CLIPFORGE_PROJECT"
+          python -m py_compile "$RUNNER_TEMP/upgrade_v100.py"
+          python "$RUNNER_TEMP/upgrade_v100.py" "$CLIPFORGE_PROJECT"
           test -s "$CLIPFORGE_PROJECT/app/src/main/assets/www/cinema-fx-engine.js"
-          grep -F 'versionCode = 11' "$CLIPFORGE_PROJECT/app/build.gradle.kts"
-          grep -F 'versionName = "0.9.1"' "$CLIPFORGE_PROJECT/app/build.gradle.kts"
+          grep -F 'versionCode = 12' "$CLIPFORGE_PROJECT/app/build.gradle.kts"
+          grep -F 'versionName = "0.10.0"' "$CLIPFORGE_PROJECT/app/build.gradle.kts"
           grep -F 'Triple<Long,Long,JSONObject>' "$CLIPFORGE_PROJECT/app/src/main/java/com/clipforge/ai/MainActivity.kt"
 
       - name: Check JavaScript syntax and run all unit tests
@@ -108,11 +109,13 @@ jobs:
           node --check app/src/main/assets/www/scene-intelligence.js
           node --check app/src/main/assets/www/ai-suite-engine.js
           node --check app/src/main/assets/www/cinema-fx-engine.js
+          node --check app/src/main/assets/www/motion-engine.js
           node --check app/src/main/assets/www/app.js
           node --test app/src/main/assets/www/test/editor-core.test.cjs
           node --test app/src/main/assets/www/test/scene-intelligence.test.cjs
           node --test app/src/main/assets/www/test/ai-suite.test.cjs
           node --test app/src/main/assets/www/test/cinema-fx.test.cjs
+          node --test app/src/main/assets/www/test/motion-engine.test.cjs
 
       - name: Validate Android release contract and XML
         shell: bash
@@ -142,16 +145,16 @@ jobs:
           "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs "$APK"
           "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$APK" | tee "$RUNNER_TEMP/clipforge-badging.txt"
           grep -F "package: name='com.clipforge.ai.debug'" "$RUNNER_TEMP/clipforge-badging.txt"
-          grep -F "versionCode='11'" "$RUNNER_TEMP/clipforge-badging.txt"
-          grep -F "versionName='0.9.1-debug'" "$RUNNER_TEMP/clipforge-badging.txt"
+          grep -F "versionCode='12'" "$RUNNER_TEMP/clipforge-badging.txt"
+          grep -F "versionName='0.10.0-debug'" "$RUNNER_TEMP/clipforge-badging.txt"
           ls -lh "$APK"
           sha256sum "$APK"
 
-      - name: Package verified 0.9.1 source
+      - name: Package verified 0.10.0 source
         shell: bash
         run: |
           set -euo pipefail
-          ARCHIVE="$RUNNER_TEMP/ClipForge_AI_Studio_0.9.1_Source.tar.xz"
+          ARCHIVE="$RUNNER_TEMP/ClipForge_AI_Studio_0.10.0_Source.tar.xz"
           tar -cJf "$ARCHIVE" -C "$RUNNER_TEMP/clipforge-source" ClipForge_AI_Android
           xz -t "$ARCHIVE"
           test -s "$ARCHIVE"
@@ -161,7 +164,7 @@ jobs:
       - name: Upload installable debug APK
         uses: actions/upload-artifact@v4
         with:
-          name: ClipForge-AI-Studio-0.9.1-APK
+          name: ClipForge-AI-Studio-0.10.0-APK
           path: ${{ runner.temp }}/clipforge-source/ClipForge_AI_Android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 30
@@ -169,7 +172,7 @@ jobs:
       - name: Upload complete source archive
         uses: actions/upload-artifact@v4
         with:
-          name: ClipForge-AI-Studio-0.9.1-Source
-          path: ${{ runner.temp }}/ClipForge_AI_Studio_0.9.1_Source.tar.xz
+          name: ClipForge-AI-Studio-0.10.0-Source
+          path: ${{ runner.temp }}/ClipForge_AI_Studio_0.10.0_Source.tar.xz
           if-no-files-found: error
           retention-days: 30
