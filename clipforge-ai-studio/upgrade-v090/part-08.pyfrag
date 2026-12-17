@@ -1,0 +1,80 @@
+  assert.ok(result.warnings.some(x => x.includes('Canvas')));
+});
+'''
+  test_ai.write_text(ts)
+
+fx_test=WEB/'test/cinema-fx.test.cjs'
+if not fx_test.exists():
+  fx_test.write_text(r'''const test = require('node:test');
+const assert = require('node:assert/strict');
+require('../cinema-fx-engine.js');
+const fx = globalThis.ClipForgeCinemaFX;
+
+test('exposes a stable offline set of cinematic effect presets', () => {
+  assert.ok(fx);
+  assert.equal(fx.version, '1.0.0');
+  assert.ok(fx.presets.some(x => x.id === 'anamorphic'));
+  assert.ok(fx.presets.some(x => x.id === 'dust'));
+});
+
+test('draw safely ignores disabled effects and renders each supported preset', () => {
+  const gradient = { addColorStop() {} };
+  const ctx = { save(){}, restore(){}, fillRect(){}, beginPath(){}, arc(){}, fill(){}, createRadialGradient(){return gradient;}, createLinearGradient(){return gradient;}, set globalCompositeOperation(v){}, set fillStyle(v){}, set strokeStyle(v){}, set globalAlpha(v){}, set filter(v){} };
+  assert.doesNotThrow(() => fx.draw(ctx, 640, 360, 'none', 0, 0));
+  for (const preset of fx.presets) assert.doesNotThrow(() => fx.draw(ctx, 640, 360, preset.id, 60, 2));
+});
+''', encoding='utf-8')
+
+# Update release validator contract to check the complete 0.9 surface.
+validator=ROOT/'scripts/validate-release.py'
+v=validator.read_text()
+v=v.replace(r'versionCode\s*=\s*9\b', r'versionCode\s*=\s*10\b').replace('versionCode 9','versionCode 10')
+v=v.replace(r'versionName\s*=\s*"0\.8\.0"', r'versionName\s*=\s*"0\.9\.0"').replace('versionName 0.8.0','versionName 0.9.0')
+v=v.replace('"voiceoverVolume", "audioFadeDuration"', '"voiceoverVolume", "audioFadeDuration", "voiceoverOffset", "cinemaFxPreset", "cinemaFxIntensity", "overlayEditor", "overlayStart", "overlayX", "overlayY", "overlayScale", "overlayOpacity"')
+v=v.replace('require(parser.script_order.index("editor-core.js") < parser.script_order.index("app.js"), "Editor core must load before app.js")', 'require(parser.script_order.index("editor-core.js") < parser.script_order.index("app.js") and parser.script_order.index("cinema-fx-engine.js") < parser.script_order.index("app.js"), "Editor core and cinema FX must load before app.js")')
+v=v.replace('clipforge-mobile-v44', 'clipforge-mobile-v45')
+v=v.replace('>= 16, "At least sixteen JS core tests are required"', '>= 18, "At least eighteen JS core tests are required"')
+v=v.replace('"0.8.0" in ai_suite_js', '"0.9.0" in ai_suite_js').replace('"buildWeddingStoryboard" in ai_suite_js and "estimateExport" in ai_suite_js', '"analyzeTemporalSamples" in ai_suite_js and "buildWeddingStoryboard" in ai_suite_js and "estimateExport" in ai_suite_js and "complexCanvasEffects" in ai_suite_js')
+v=v.replace('"voiceoverUri" in renderer_js, "Multi-track video, story and voiceover export integration is missing"', '"voiceoverUri" in renderer_js and "voiceoverOffsetMs" in renderer_js and "ClipForgeCinemaFX.draw" in renderer_js and "placeTrackClip" in renderer_js and "positionX" in renderer_js, "0.9 multi-track transforms, cinematic FX or voiceover sync are missing"')
+v=v.replace('"getOverlaySettings" in source, "Native V2/V3 video compositor is missing"', '"getOverlaySettings" in source and "Triple<Long,Long,JSONObject>" in source and \'transform.optDouble("scale"\' in source, "Native V2/V3 transform compositor is missing"')
+v=v.replace('require("scene-intelligence.js" in html, "Scene intelligence script is not loaded by the editor")', 'require("scene-intelligence.js" in html, "Scene intelligence script is not loaded by the editor")\nrequire("cinema-fx-engine.js" in html and (WEB / "cinema-fx-engine.js").is_file(), "Cinema FX engine is missing from the offline editor")\nrequire((WEB / "test/cinema-fx.test.cjs").is_file(), "Cinema FX engine tests are missing")')
+validator.write_text(v)
+
+# Clear Arabic documentation for the exact release and its verified limitations.
+readme.write_text('''# ClipForge AI Studio — Android 0.9.0
+
+محرر فيديو محلي للهواتف بواجهة عربية، وخط زمني متعدد المسارات، ومحرك مؤثرات Canvas، وتصدير Android عبر Media3. لا يرفع ملفات الفيديو أو الصوت إلى خادم.
+
+## ما أُضيف في 0.9.0
+
+- **محرك مؤثرات سينمائية مستقل:** سينمائي متكامل، تسرّب ضوئي، وهج عدسة أنامورفي، حبيبات فيلم، غبار وجسيمات، تظليل عدسة، وتوهج حالم. يمكن اختيار المؤثر وضبط شدته ومعاينته. المؤثرات مرسومة محلياً على Canvas ولا تحتاج اتصالاً بالإنترنت.
+- **تحرير طبقات V2 وV3:** إضافة ملف فيديو مستقل من قائمة الوسائط إلى أحد المسارين، وتحريك كتلة المقطع زمنياً بالسحب، وضبط بداية الطبقة ومدتها وموقعها الأفقي والرأسي وحجمها وشفافيتها. يمنع المحرر تداخل المقاطع داخل المسار الواحد، ويتحقق من الحدود قبل حفظ المشروع.
+- **مركّب Media3 للطبقات:** يحفظ بيانات التحويل لكل مقطع ويطبق الموضع والحجم والشفافية عند التصدير الأصلي. عند تفعيل المؤثرات العامة المتقدمة يستخدم التطبيق مسار Canvas كي تبقى المؤثرات ضمن الرندر.
+- **مزامنة A3:** يمكن تحديد موضع بدء التعليق الصوتي بالثواني. يحفظ التطبيق الإزاحة في المشروع ويطبقها كفجوة زمنية في تسلسل الصوت الأصلي، أو بتأخير تشغيل عنصر الصوت في مسار Canvas.
+- **تحليل زمني محلي:** يجمع عينات الإطارات مع مؤشرات الحدة والتعريض والتباين والحركة، ويربطها بأقرب تصنيفات ML Kit المتاحة لتقدير ثبات المشهد وتغير الفئات. تدخل النتيجة في ترتيب اللقطات مع فحص الجودة.
+- **تصدير متكيف:** عند الحاجة إلى رندر Canvas للمؤثرات المركبة، يوصي التطبيق تلقائياً بحد أقصى 720p/24 FPS. ويستمر فحص الذاكرة والمساحة وحجم المشروع وعدد الطبقات.
+
+## الوظائف الموجودة
+
+- قص المقاطع وإعادة ترتيبها وتكرارها وحذفها ومعاينة كل لقطة.
+- اقتراح تسلسل زفاف من فصول: التفاصيل والمكان والاستعداد والمراسم والعروسان والاحتفال والرقص. يجب مراجعة التسلسل يدوياً قبل التسليم.
+- مسارات الفيديو V1 وV2 وV3، والصوت A1 وA2 وA3، مع مزج مستويات الصوت وتلاشي الدخول والخروج في مسار Media3.
+- حفظ المشروع محلياً مع مراجع الوسائط والتوقيتات والإعدادات، والتحقق من صلاحيات الوصول قبل تأكيد الحفظ.
+- تصدير MP4 محلياً عبر Media3 Transformer عندما تسمح مصادر الوسائط والإعدادات بذلك، وحفظ الناتج في `Movies/ClipForge`.
+
+## حدود معروفة يجب عدم تجاهلها
+
+- محرك الذكاء الاصطناعي تحليل محلي لإطارات ثابتة وعلامات ML Kit وقواعد جودة؛ ليس نموذجاً متخصصاً يفهم الفيديو كاملاً أو ينشئ محتوى.
+- محرك FX الحالي مؤثرات مرسومة برمجياً على Canvas. لا يدعم بعد استيراد ملفات LUT/OFX أو مؤثرات Blender أو أقنعة متحركة من ملفات خارجية.
+- معاينة محرر الخط الزمني تعرض اللقطة المحددة؛ المعاينة الكاملة لتركيب V2/V3 والمؤثرات المتحركة ما زالت أقل اكتمالاً من شاشة معاينة مركبة إطاراً بإطار. يجب فحص الناتج بعد التصدير.
+- مسار Canvas يعتمد على دعم MediaRecorder في إصدار WebView، لذلك قد ينتج MP4 أو WebM بحسب الجهاز. مسار Media3 هو المفضل لملفات MP4، لكنه لا يرندر مؤثرات Canvas العامة.
+- التصدير الأصلي لا يضمن إمكان ترميز كل صيغة مصدر على كل جهاز Android. يلزم اختبار فيديو حقيقي وصوت وطبقات على الهاتف المستهدف.
+- لم يُجر اختبار ميداني فعلي على Infinix HOT 60i في بيئة البناء؛ نجاح بناء APK والاختبارات الآلية لا يثبت الأداء الحراري أو سرعة الرندر على ذلك الهاتف.
+
+## متطلبات البناء
+
+- JDK 17، Gradle 8.13، Android Gradle Plugin 8.11.1، Kotlin Gradle Plugin 2.2.21.
+- Android SDK 36 للبناء، والحد الأدنى لتشغيل التطبيق Android 10 / API 29.
+''', encoding='utf-8')
+
+print('ClipForge 0.9.0 integrated patch set applied')
