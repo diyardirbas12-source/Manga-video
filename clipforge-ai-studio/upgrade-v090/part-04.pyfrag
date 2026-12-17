@@ -1,0 +1,71 @@
+new="const voice=state.voiceover?`<span class=\"track-audio-fill voice\" style=\"left:${Math.min(100,(Number(state.voiceover.offset)||0)/total*100).toFixed(2)}%;width:${Math.max(0,100-Math.min(100,(Number(state.voiceover.offset)||0)/total*100)).toFixed(2)}%\">A3 · التعليق الصوتي · يبدأ ${fmtTime(state.voiceover.offset||0)}</span>`:'<span class=\"track-empty\">لم تتم إضافة تعليق صوتي</span>'";
+a=replace_once(a,old,new,'position voiceover audio lane')
+# Update overview event click and drag handling (replace click listener)
+old="""  $('trackOverview').addEventListener('click',e=>{
+    const block=e.target.closest('[data-remove-trackclip]');if(!block)return;
+    const [lane,index]=block.dataset.removeTrackclip.split(':').map(Number);
+    if(state.videoTracks[lane]?.[index]){state.videoTracks[lane].splice(index,1);resetResult();renderTimelineEditor();scheduleProjectSnapshot();}
+  });"""
+new=r'''  function selectOverlay(trackId,index){
+    const clip=state.videoTracks[trackId]?.[index];if(!clip)return;
+    state.selectedOverlay={trackId,index};$('overlayEditor').hidden=false;$('overlayEditorTitle').textContent=`تحرير V${trackId} · ${clip.source||clip.file?.name||'طبقة فيديو'}`;
+    const fields={overlayStart:Number(clip.timelineStart)||0,overlayDuration:Number(clip.duration)||.7,overlayX:Number(clip.positionX??(trackId===2?62:-62)),overlayY:Number(clip.positionY??(trackId===2?-62:62)),overlayScale:Number(clip.scale)||45,overlayOpacity:Math.round(Number(clip.opacity??1)*100)};
+    Object.entries(fields).forEach(([id,value])=>{const el=$(id);el.value=String(value);$(id+'Value').textContent=(id==='overlayStart'||id==='overlayDuration'?Number(value).toFixed(1)+' ث':String(value)+(id==='overlayOpacity'||id==='overlayScale'||id==='overlayX'||id==='overlayY'?'%':''));});
+  }
+  $('trackOverview').addEventListener('click',e=>{const block=e.target.closest('[data-trackclip]');if(!block)return;const [lane,index]=block.dataset.trackclip.split(':').map(Number);selectOverlay(lane,index);updateTrackOverview();});
+  $('overlayRemove').addEventListener('click',()=>{const sel=state.selectedOverlay;if(!sel)return;state.videoTracks[sel.trackId].splice(sel.index,1);state.selectedOverlay=null;$('overlayEditor').hidden=true;resetResult();renderTimelineEditor();scheduleProjectSnapshot();});
+  const overlayFields={overlayStart:'timelineStart',overlayDuration:'duration',overlayX:'positionX',overlayY:'positionY',overlayScale:'scale',overlayOpacity:'opacity'};
+  Object.entries(overlayFields).forEach(([id,key])=>$(id).addEventListener('change',()=>{
+    const sel=state.selectedOverlay,clip=sel?state.videoTracks[sel.trackId]?.[sel.index]:null;if(!clip)return;
+    let value=Number($(id).value);if(key==='opacity')value/=100;
+    const total=state.selected.reduce((sum,x)=>sum+x.duration,0);
+    if(key==='timelineStart'){const placed=EditorCore.placeTrackClip(state.videoTracks[sel.trackId],clip,value,total);if(placed===null){toast('هذا التوقيت يتداخل مع طبقة أخرى أو يتجاوز نهاية V1.');$(id).value=String(clip.timelineStart);return;}value=placed;}
+    if(key==='duration'){value=Math.max(.7,Math.min(value,Number(clip.durationSource)-Number(clip.start),total-(Number(clip.timelineStart)||0)));const test=EditorCore.placeTrackClip(state.videoTracks[sel.trackId],{duration:value},clip.timelineStart,total);if(test===null){toast('المدة الجديدة تتداخل مع طبقة أخرى.');$(id).value=String(clip.duration);return;}}
+    clip[key]=value;
+    if(key==='timelineStart')state.videoTracks[sel.trackId].sort((a,b)=>a.timelineStart-b.timelineStart);
+    const newIndex=state.videoTracks[sel.trackId].indexOf(clip);state.selectedOverlay={trackId:sel.trackId,index:newIndex};resetResult();renderTimelineEditor();selectOverlay(sel.trackId,newIndex);scheduleProjectSnapshot();
+  }));
+  let trackDrag=null;
+  $('trackOverview').addEventListener('pointerdown',e=>{
+    const block=e.target.closest('[data-trackclip]');if(!block)return;const [trackId,index]=block.dataset.trackclip.split(':').map(Number);const clip=state.videoTracks[trackId]?.[index];if(!clip)return;
+    trackDrag={block,trackId,index,clip,startX:e.clientX,initial:Number(clip.timelineStart)||0,lane:block.parentElement,total:timelineTotal()};block.classList.add('dragging');block.setPointerCapture?.(e.pointerId);e.preventDefault();
+  });
+  $('trackOverview').addEventListener('pointermove',e=>{if(!trackDrag)return;const delta=(e.clientX-trackDrag.startX)/Math.max(1,trackDrag.lane.clientWidth)*trackDrag.total;const next=Math.max(0,Math.min(trackDrag.total-trackDrag.clip.duration,trackDrag.initial+delta));trackDrag.block.style.left=(next/Math.max(.1,trackDrag.total)*100)+'%';});
+  $('trackOverview').addEventListener('pointerup',e=>{if(!trackDrag)return;const d=trackDrag;trackDrag=null;d.block.classList.remove('dragging');const delta=(e.clientX-d.startX)/Math.max(1,d.lane.clientWidth)*d.total;const wanted=Math.max(0,Math.min(d.total-d.clip.duration,d.initial+delta));const placed=EditorCore.placeTrackClip(state.videoTracks[d.trackId],d.clip,wanted,d.total);if(placed===null)toast('لم يُنقل المقطع لأن موضعه يتداخل مع طبقة أخرى.');else{d.clip.timelineStart=placed;state.videoTracks[d.trackId].sort((a,b)=>a.timelineStart-b.timelineStart);state.selectedOverlay={trackId:d.trackId,index:state.videoTracks[d.trackId].indexOf(d.clip)};resetResult();renderTimelineEditor();selectOverlay(d.trackId,state.selectedOverlay.index);scheduleProjectSnapshot();}});
+  $('trackOverview').addEventListener('pointercancel',()=>{if(trackDrag){trackDrag.block.classList.remove('dragging');trackDrag=null;renderTimelineEditor();}});'''
+a=replace_once(a,old,new,'replace overlay delete with editor and drag')
+# Voiceover add default offset and render label
+old="state.voiceover={file:f,url:URL.createObjectURL(f),nativeUri:nativeUri||null,offset:0};"
+new="state.voiceover={file:f,url:URL.createObjectURL(f),nativeUri:nativeUri||null,offset:0};$('voiceoverOffset').value='0';$('voiceoverOffsetValue').textContent='0.0 ث';"
+a=replace_once(a,old,new,'initialize offset on new voiceover')
+# voiceover offset UI updates
+anchor="  $('clearVoiceover').addEventListener('click',()=>{"
+insert="""  $('voiceoverOffset').addEventListener('input',()=>{const offset=Number($('voiceoverOffset').value)||0;$('voiceoverOffsetValue').textContent=offset.toFixed(1)+' ث';if(state.voiceover)state.voiceover.offset=offset;});
+  $('voiceoverOffset').addEventListener('change',()=>{if(state.voiceover)state.voiceover.offset=Number($('voiceoverOffset').value)||0;resetResult();renderTimelineEditor();scheduleProjectSnapshot();});
+"""
+a=replace_once(a,anchor,insert+anchor,'voiceover offset events')
+# render video list handler currently one delegated listener handles remove, okay additional listener handles add.
+# Generic FX render inside drawFrame
+old="""    if(template.wedding&&window.ClipForgeWeddingFX){
+      const pack=state.weddingFxPack||WeddingFX.getPack();
+      WeddingFX.drawEffects(ctx,w,h,pack,state.weddingFx.selected,progress,index,video.currentTime||0);
+    }
+    paintOverlay"""
+new="""    if(template.wedding&&window.ClipForgeWeddingFX){
+      const pack=state.weddingFxPack||WeddingFX.getPack();
+      WeddingFX.drawEffects(ctx,w,h,pack,state.weddingFx.selected,progress,index,video.currentTime||0);
+    }
+    if(window.ClipForgeCinemaFX)ClipForgeCinemaFX.draw(ctx,w,h,state.cinemaFx.preset,state.cinemaFx.intensity,video.currentTime||0);
+    paintOverlay"""
+a=replace_once(a,old,new,'apply global fx to rendered frame')
+# Use free transform in Canvas overlay renderer
+old="""        const maxW=w*.36,maxH=h*.34,rect=fitRect(player.videoWidth,player.videoHeight,maxW,maxH);
+        const margin=Math.max(12,Math.round(w*.025));
+        const x=id===2?w-margin-rect.width:margin;
+        const y=id===2?margin:h-margin-rect.height;
+        ctx.save();ctx.globalAlpha=Math.max(.15,Math.min(1,Number(clip.opacity??1)));
+        ctx.fillStyle='rgba(8,10,15,.88)';ctx.fillRect(x-4,y-4,rect.width+8,rect.height+8);
+        ctx.strokeStyle=id===2?'rgba(246,219,179,.92)':'rgba(190,205,255,.82)';ctx.lineWidth=Math.max(2,Math.round(w*.0025));ctx.strokeRect(x-3,y-3,rect.width+6,rect.height+6);
+        ctx.drawImage(player,x,y,rect.width,rect.height);ctx.restore();"""
+new="""        const baseScale=Math.max(.15,Math.min(.80,Number(clip.scale??45)/100*.8));
+        const rect=fitRect(player.videoWidth,player.videoHeight,w*.36*baseScale/.36,h*.34*baseScale/.45);
