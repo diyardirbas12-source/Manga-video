@@ -4,9 +4,8 @@ on:
   workflow_dispatch:
     inputs:
       video_file:
-        description: "Source MP4 path already stored in the repository (input/...)"
+        description: "Exact path of the wedding MP4 after uploading it into input/ (for example input/wedding.mp4)"
         required: true
-        default: "input/83334.mp4"
         type: string
       tracking_config:
         description: "JSON file with first-frame boxes for the people to track"
