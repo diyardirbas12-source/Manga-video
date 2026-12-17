@@ -4,8 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       video_file:
-        description: "Exact path of the wedding MP4 after uploading it into input/ (for example input/wedding.mp4)"
+        description: "Wedding source clip uploaded to input/; use the attached 37.57s clip"
         required: true
+        default: "input/89487.mp4"
         type: string
       tracking_config:
         description: "JSON file with first-frame boxes for the people to track"
