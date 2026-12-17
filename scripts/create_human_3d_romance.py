@@ -50,7 +50,7 @@ scene.render.use_compositing = True
 scene.render.use_sequencer = False
 if hasattr(scene, "eevee"):
     if hasattr(scene.eevee, "taa_render_samples"):
-        scene.eevee.taa_render_samples = 24 if IS_PREFLIGHT else (48 if OUTPUT_QUALITY == "720p" else 64)
+        scene.eevee.taa_render_samples = 8 if IS_PREFLIGHT else (24 if OUTPUT_QUALITY == "720p" else 48)
     if hasattr(scene.eevee, "use_gtao"):
         scene.eevee.use_gtao = True
         if hasattr(scene.eevee, "gtao_distance"):
@@ -571,7 +571,7 @@ area_light("Warm character rim", (0.5, 2.8, 4.5), 1050, (1.0, 0.50, 0.28), 3.0, 
 # practical/fill lights as illumination only.
 for light_obj in [obj for obj in scene.objects if obj.type == "LIGHT"]:
     if hasattr(light_obj.data, "use_shadow"):
-        light_obj.data.use_shadow = (light_obj.name == "Large cool sky key")
+        light_obj.data.use_shadow = False
     if hasattr(light_obj.data, "use_contact_shadow"):
         light_obj.data.use_contact_shadow = (light_obj.name == "Large cool sky key")
 
@@ -683,7 +683,7 @@ for frame, beat, actors in [
 audit_path = os.path.join(OUT_DIR, "shot-framing.json")
 with open(audit_path, "w", encoding="utf-8") as audit_file:
     json.dump(shot_audit, audit_file, ensure_ascii=False, indent=2)
-print("CINEMATIC_SCENE_AUDIT_VERSION", "1.1")
+print("CINEMATIC_SCENE_AUDIT_VERSION", "1.2")
 print("SHOT_FRAMING_AUDIT", json.dumps(shot_audit, ensure_ascii=False))
 
 scene.frame_set(1)
