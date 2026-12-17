@@ -35,7 +35,7 @@ def emission_material(name, color, strength, noise_path=None):
     if noise_path is not None:
         texcoord = nodes.new("ShaderNodeTexCoord")
         image = nodes.new("ShaderNodeTexImage")
-        image.image = bpy.data.images.load(str(noise_path), check_existing=True)
+        image.image = bpy.data.images.load(str(Path(noise_path).resolve()), check_existing=True)
         image.extension = "REPEAT"
         ramp = nodes.new("ShaderNodeValToRGB")
         ramp.color_ramp.elements[0].position = 0.0
@@ -58,7 +58,7 @@ def textured_glow_material(image_path):
     links = mat.node_tree.links
     texcoord = nodes.new("ShaderNodeTexCoord")
     image = nodes.new("ShaderNodeTexImage")
-    image.image = bpy.data.images.load(str(image_path), check_existing=True)
+    image.image = bpy.data.images.load(str(Path(image_path).resolve()), check_existing=True)
     image.extension = "CLIP"
     try:
         separate = nodes.new("ShaderNodeSeparateColor")
