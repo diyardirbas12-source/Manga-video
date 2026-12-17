@@ -41,6 +41,11 @@ jobs:
           blender --version | head -n 2
           ffmpeg -version | head -n 1
 
+      - name: Check Python syntax
+        run: |
+          set -euo pipefail
+          python3 -m py_compile scripts/generate_vfx_textures.py scripts/track_vfx_subjects.py scripts/render_vfx_overlay.py scripts/composite_vfx.py
+
       - name: Validate source and tracking configuration
         env:
           VIDEO_FILE: ${{ inputs.video_file }}
