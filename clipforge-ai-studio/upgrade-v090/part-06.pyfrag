@@ -1,0 +1,83 @@
+a=replace_once(a,old,new,'refresh FX preview on preset change')
+APP.write_text(a)
+
+# 7) Native Media3 compositor uses per-clip position/scale/opacity.
+k=KT.read_text()
+old="val intervals=ArrayList<Triple<Long,Long,Float>>()"
+new="val intervals=ArrayList<Triple<Long,Long,JSONObject>>()"
+k=replace_once(k,old,new,'native interval payload struct')
+old="intervals.add(Triple(timelineStart*1000L,laneEnd*1000L,item.optDouble(\"opacity\",if(trackId==2).94 else .88).toFloat().coerceIn(0f,1f)))"
+new="intervals.add(Triple(timelineStart*1000L,laneEnd*1000L,JSONObject().put(\"opacity\",item.optDouble(\"opacity\",if(trackId==2).94 else .88).coerceIn(0.1,1.0)).put(\"x\",item.optDouble(\"positionX\",if(trackId==2)62.0 else -62.0).coerceIn(-90.0,90.0)).put(\"y\",item.optDouble(\"positionY\",if(trackId==2)-62.0 else 62.0).coerceIn(-90.0,90.0)).put(\"scale\",item.optDouble(\"scale\",45.0).coerceIn(15.0,80.0))))"
+k=replace_once(k,old,new,'native track transform metadata')
+old="""                        val trackId=plan.first
+                        val scale=if(trackId==2).36f else .34f
+                        val x=if(trackId==2).62f else -.62f
+                        val y=if(trackId==2).62f else -.62f
+                        return StaticOverlaySettings.Builder().setScale(scale,scale).setOverlayFrameAnchor(0f,0f).setBackgroundFrameAnchor(x,y).setAlphaScale(interval.third).build()"""
+new="""                        val transform=interval.third
+                        val scale=(transform.optDouble("scale",45.0).toFloat()/100f*.8f).coerceIn(.12f,.64f)
+                        val x=(transform.optDouble("x",if(plan.first==2)62.0 else -62.0).toFloat()/100f).coerceIn(-.9f,.9f)
+                        val y=(transform.optDouble("y",if(plan.first==2)-62.0 else 62.0).toFloat()/100f).coerceIn(-.9f,.9f)
+                        return StaticOverlaySettings.Builder().setScale(scale,scale).setOverlayFrameAnchor(0f,0f).setBackgroundFrameAnchor(x,y).setAlphaScale(transform.optDouble("opacity",1.0).toFloat().coerceIn(.1f,1f)).build()"""
+k=replace_once(k,old,new,'native dynamic compositor settings')
+KT.write_text(k)
+
+# 8) Add project metadata and safe version bump.
+gradle=ROOT/'app/build.gradle.kts'
+g=gradle.read_text().replace('versionCode = 9','versionCode = 10').replace('versionName = "0.8.0"','versionName = "0.9.0"')
+gradle.write_text(g)
+
+# README refresh.
+readme=ROOT/'README_AR.md'
+r=readme.read_text()
+r=r.replace('ClipForge AI Studio — Android 0.8.0','ClipForge AI Studio — Android 0.9.0')
+r=r.replace('versionName = "0.8.0"','versionName = "0.9.0"')
+r += r"""
+
+## ما الجديد في 0.9.0
+
+- **محرك مؤثرات سينمائية عام:** تسرّب ضوئي، وهج عدسة، حبيبات فيلم، غبار وجسيمات، تظليل عدسة وتوهج حالم، مع تحكم بالشدة ومعاينة قبل التصدير. يعمل محلياً دون إرسال المصادر إلى خادم.
+- **تحرير حر لطبقات V2/V3:** إضافة ملف فيديو مستقل مباشرة إلى المسار، وتغيير موضعه على الخط الزمني بالسحب، وضبط X/Y والحجم والشفافية والمدة. يدعم التصدير الأصلي Media3 إعدادات التحويل والموضع، بينما المؤثرات الرسومية المتقدمة تستخدم مسار Canvas المتوافق.
+- **مزامنة التعليق الصوتي:** يمكن إزاحة A3 إلى موضع محدد على الخط الزمني، ويحفظ المشروع توقيت البدء ويطبقه في التصدير الأصلي ومسار Canvas.
+- **تحليل زمني محلي أعمق:** يدمج تقييم الحدة والتعريض والحركة وثبات المشهد وتغير الفئات مع مؤشرات ML Kit، ثم يستخدمها في ترتيب اللقطات. لا يزال تحليلاً محلياً لإطارات الفيديو وليس نموذج فهم فيديو توليدياً.
+- **تصدير متكيف:** يواصل فحص الذاكرة والتخزين وعدد المسارات، ويخفض الدقة ومعدل الإطارات عند ضغط الموارد. لا يمكن اعتماد الأداء النهائي على الهاتف من دون اختبار فعلي على الجهاز.
+
+## حدود معروفة
+
+- المؤثرات الرسومية العامة المتقدمة تمر عبر WebView/Canvas عند التصدير كي تطابق المعاينة؛ يعتمد نوع الملف النهائي على دعم MediaRecorder في إصدار WebView والجهاز، وقد يكون WebM بدلاً من MP4. التصدير الأصلي Media3 يبقى المسار الأفضل عندما لا تتطلب الإعدادات مؤثرات Canvas.
+- معاينة المقاطع الفردية تظل لمصدر V1؛ معاينة تركيب الطبقات كاملة تكون في التصدير، ولا تعادل بعد شاشة معاينة زمنية مركبة كاملة.
+- لا يوجد اختبار ميداني آلي موثوق لهاتف Infinix HOT 60i في بيئة البناء؛ يجب اختبار تثبيت وتشغيل وتصدير على الهاتف قبل الاستخدام المهني.
+"""
+readme.write_text(r)
+
+print('ClipForge 0.9.0 source changes applied')
+
+# 9) Tighten runtime validation and resource policy for Canvas FX.
+s=AI.read_text()
+s=replace_once(s,
+"""  function estimateExport({ quality = 720, frameRate = 30, duration = 0, totalBytes = 0, ramMb = 0, availableRamMb = 0, memoryClassMb = 0, maxHeapMb = 0, freeStorageMb = 0, clipCount = 0, overlayTrackCount = 0, audioTrackCount = 2, lowRamDevice = false } = {}) {""",
+"""  function estimateExport({ quality = 720, frameRate = 30, duration = 0, totalBytes = 0, ramMb = 0, availableRamMb = 0, memoryClassMb = 0, maxHeapMb = 0, freeStorageMb = 0, clipCount = 0, overlayTrackCount = 0, audioTrackCount = 2, lowRamDevice = false, complexCanvasEffects = false } = {}) {""",
+'canvas FX export option')
+s=replace_once(s,
+"""    if (seconds > 360 && recommendedQuality >= 1080) {
+      recommendedQuality = 720;
+      warnings.push('المشروع طويل بدقة 1080p؛ خُفضت الدقة لتقليل زمن الترميز والذاكرة.');
+    }""",
+"""    if (complexCanvasEffects) {
+      recommendedQuality = Math.min(recommendedQuality, 720);
+      recommendedFrameRate = Math.min(recommendedFrameRate, 24);
+      warnings.push('المؤثرات السينمائية المركبة تعمل عبر Canvas؛ حُدد التصدير عند 720p/24 FPS لتقليل ضغط الذاكرة على الهاتف.');
+    }
+    if (seconds > 360 && recommendedQuality >= 1080) {
+      recommendedQuality = 720;
+      warnings.push('المشروع طويل بدقة 1080p؛ خُفضت الدقة لتقليل زمن الترميز والذاكرة.');
+    }""",
+'cap heavy canvas effects')
+AI.write_text(s)
+
+# 10) Correct edge cases discovered in the integrated editor path.
+a=APP.read_text()
+a=a.replace("const localTemporal=temporalSamples.filter(sample=>sample.time>=from&&sample.time<=to).map(sample=>({...sample,category:semantic.type||majorityType||'general'}));", "const localTemporal=temporalSamples.filter(sample=>sample.time>=from&&sample.time<=to).map(sample=>{const nearest=sceneSamples.reduce((best,item)=>!best||Math.abs(item.time-sample.time)<Math.abs(best.time-sample.time)?item:best,null);const frameSemantic=nearest&&window.ClipForgeSceneIntelligence?window.ClipForgeSceneIntelligence.classifyLabels(nearest.labels||[],nearest.fallback||{}):null;return {...sample,category:frameSemantic?.type||nearest?.fallback?.type||'general'};});")
+a=a.replace("const lane=state.videoTracks[trackId],duration=Math.min(5,Math.max(.7,Number(videoItem.duration)||.7),timelineTotal());", "const lane=state.videoTracks[trackId],mainDuration=state.selected.reduce((sum,clip)=>sum+clip.duration,0),duration=Math.min(5,Math.max(.7,Number(videoItem.duration)||.7),mainDuration);\n    if(mainDuration<.7){toast('مدة الخط الزمني الرئيسي أقصر من الحد الأدنى لإضافة طبقة.');return;}")
+a=a.replace("const test=EditorCore.placeTrackClip(state.videoTracks[sel.trackId],{duration:value},clip.timelineStart,total);", "const test=EditorCore.placeTrackClip(state.videoTracks[sel.trackId].filter(item=>item!==clip),{duration:value},clip.timelineStart,total);")
+a=a.replace("let videoSource=null,videoGain=null,musicSource=null,musicGain=null,musicElement=null,voiceoverSource=null,voiceoverGain=null,voiceoverElement=null,focus={x:.5,y:.5},recorder=null;", "let videoSource=null,videoGain=null,musicSource=null,musicGain=null,musicElement=null,voiceoverSource=null,voiceoverGain=null,voiceoverElement=null,voiceoverStartTimer=null,focus={x:.5,y:.5},recorder=null;");
