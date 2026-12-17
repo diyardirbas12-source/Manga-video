@@ -41,5 +41,24 @@ jobs:
           sed -n '135,225p' "$ROOT/app/src/main/java/com/clipforge/ai/MainActivity.kt"
           echo "=== NETWORK FILTER HELPERS ==="
           grep -nE 'blockNetwork|isBundledAsset|shouldInterceptRequest|shouldOverrideUrlLoading|allowFileAccess|mixedContent|https?://' "$ROOT/app/src/main/java/com/clipforge/ai/MainActivity.kt" "$ROOT/scripts/validate-release.py" | head -n 180
+
+          echo "=== RESTORE FINAL 0.8.0 SNAPSHOT ==="
+          PACKAGE="$GITHUB_WORKSPACE/clipforge-ai-studio/package-v080"
+          cat "$PACKAGE"/part-* | tr -d '\r\n ' | base64 --decode > "$RUNNER_TEMP/ClipForge_AI_Studio_0.8.0.tar.xz"
+          xz -t "$RUNNER_TEMP/ClipForge_AI_Studio_0.8.0.tar.xz"
+          rm -rf "$RUNNER_TEMP/clipforge-v080"
+          mkdir -p "$RUNNER_TEMP/clipforge-v080"
+          tar -xJf "$RUNNER_TEMP/ClipForge_AI_Studio_0.8.0.tar.xz" -C "$RUNNER_TEMP/clipforge-v080"
+          ROOT="$RUNNER_TEMP/clipforge-v080/ClipForge_AI_Android"
+          MAIN="$ROOT/app/src/main/java/com/clipforge/ai/MainActivity.kt"
+          echo "=== FINAL KOTLIN IMPORTS ==="
+          sed -n '1,75p' "$MAIN"
+          echo "=== FINAL KOTLIN MULTITRACK OVERLAY IMPLEMENTATION ==="
+          sed -n '880,960p' "$MAIN"
+          echo "=== MEDIA3 DEPENDENCIES ==="
+          grep -nEi 'media3|transformer|effect' "$ROOT/app/build.gradle.kts" "$ROOT/gradle/libs.versions.toml" 2>/dev/null || true
+          echo "=== MEDIA3 OVERLAY SYMBOL REFERENCES ==="
+          grep -RniE 'OverlaySettings|TextureOverlay|StaticOverlay|setOverlay|VideoCompositorSettings' "$ROOT/app/src/main/java" | head -n 100
+
           echo "=== BUILD TESTS ==="
           find "$ROOT/app/src/main/assets/www" -maxdepth 3 -type f -path '*test*' -print
