@@ -105,7 +105,7 @@ world = bpy.data.worlds.new("Blue-hour city atmosphere") if not bpy.data.worlds 
 scene.world = world
 world.use_nodes = True
 world.node_tree.nodes["Background"].inputs["Color"].default_value = (0.012, 0.021, 0.04, 1)
-world.node_tree.nodes["Background"].inputs["Strength"].default_value = 0.42
+world.node_tree.nodes["Background"].inputs["Strength"].default_value = 0.62
 scene.render.film_transparent = False
 
 def cube(name, loc, scale, mat, bevel=0.0):
@@ -197,7 +197,7 @@ import_street_building(os.path.join(ENV_DIR, "city-block-corner-building.glb"),
 
 # Irregular shallow puddles add real wet-surface highlights near the actors
 # and especially around the rose hand-off point.
-water_mat = material("Shallow rainwater | dark reflective", (0.012, 0.024, 0.034), 0.095, 0.28)
+water_mat = material("Shallow rainwater | blue-gray reflective", (0.035, 0.055, 0.072), 0.18, 0.10)
 water_bs = water_mat.node_tree.nodes.get("Principled BSDF")
 if water_bs and "Coat Weight" in water_bs.inputs:
     water_bs.inputs["Coat Weight"].default_value = 0.38
@@ -593,18 +593,18 @@ def make_camera(name, loc, target, lens):
 
 # Five carefully staged shots: arrival, offer, reaction, rose insert, departure.
 # All are cut onto one render camera so every headless render uses the same edit.
-wide = make_camera("MASTER CAMERA | Arrival and edit camera", (0.15, -5.7, 2.30), (0.15, 0.0, 1.08), 54)
-medium = make_camera("REFERENCE | Intimate rose offer two-shot", (0.35, -4.7, 2.05), (0.35, 0.0, 1.12), 62)
-reaction = make_camera("REFERENCE | Woman reaction portrait", (3.05, -2.25, 1.78), (1.65, 0.02, 1.48), 72)
+wide = make_camera("MASTER CAMERA | Arrival and edit camera", (0.15, -7.2, 2.45), (0.15, 0.2, 1.12), 48)
+medium = make_camera("REFERENCE | Intimate rose offer two-shot", (0.70, -7.8, 2.25), (0.70, 0.0, 1.05), 43)
+reaction = make_camera("REFERENCE | Woman reaction portrait", (1.55, -4.6, 1.75), (1.55, 0.05, 1.28), 52)
 rose_detail = make_camera("REFERENCE | Rose and wet pavement insert", (0.8, -2.35, 0.68), (0.0, -0.56, 0.07), 76)
-final = make_camera("REFERENCE | Rose foreground and departure", (-1.1, -5.2, 2.15), (-1.15, -0.35, 0.90), 49)
+final = make_camera("REFERENCE | Rose foreground and departure", (-1.35, -8.0, 2.65), (-1.35, -0.2, 1.02), 36)
 
 for frame, label in [
     (1, "01 — Arrival"),
     (181, "02 — The offer"),
     (301, "03 — The silence"),
-    (451, "04 — The rose falls"),
-    (511, "05 — The departure"),
+    (501, "04 — The rose falls"),
+    (541, "05 — The departure"),
 ]:
     scene.timeline_markers.new(label, frame=frame)
 
@@ -624,9 +624,9 @@ def key_camera_cut(frame, source_camera, offset=(0.0, 0.0, 0.0)):
 for frame, source_camera, offset in [
     (1, wide, (0.0, 0.0, 0.0)), (180, wide, (0.18, 0.0, -0.025)),
     (181, medium, (0.0, 0.0, 0.0)), (300, medium, (0.12, 0.0, 0.0)),
-    (301, reaction, (0.0, 0.0, 0.0)), (450, reaction, (-0.08, 0.0, 0.0)),
-    (451, rose_detail, (0.0, 0.0, 0.0)), (510, rose_detail, (0.0, 0.10, 0.0)),
-    (511, final, (0.0, 0.0, 0.0)), (END, final, (0.12, 0.35, -0.04)),
+    (301, reaction, (0.0, 0.0, 0.0)), (500, reaction, (-0.08, 0.0, 0.0)),
+    (501, rose_detail, (0.0, 0.0, 0.0)), (540, rose_detail, (0.0, 0.06, 0.0)),
+    (541, final, (0.0, 0.0, 0.0)), (END, final, (0.12, 0.35, -0.04)),
 ]:
     key_camera_cut(frame, source_camera, offset)
 
