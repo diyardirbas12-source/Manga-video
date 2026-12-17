@@ -1,0 +1,52 @@
+a=a.replace("      videoWidth:Number(clip.videoWidth)||0,videoHeight:Number(clip.videoHeight)||0,storyChapter:clip.storyChapter||'',storyChapterLabel:clip.storyChapterLabel||'',storySequence:Number(clip.storySequence)||0,timelineStart:Number(clip.timelineStart)||0,opacity:Number(clip.opacity??1),layout:clip.layout||''", "      videoWidth:Number(clip.videoWidth)||0,videoHeight:Number(clip.videoHeight)||0,storyChapter:clip.storyChapter||'',storyChapterLabel:clip.storyChapterLabel||'',storySequence:Number(clip.storySequence)||0,timelineStart:Number(clip.timelineStart)||0,opacity:Number(clip.opacity??1),layout:clip.layout||'',positionX:Number(clip.positionX??(clip.trackId===3?-62:62)),positionY:Number(clip.positionY??(clip.trackId===3?62:-62)),scale:Number(clip.scale??45),rotation:Number(clip.rotation)||0")
+# persistence settings + voiceover offset + fx
+old="introTitle:false,originalVolume:Number($('originalVolume').value),musicVolume:Number($('musicVolume').value),voiceoverVolume:Number($('voiceoverVolume').value),audioFadeDuration:Number($('audioFadeDuration').value),template:state.template,weddingFx:state.weddingFx,aiSuite:state.aiSuite"
+new="introTitle:false,originalVolume:Number($('originalVolume').value),musicVolume:Number($('musicVolume').value),voiceoverVolume:Number($('voiceoverVolume').value),audioFadeDuration:Number($('audioFadeDuration').value),voiceoverOffset:Number(state.voiceover?.offset)||0,template:state.template,weddingFx:state.weddingFx,aiSuite:state.aiSuite,cinemaFx:state.cinemaFx"
+a=replace_once(a,old,new,'save snapshot settings')
+a=a.replace("voiceover:state.voiceover?.nativeUri?{uri:state.voiceover.nativeUri,name:state.voiceover.file?.name||'voiceover',size:Number(state.voiceover.file?.size)||0}:null,", "voiceover:state.voiceover?.nativeUri?{uri:state.voiceover.nativeUri,name:state.voiceover.file?.name||'voiceover',size:Number(state.voiceover.file?.size)||0,offset:Number(state.voiceover.offset)||0}:null,")
+# load project saved voiceover settings
+old="state.voiceover={file:f,url:project.voiceover.uri,nativeUri:project.voiceover.uri};"
+new="state.voiceover={file:f,url:project.voiceover.uri,nativeUri:project.voiceover.uri,offset:Number(project.voiceover.offset)||0};"
+a=replace_once(a,old,new,'restore voiceover offset')
+# Restore FX settings and offset controls in load
+old="if(project.settings.aiSuite&&typeof project.settings.aiSuite==='object')state.aiSuite={...state.aiSuite,...project.settings.aiSuite};"
+new=old+"\n        if(project.settings.cinemaFx&&typeof project.settings.cinemaFx==='object')state.cinemaFx={...state.cinemaFx,...project.settings.cinemaFx};\n        if(project.settings.voiceoverOffset!=null&&state.voiceover)state.voiceover.offset=Number(project.settings.voiceoverOffset)||0;"
+a=replace_once(a,old,new,'restore FX/audio config')
+a=a.replace("$('colorLook').value=state.aiSuite.look;$('colorIntensity').value=Math.round(state.aiSuite.intensity*100);$('cutStyle').value=state.aiSuite.cutStyle;$('colorIntensityValue').textContent=$('colorIntensity').value+'%';", "$('colorLook').value=state.aiSuite.look;$('colorIntensity').value=Math.round(state.aiSuite.intensity*100);$('cutStyle').value=state.aiSuite.cutStyle;$('colorIntensityValue').textContent=$('colorIntensity').value+'%';$('cinemaFxPreset').value=state.cinemaFx.preset;$('cinemaFxIntensity').value=state.cinemaFx.intensity;$('cinemaFxIntensityValue').textContent=state.cinemaFx.intensity+'%';$('voiceoverOffset').value=String(state.voiceover?.offset||0);$('voiceoverOffsetValue').textContent=(state.voiceover?.offset||0).toFixed(1)+' ث';")
+# Store clip track values on descriptor done; hydrate default position values
+# Update volume labels offset disabled state
+old="$('voiceoverVolume').disabled=!state.voiceover;"
+new=old+"$('voiceoverOffset').disabled=!state.voiceover;"
+a=replace_once(a,old,new,'voiceover offset availability')
+# Render media list with independent V2/V3 source buttons
+old="<span class=\"media-info\"><strong>${safeText(v.file.name)}</strong><small>${fmtSize(v.file.size)} · ${fmtTime(v.duration)}</small></span><button class=\"remove-media\" data-remove=\"${i}\" aria-label=\"إزالة ${safeText(v.file.name)}\">×</button></div>"
+new="<span class=\"media-info\"><strong>${safeText(v.file.name)}</strong><small>${fmtSize(v.file.size)} · ${fmtTime(v.duration)}</small></span><button class=\"remove-media\" data-remove=\"${i}\" aria-label=\"إزالة ${safeText(v.file.name)}\">×</button><div class=\"media-track-actions\"><button type=\"button\" data-overlay-source=\"${i}:2\">إضافة إلى V2</button><button type=\"button\" data-overlay-source=\"${i}:3\">إضافة إلى V3</button></div></div>"
+a=replace_once(a,old,new,'render independent source track controls')
+# State selectedOverlay reset
+# Add media overlay source helper and update default geometry
+old="lane.push({...clip,timelineStart:start,duration,trackId,layout:trackId===2?'pip-top-right':'pip-bottom-left',opacity:trackId===2?.94:.88});"
+new="lane.push({...clip,timelineStart:start,duration,trackId,layout:'free',opacity:trackId===2?.94:.88,positionX:trackId===2?62:-62,positionY:trackId===2?-62:62,scale:45});"
+a=replace_once(a,old,new,'overlay default transform')
+# Insert independent source function before updateTrackOverview
+anchor="  function updateTrackOverview(){"
+insert=r'''  function addOverlaySourceClip(videoItem,trackId){
+    if(!videoItem||![2,3].includes(trackId)||!videoItem.nativeUri||!String(videoItem.nativeUri).startsWith('content://')){toast('أضف المصدر من منتقي الهاتف حتى يمكن تصديره كمسار مستقل.');return;}
+    if(!state.selected.length){toast('حلّل الفيديوهات أولاً لإنشاء مدة V1.');return;}
+    const lane=state.videoTracks[trackId],duration=Math.min(5,Math.max(.7,Number(videoItem.duration)||.7),timelineTotal());
+    if(lane.length>=12){toast(`وصل المسار V${trackId} إلى الحد الأقصى للطبقات.`);return;}
+    let start=0;for(const existing of lane.slice().sort((a,b)=>a.timelineStart-b.timelineStart)){const end=existing.timelineStart+existing.duration;if(start+duration<=existing.timelineStart+.02)break;start=Math.max(start,end);}
+    const placed=EditorCore.placeTrackClip(lane,{duration},start,timelineTotal());
+    if(placed===null){toast('لا توجد مساحة خالية في هذا المسار؛ حرّك أو احذف طبقة أخرى.');return;}
+    const item={...videoItem,start:0,duration,durationSource:videoItem.duration,source:videoItem.file.name,file:videoItem.file,url:videoItem.url,nativeUri:videoItem.nativeUri,trackId,timelineStart:placed,opacity:trackId===2?.94:.88,positionX:trackId===2?62:-62,positionY:trackId===2?-62:62,scale:45,layout:'free'};
+    lane.push(item);lane.sort((a,b)=>a.timelineStart-b.timelineStart);state.selectedOverlay={trackId,index:lane.indexOf(item)};resetResult();renderTimelineEditor();scheduleProjectSnapshot();toast(`أُضيف المصدر ${videoItem.file.name} مستقلاً إلى V${trackId}.`);
+  }
+  $('videoList').addEventListener('click',e=>{const b=e.target.closest('[data-overlay-source]');if(!b)return;const [source,track]=b.dataset.overlaySource.split(':').map(Number);addOverlaySourceClip(state.videos[source],track);});
+
+'''
+a=replace_once(a,anchor,insert+anchor,'insert independent overlay source support')
+# Overlay track blocks with selection and transform metadata
+old="const overlay=(id)=>state.videoTracks[id].map((clip,index)=>`<button type=\"button\" class=\"track-block overlay\" style=\"left:${(clip.timelineStart/total*100).toFixed(2)}%;width:${Math.max(1.1,clip.duration/total*100).toFixed(2)}%\" data-remove-trackclip=\"${id}:${index}\" title=\"حذف طبقة V${id} · ${fmtTime(clip.timelineStart)}\">V${id}-${index+1} ×</button>`).join('');"
+new="const overlay=(id)=>state.videoTracks[id].map((clip,index)=>`<button type=\"button\" class=\"track-block overlay ${state.selectedOverlay?.trackId===id&&state.selectedOverlay?.index===index?'selected':''}\" style=\"left:${(clip.timelineStart/total*100).toFixed(2)}%;width:${Math.max(1.1,clip.duration/total*100).toFixed(2)}%\" data-trackclip=\"${id}:${index}\" title=\"تحرير طبقة V${id} · ${fmtTime(clip.timelineStart)}\">V${id}-${index+1}</button>`).join('');"
+a=replace_once(a,old,new,'render selectable overlay track blocks')
+# Replace audio voice placeholder with positioned offset marker
+old="const voice=state.voiceover?'<span class=\"track-audio-fill voice\">A3 · التعليق الصوتي</span>':'<span class=\"track-empty\">لم تتم إضافة تعليق صوتي</span>';"
