@@ -23,17 +23,31 @@ def arguments():
     return parser.parse_args(argv)
 
 
-def emission_material(name, color, strength):
+def emission_material(name, color, strength, noise_path=None):
     mat = bpy.data.materials.new(name)
     mat.diffuse_color = (*color, 1.0)
     mat.use_nodes = True
     nodes = mat.node_tree.nodes
     nodes.clear()
+    links = mat.node_tree.links
     emission = nodes.new("ShaderNodeEmission")
     emission.inputs["Color"].default_value = (*color, 1.0)
     emission.inputs["Strength"].default_value = strength
+    if noise_path is not None:
+        texcoord = nodes.new("ShaderNodeTexCoord")
+        image = nodes.new("ShaderNodeTexImage")
+        image.image = bpy.data.images.load(str(noise_path), check_existing=True)
+        image.extension = "REPEAT"
+        ramp = nodes.new("ShaderNodeValToRGB")
+        ramp.color_ramp.elements[0].position = 0.0
+        ramp.color_ramp.elements[0].color = (0.32, 0.32, 0.32, 1.0)
+        ramp.color_ramp.elements[1].position = 1.0
+        ramp.color_ramp.elements[1].color = (1.0, 1.0, 1.0, 1.0)
+        links.new(texcoord.outputs["Generated"], image.inputs["Vector"])
+        links.new(image.outputs["Color"], ramp.inputs["Fac"])
+        links.new(ramp.outputs["Color"], emission.inputs["Strength"])
     output = nodes.new("ShaderNodeOutputMaterial")
-    mat.node_tree.links.new(emission.outputs["Emission"], output.inputs["Surface"])
+    links.new(emission.outputs["Emission"], output.inputs["Surface"])
     return mat
 
 
@@ -47,7 +61,15 @@ def textured_glow_material(image_path):
     image = nodes.new("ShaderNodeTexImage")
     image.image = bpy.data.images.load(str(image_path), check_existing=True)
     image.extension = "CLIP"
-    try:\n        separate = nodes.new("ShaderNodeSeparateColor")\n    except RuntimeError:\n        separate = nodes.new("ShaderNodeSeparateRGB")
+    try:
+        separate = nodes.new("ShaderNodeSeparateColor")
+        separate.mode = "RGB"
+        channel_name = "Red"
+        input_name = "Color"
+    except RuntimeError:
+        separate = nodes.new("ShaderNodeSeparateRGB")
+        channel_name = "R"
+        input_name = "Image"
     transparent = nodes.new("ShaderNodeBsdfTransparent")
     emission = nodes.new("ShaderNodeEmission")
     emission.inputs["Color"].default_value = (1.0, 0.48, 0.12, 1.0)
@@ -55,8 +77,8 @@ def textured_glow_material(image_path):
     mix = nodes.new("ShaderNodeMixShader")
     output = nodes.new("ShaderNodeOutputMaterial")
     links.new(texcoord.outputs["Generated"], image.inputs["Vector"])
-    links.new(image.outputs["Color"], separate.inputs["Image"])
-    links.new(separate.outputs["R"], mix.inputs[0])
+    links.new(image.outputs["Color"], separate.inputs[input_name])
+    links.new(separate.outputs[channel_name], mix.inputs[0])
     links.new(transparent.outputs["BSDF"], mix.inputs[1])
     links.new(emission.outputs["Emission"], mix.inputs[2])
     links.new(mix.outputs["Shader"], output.inputs["Surface"])
@@ -65,7 +87,6 @@ def textured_glow_material(image_path):
     elif hasattr(mat, "blend_method"):
         mat.blend_method = "BLEND"
     return mat
-
 
 def add_curve(name, points, material, bevel):
     curve = bpy.data.curves.new(name, "CURVE")
@@ -85,7 +106,6 @@ def add_curve(name, points, material, bevel):
 
 def set_parent(obj, parent):
     obj.parent = parent
-    obj.matrix_parent_inverse.identity()
 
 
 def keyframe(obj, data_path, frame):
@@ -148,9 +168,10 @@ def main():
     world.node_tree.nodes["Background"].inputs["Color"].default_value = (0, 0, 0, 1)
     world.node_tree.nodes["Background"].inputs["Strength"].default_value = 0.0
 
-    gold = emission_material("Warm wedding gold | emissive", (1.0, 0.43, 0.10), 4.0)
-    pale_gold = emission_material("Soft champagne highlights", (1.0, 0.78, 0.36), 2.4)
-    electric = emission_material("Electric cyan-white | emissive", (0.30, 0.82, 1.0), 5.2)
+    noise_path = texture_dir / "energy_noise.png"
+    gold = emission_material("Warm wedding gold | emissive", (1.0, 0.43, 0.10), 4.0, noise_path)
+    pale_gold = emission_material("Soft champagne highlights", (1.0, 0.78, 0.36), 2.4, noise_path)
+    electric = emission_material("Electric cyan-white | emissive", (0.30, 0.82, 1.0), 5.2, noise_path)
     particles_mat = emission_material("Floating gold dust", (1.0, 0.68, 0.26), 3.0)
     glow_mat = textured_glow_material(texture_dir / "radial_glow.png")
 
@@ -250,13 +271,7 @@ def main():
                 arc.scale = (sx * (1.02 + arc_index*0.035), sy * (1.06 + arc_index*0.07), 1.0)
                 keyframe(arc, "scale", index)
 
-    # Linear transforms avoid overshoot between tracked coordinates.
-    for obj in bpy.data.objects:
-        animation = obj.animation_data
-        if animation and animation.action:
-            for fcurve in animation.action.fcurves:
-                for point in fcurve.keyframe_points:
-                    point.interpolation = "LINEAR"
+
 
     scene.frame_set(1)
     print(f"VFX_SCENE_READY actors={len(actors)} frames={len(frames)} size={width}x{height}")
