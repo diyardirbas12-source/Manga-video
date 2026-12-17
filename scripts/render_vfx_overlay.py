@@ -235,10 +235,10 @@ def main():
             spark.name = f"Floating particle {spark_index+1}::{name}"
             spark.data.materials.append(particles_mat)
             set_parent(spark, anchor)
-            base_x = rng.uniform(-0.75, 0.75)
-            base_y = rng.uniform(-0.85, 0.85)
-            drift_x = rng.uniform(-0.35, 0.35)
-            drift_y = rng.uniform(0.18, 0.55)
+            base_x = rng.uniform(-0.15, 0.15)
+            base_y = rng.uniform(-0.18, 0.18)
+            drift_x = rng.uniform(-0.08, 0.08)
+            drift_y = rng.uniform(0.10, 0.22)
             start_size = rng.uniform(0.004, 0.009)
             mid = max(2, len(frames) // 2)
             end = len(frames)
@@ -262,7 +262,7 @@ def main():
             cx, cy = entry["center"]
             bw, bh = entry["size"]
             # The central glow sits just above the person's geometric centre.
-            y = (0.5 - cy) * (2.0 * height / width) + bh * (height / width) * 0.12
+            y = (0.5 - cy - bh * 0.06) * (2.0 * height / width)
             x = (cx - 0.5) * 2.0
             anchor = actor["anchor"]
             anchor.location = (x, y, 0.0)
@@ -273,7 +273,7 @@ def main():
             sx = max(0.08, bw * 1.22)
             sy = max(0.035, bh * (height / width) * 0.27)
             actor["glow"].location = (0, 0, -0.12)
-            actor["glow"].scale = (sx * 1.5, sy * 2.0, 1.0)
+            actor["glow"].scale = (sx * 0.9, sy * 1.7, 1.0)
             keyframe(actor["glow"], "scale", index)
             for ring_index, ring in enumerate(actor["rings"]):
                 ring.scale = (sx * (1.0 + ring_index*0.055), sy * (1.0 + ring_index*0.14), 1.0)
