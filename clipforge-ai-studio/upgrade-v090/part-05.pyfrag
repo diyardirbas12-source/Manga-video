@@ -1,0 +1,58 @@
+        const centerX=w*(.5+Math.max(-90,Math.min(90,Number(clip.positionX??(id===2?62:-62)))/200));
+        const centerY=h*(.5+Math.max(-90,Math.min(90,Number(clip.positionY??(id===2?-62:62)))/200));
+        const x=Math.max(0,Math.min(w-rect.width,centerX-rect.width/2));
+        const y=Math.max(0,Math.min(h-rect.height,centerY-rect.height/2));
+        ctx.save();ctx.globalAlpha=Math.max(.10,Math.min(1,Number(clip.opacity??1)));
+        ctx.fillStyle='rgba(8,10,15,.88)';ctx.fillRect(x-4,y-4,rect.width+8,rect.height+8);
+        ctx.strokeStyle=id===2?'rgba(246,219,179,.92)':'rgba(190,205,255,.82)';ctx.lineWidth=Math.max(2,Math.round(w*.0025));ctx.strokeRect(x-3,y-3,rect.width+6,rect.height+6);
+        ctx.drawImage(player,x,y,rect.width,rect.height);ctx.restore();"""
+a=replace_once(a,old,new,'canvas overlay free transform')
+# Voiceover Canvas offset: delayed play + schedule gain at exact timeline offset
+old="""      if(voiceoverElement){const voiceStart=audioCtx.currentTime;voiceoverGain.gain.setValueAtTime(0,voiceStart);voiceoverGain.gain.linearRampToValueAtTime(requestedVoiceoverGain,voiceStart+audioMix.fadeSeconds);voiceoverGain.gain.setValueAtTime(requestedVoiceoverGain,voiceStart+Math.max(audioMix.fadeSeconds,total-audioMix.fadeSeconds));voiceoverGain.gain.linearRampToValueAtTime(0,voiceStart+total);try{await voiceoverElement.play();}catch(_){throw new Error('تعذر تشغيل التعليق الصوتي.');}}"""
+new="""      if(voiceoverElement){const voiceStart=audioCtx.currentTime,offset=Math.max(0,Math.min(total,Number(state.voiceover?.offset)||0));voiceoverGain.gain.setValueAtTime(0,voiceStart);voiceoverGain.gain.setValueAtTime(0,voiceStart+offset);voiceoverGain.gain.linearRampToValueAtTime(requestedVoiceoverGain,voiceStart+offset+Math.min(audioMix.fadeSeconds,Math.max(.05,(total-offset)/2)));voiceoverGain.gain.setValueAtTime(requestedVoiceoverGain,voiceStart+Math.max(offset+audioMix.fadeSeconds,total-audioMix.fadeSeconds));voiceoverGain.gain.linearRampToValueAtTime(0,voiceStart+total);const startVoice=async()=>{try{await voiceoverElement.play();}catch(_){toast('تعذر تشغيل التعليق الصوتي.');}};if(offset>0)setTimeout(startVoice,offset*1000);else await startVoice();}"""
+a=replace_once(a,old,new,'canvas audio sync offset')
+# Native payload includes offset and transforms.
+a=a.replace("voiceoverOffsetMs:0,keepOriginalAudio", "voiceoverOffsetMs:Math.round((Number(state.voiceover?.offset)||0)*1000),keepOriginalAudio")
+a=a.replace("layout:x.layout||'pip',opacity:Number(x.opacity??1)", "layout:x.layout||'free',opacity:Number(x.opacity??1),positionX:Number(x.positionX??(id===2?62:-62)),positionY:Number(x.positionY??(id===2?-62:62)),scale:Number(x.scale??45)")
+# Force Canvas route when FX selected; note UI
+old="const weddingCanvasOnly=state.template==='wedding'&&((state.weddingFx.selected||[]).length>0||!!state.weddingFx.outroEnabled);\n      const canUseNative=!weddingCanvasOnly&&!!("
+new="const weddingCanvasOnly=state.template==='wedding'&&((state.weddingFx.selected||[]).length>0||!!state.weddingFx.outroEnabled);\n      const cinemaCanvasOnly=state.cinemaFx.preset!=='none'&&Number(state.cinemaFx.intensity)>0;\n      const canUseNative=!weddingCanvasOnly&&!cinemaCanvasOnly&&!!("
+a=replace_once(a,old,new,'route advanced cinema fx to canvas renderer')
+# Change hint on FX route, persist listeners
+anchor="  $('colorIntensity').addEventListener('change',saveProjectSettings);"
+insert="""
+  $('cinemaFxPreset').addEventListener('change',()=>{state.cinemaFx.preset=$('cinemaFxPreset').value;saveProjectSettings();resetResult();updateWeddingPanel();});
+  $('cinemaFxIntensity').addEventListener('input',()=>{state.cinemaFx.intensity=Number($('cinemaFxIntensity').value);$('cinemaFxIntensityValue').textContent=state.cinemaFx.intensity+'%';resetResult();});
+  $('cinemaFxIntensity').addEventListener('change',saveProjectSettings);
+"""
+a=replace_once(a,anchor,anchor+insert,'cinema fx settings events')
+# Preview canvas now displays for any cinematic FX and applies complete frame renderer.
+old="const active=state.template==='wedding',panel=$('weddingFxPanel'),screen=$('timelinePreview')?.closest('.timeline-preview-screen'),canvas=$('weddingFxPreview');\n    if(panel)panel.hidden=!active;\n    if(screen)screen.classList.toggle('wfx-active',active);\n    if(canvas)canvas.style.display=active?'block':'none';"
+new="const active=state.template==='wedding',fxActive=state.cinemaFx.preset!=='none'&&Number(state.cinemaFx.intensity)>0,panel=$('weddingFxPanel'),screen=$('timelinePreview')?.closest('.timeline-preview-screen'),canvas=$('weddingFxPreview');\n    if(panel)panel.hidden=!active;\n    if(screen)screen.classList.toggle('wfx-active',active||fxActive);\n    if(canvas)canvas.style.display=(active||fxActive)?'block':'none';"
+a=replace_once(a,old,new,'preview FX visibility')
+# Replace wedding-only preview condition and keep update panel on FX changes.
+a=a.replace("if(!canvas||state.template!=='wedding'||!player||player.readyState<2||!player.videoWidth)return;", "if(!canvas||(state.template!=='wedding'&&(state.cinemaFx.preset==='none'||Number(state.cinemaFx.intensity)<=0))||!player||player.readyState<2||!player.videoWidth)return;")
+a=a.replace("if(state.template==='wedding'&&player&&!player.paused&&!player.ended)weddingPreviewFrame=requestAnimationFrame(weddingPreviewLoop);", "if((state.template==='wedding'||(state.cinemaFx.preset!=='none'&&Number(state.cinemaFx.intensity)>0))&&player&&!player.paused&&!player.ended)weddingPreviewFrame=requestAnimationFrame(weddingPreviewLoop);")
+a=a.replace("if(state.template==='wedding'){cancelAnimationFrame(weddingPreviewFrame);weddingPreviewLoop();}", "if(state.template==='wedding'||(state.cinemaFx.preset!=='none'&&Number(state.cinemaFx.intensity)>0)){cancelAnimationFrame(weddingPreviewFrame);weddingPreviewLoop();}")
+# update global FX preview hint after restore/changes; update preview draws no effect if preset none.
+# AI temporal evidence: add per-video sample records and use analyzer after sampling.
+a=a.replace("const candidates=[];let previous=null;", "const candidates=[];const temporalSamples=[];let previous=null;")
+a=a.replace("const motion=previous?Math.min(1,diff/(count*24)):0;", "const motion=previous?Math.min(1,diff/(count*24)):0;temporalSamples.push({time:sec,sharp,exposure,contrast,motion,category:'general'});")
+# populate category temporal signal and candidate score following semantic classification
+old="""        candidate.temporalSamples=ordered.map(sample=>({time:Number(sample.time.toFixed(2)),category:sample.fallback?.type||'general'}));
+        candidate.score=Math.max(0,Math.min(1,candidate.score+(candidate.sceneConfidence>=.55?.035:0)));"""
+new="""        candidate.temporalSamples=ordered.map(sample=>({time:Number(sample.time.toFixed(2)),category:sample.fallback?.type||'general'}));
+        const localTemporal=temporalSamples.filter(sample=>sample.time>=from&&sample.time<=to).map(sample=>({...sample,category:semantic.type||majorityType||'general'}));
+        const temporal= AISuite.analyzeTemporalSamples(localTemporal);
+        candidate.temporalScore=temporal.score;candidate.temporalStability=temporal.stability;candidate.detectedCuts=temporal.cutCount;
+        candidate.score=Math.max(0,Math.min(1,candidate.score+(candidate.sceneConfidence>=.55?.035:0)+(temporal.score-.5)*.10));"""
+a=replace_once(a,old,new,'apply temporal reasoning to each clip')
+# Include temporal evidence in displayed label detail
+old="<small class=\"timeline-scene\">${safeText(clip.storyChapterLabel||clip.sceneLabel||'مشهد عام')} · ${safeText(clip.sceneSource==='mlkit'?'تحليل زمني محلي':'تحليل بصري')}</small>"
+new="<small class=\"timeline-scene\">${safeText(clip.storyChapterLabel||clip.sceneLabel||'مشهد عام')} · ثبات بصري ${Math.round(Number(clip.temporalStability??.5)*100)}% · ${safeText(clip.sceneSource==='mlkit'?'ML Kit + تحليل زمني':'تحليل بصري زمني')}</small>"
+a=replace_once(a,old,new,'show temporal intelligence evidence')
+# update volume label and controls after restored
+# When selected overlay reset invalid analysis
+# Update FX preview loops if the user changes FX while paused.
+old="$('cinemaFxPreset').addEventListener('change',()=>{state.cinemaFx.preset=$('cinemaFxPreset').value;saveProjectSettings();resetResult();updateWeddingPanel();});"
+new="$('cinemaFxPreset').addEventListener('change',()=>{state.cinemaFx.preset=$('cinemaFxPreset').value;saveProjectSettings();resetResult();updateWeddingPanel();renderWeddingPreviewFrame();});"
