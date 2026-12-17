@@ -49,3 +49,23 @@ The renderer uses rigged human GLB characters, a textured rose prop, CC0 city-bu
 
 
 The human 3D romance render workflow can also be started by updating this repository on the main branch.
+
+
+## Live-action wedding VFX pipeline
+
+A separate, non-destructive VFX workflow now connects all four folders under `assets/effects/`:
+
+1. **tracking/** — edit `subjects.example.json` with a first-frame bounding box for each person. OpenCV Lucas–Kanade optical flow follows those regions through the clip and optionally creates per-frame GrabCut foreground mattes.
+2. **textures/** — `scripts/generate_vfx_textures.py` creates the radial glow and energy-noise maps used by the effects materials.
+3. **blender/** — `scripts/render_vfx_overlay.py` builds an animated Blender scene from the tracking JSON and renders transparent RGBA frames.
+4. **overlays/** — the transparent aura, electric arcs and particles are rendered here temporarily, then `scripts/composite_vfx.py` places them behind the people and muxes the original source audio into a new MP4.
+
+### Run it
+
+Open **Actions → Render wedding visual effects → Run workflow** on branch `feature/wedding-vfx-assets`. Choose the source MP4 already present in `input/` and the tracking JSON. The workflow uploads `wedding-vfx-master` containing the final MP4, a review preview and the tracking JSON.
+
+**Important before rendering:** `subjects.example.json` contains placeholder boxes only. Replace them with normalized first-frame boxes for the actual people in the selected clip. The names are labels supplied by the editor; the tracker does not automatically know who is the bride or groom. A local desktop run can use `--select-rois` in `scripts/track_vfx_subjects.py` to choose the first-frame boxes interactively.
+
+The GrabCut mattes are approximate and must be reviewed, especially around hair, lace, veils, hands and overlapping people. The VFX plates are designed to sit behind the people; this preserves the original pixels where the mattes are correct, but it is not a substitute for detailed manual roto on difficult shots. The pipeline does not retouch faces, clothing or body shape, and it never overwrites the source video.
+
+The workflow and scripts have been added to the feature branch, but no final wedding render has been run or visually approved yet. GitHub Actions availability and quotas apply.
