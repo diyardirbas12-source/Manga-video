@@ -1,0 +1,94 @@
+a=a.replace("if(voiceoverElement){const voiceStart=audioCtx.currentTime,offset=Math.max(0,Math.min(total,Number(state.voiceover?.offset)||0));voiceoverGain.gain.setValueAtTime(0,voiceStart);voiceoverGain.gain.setValueAtTime(0,voiceStart+offset);voiceoverGain.gain.linearRampToValueAtTime(requestedVoiceoverGain,voiceStart+offset+Math.min(audioMix.fadeSeconds,Math.max(.05,(total-offset)/2)));voiceoverGain.gain.setValueAtTime(requestedVoiceoverGain,voiceStart+Math.max(offset+audioMix.fadeSeconds,total-audioMix.fadeSeconds));voiceoverGain.gain.linearRampToValueAtTime(0,voiceStart+total);const startVoice=async()=>{try{await voiceoverElement.play();}catch(_){toast('تعذر تشغيل التعليق الصوتي.');}};if(offset>0)setTimeout(startVoice,offset*1000);else await startVoice();}", "if(voiceoverElement){const voiceStart=audioCtx.currentTime,offset=Math.max(0,Math.min(Math.max(0,total-.05),Number(state.voiceover?.offset)||0)),fadeIn=Math.min(audioMix.fadeSeconds,Math.max(.05,(total-offset)/2));voiceoverGain.gain.setValueAtTime(0,voiceStart);voiceoverGain.gain.setValueAtTime(0,voiceStart+offset);voiceoverGain.gain.linearRampToValueAtTime(requestedVoiceoverGain,voiceStart+offset+fadeIn);voiceoverGain.gain.setValueAtTime(requestedVoiceoverGain,voiceStart+Math.max(offset+fadeIn,total-audioMix.fadeSeconds));voiceoverGain.gain.linearRampToValueAtTime(0,voiceStart+total);const startVoice=async()=>{if(!voiceoverElement)return;try{await voiceoverElement.play();}catch(_){toast('تعذر تشغيل التعليق الصوتي.');}};if(offset>0)voiceoverStartTimer=setTimeout(startVoice,offset*1000);else await startVoice();}")
+a=a.replace("try{voiceoverElement?.pause();voiceoverElement?.removeAttribute('src');voiceoverElement?.load();voiceoverElement?.remove();}catch(_){}", "try{if(voiceoverStartTimer)clearTimeout(voiceoverStartTimer);voiceoverStartTimer=null;voiceoverElement?.pause();voiceoverElement?.removeAttribute('src');voiceoverElement?.load();voiceoverElement?.remove();}catch(_){}")
+a=a.replace("const report=AISuite.estimateExport({quality:$('quality').value,frameRate:$('frameRate').value,duration:timelineTotal(),totalBytes:sourceBytes,ramMb:Number(profile.totalRamMb)||0,availableRamMb:Number(profile.availableRamMb)||0,memoryClassMb:Number(profile.memoryClassMb)||0,maxHeapMb:Number(profile.maxHeapMb)||0,lowRamDevice:!!profile.lowRamDevice,freeStorageMb:Number(profile.availableStorageMb)||0,clipCount:state.selected.length,overlayTrackCount,audioTrackCount});", "const report=AISuite.estimateExport({quality:$('quality').value,frameRate:$('frameRate').value,duration:timelineTotal(),totalBytes:sourceBytes,ramMb:Number(profile.totalRamMb)||0,availableRamMb:Number(profile.availableRamMb)||0,memoryClassMb:Number(profile.memoryClassMb)||0,maxHeapMb:Number(profile.maxHeapMb)||0,lowRamDevice:!!profile.lowRamDevice,freeStorageMb:Number(profile.availableStorageMb)||0,clipCount:state.selected.length,overlayTrackCount,audioTrackCount,complexCanvasEffects:(state.cinemaFx.preset!=='none'&&Number(state.cinemaFx.intensity)>0)||(state.template==='wedding'&&((state.weddingFx.selected||[]).length>0||!!state.weddingFx.outroEnabled))});")
+a=a.replace("$('cinemaFxIntensity').addEventListener('input',()=>{state.cinemaFx.intensity=Number($('cinemaFxIntensity').value);$('cinemaFxIntensityValue').textContent=state.cinemaFx.intensity+'%';resetResult();});", "$('cinemaFxIntensity').addEventListener('input',()=>{state.cinemaFx.intensity=Number($('cinemaFxIntensity').value);$('cinemaFxIntensityValue').textContent=state.cinemaFx.intensity+'%';resetResult();updateWeddingPanel();renderWeddingPreviewFrame();});")
+a=a.replace("$('timelineSummary').textContent=`${state.selected.length} لقطة · ${fmtTime(total)}`;if($('storylineSummary'))", "$('timelineSummary').textContent=`${state.selected.length} لقطة · ${fmtTime(total)}`;if($('voiceoverOffset'))$('voiceoverOffset').max=String(Math.max(0,total-.1));if($('storylineSummary'))")
+APP.write_text(a)
+
+# Make placement strict: reject invalid durations/negative requests instead of silently shifting them.
+s=CORE.read_text()
+s=replace_once(s,
+"""    const duration = Math.max(MIN_CLIP_SECONDS, finiteNumber(clip.duration, MIN_CLIP_SECONDS));
+    const total = Math.max(0, finiteNumber(totalDuration, 0));
+    const safeStart = Math.max(0, Math.min(Math.max(0, total - duration), finiteNumber(start, 0)));""",
+"""    const duration = finiteNumber(clip.duration, -1);
+    const total = finiteNumber(totalDuration, -1);
+    const requested = finiteNumber(start, -1);
+    if (duration < MIN_CLIP_SECONDS || total < MIN_CLIP_SECONDS || requested < 0 || duration > total) return null;
+    const safeStart = Math.min(total - duration, requested);""",
+'strict track placement bounds')
+CORE.write_text(s)
+
+# Kotlin plan type must carry per-clip JSON transforms through the compositor callback.
+k=KT.read_text()
+k=replace_once(k,"val activeOverlayTrackPlans=ArrayList<Pair<Int,List<Triple<Long,Long,Float>>>>()", "val activeOverlayTrackPlans=ArrayList<Pair<Int,List<Triple<Long,Long,JSONObject>>>>()", 'typed native overlay transforms')
+KT.write_text(k)
+
+# Bump offline service-worker cache for the new engine.
+sw=WEB/'sw.js'
+s=sw.read_text().replace("clipforge-mobile-v44","clipforge-mobile-v45").replace("'./ai-suite-engine.js','./app.js'", "'./ai-suite-engine.js','./cinema-fx-engine.js','./app.js'")
+sw.write_text(s)
+
+# Additional tests for the 0.9 algorithms.
+test_editor=WEB/'test/editor-core.test.cjs'
+ts=test_editor.read_text()
+if 'places overlay clips freely' not in ts:
+  ts += r'''
+
+test('places overlay clips freely while preventing lane collisions and bounds overflow', () => {
+  const lane = [{ timelineStart: 2, duration: 3 }];
+  assert.equal(core.placeTrackClip(lane, { duration: 1 }, 0, 10), 0);
+  assert.equal(core.placeTrackClip(lane, { duration: 1 }, 2.5, 10), null);
+  assert.equal(core.placeTrackClip(lane, { duration: 2 }, 9, 10), 8);
+  assert.equal(core.placeTrackClip(lane, { duration: 11 }, 0, 10), null);
+  assert.equal(core.placeTrackClip(lane, { duration: 1 }, -1, 10), null);
+  assert.equal(core.placeTrackClip(lane, { duration: .5 }, 0, 10), null);
+});
+
+test('rejects overlay transforms outside safe position and scale bounds', () => {
+  const base = {
+    schemaVersion: 1,
+    files: [{ uri: 'content://media/main', size: 1024, duration: 10 }],
+    timeline: [{ uri: 'content://media/main', start: 0, duration: 5, durationSource: 10 }],
+    suggestedTimeline: [], music: null, voiceover: null,
+    videoTracks: [{ id: 2, clips: [{ uri: 'content://media/main', start: 0, duration: 2, timelineStart: 0, positionX: 0, positionY: 0, scale: 45 }] }]
+  };
+  assert.equal(core.validateProjectSnapshot(base).overlayClipCount, 1);
+  assert.throws(() => core.validateProjectSnapshot({ ...base, videoTracks: [{ id: 2, clips: [{ ...base.videoTracks[0].clips[0], positionX: 91 }] }] }), /positionX/);
+  assert.throws(() => core.validateProjectSnapshot({ ...base, videoTracks: [{ id: 2, clips: [{ ...base.videoTracks[0].clips[0], scale: 10 }] }] }), /scale/);
+});
+'''
+  test_editor.write_text(ts)
+
+test_ai=WEB/'test/ai-suite.test.cjs'
+ts=test_ai.read_text()
+if 'temporal analyzer returns bounded quality' not in ts:
+  ts += r'''
+
+test('temporal analyzer returns bounded quality and detects unstable motion/category changes', () => {
+  const steady = suite.analyzeTemporalSamples([
+    { time: 0, sharp: .9, exposure: .8, motion: .2, category: 'ceremony' },
+    { time: 1, sharp: .85, exposure: .82, motion: .22, category: 'ceremony' },
+    { time: 2, sharp: .9, exposure: .81, motion: .2, category: 'ceremony' }
+  ]);
+  const changing = suite.analyzeTemporalSamples([
+    { time: 0, sharp: .9, exposure: .2, motion: .1, category: 'ceremony' },
+    { time: 1, sharp: .3, exposure: .9, motion: .95, category: 'dance' },
+    { time: 2, sharp: .7, exposure: .1, motion: .05, category: 'portrait' }
+  ]);
+  assert.ok(steady.score >= 0 && steady.score <= 1);
+  assert.ok(changing.score >= 0 && changing.score <= 1);
+  assert.ok(changing.cutCount > steady.cutCount);
+  assert.ok(changing.stability < steady.stability);
+});
+
+test('canvas cinematic effects choose a safer export profile on Android WebView', () => {
+  const result = suite.estimateExport({ quality: 1080, frameRate: 30, duration: 30, complexCanvasEffects: true });
+  assert.ok(result.recommendedQuality <= 720);
+  assert.ok(result.recommendedFrameRate <= 24);
+  assert.ok(result.warnings.some(warning => warning.includes('Canvas')));
+});
+'''
+  test_ai.write_text(ts)
+
+print('ClipForge 0.9.0 patch applied')
