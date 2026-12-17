@@ -71,3 +71,10 @@ The source montage contains different camera shots, so one initial box cannot ac
 The GrabCut mattes are approximate and must be reviewed, especially around hair, lace, veils, hands and overlapping people. The VFX plates are designed to sit behind the people; this preserves the original pixels where the mattes are correct, but it is not a substitute for detailed manual roto on difficult shots. The pipeline does not retouch faces, clothing or body shape, and it never overwrites the source video.
 
 The workflow and scripts have been added to the feature branch, but no final wedding render has been run or visually approved yet. GitHub Actions availability and quotas apply.
+
+
+### Exact source clip hand-off
+
+The supplied wedding source in the conversation is `89487.mp4` (37.57 seconds, 1280×720, 25 fps). It is not currently present in this repository's `input/` directory; the existing `input/83334.mp4` is a different file and must not be substituted. Upload the supplied `89487.mp4` into `input/89487.mp4` on this branch before running the production workflow. The workflow now defaults to that exact path and fails early if it is absent.
+
+The current tracking JSON is only an example first-shot box, not production tracking for this multi-shot edit. Do not run the final render with that example as-is. Every shot receiving effects needs a verified keyframe for the bride and/or groom; shots showing a ring, guests, or dance-floor wide shot without clear couple tracking should have no subject entries. The production workflow should only be run after those shot keyframes have been reviewed.
