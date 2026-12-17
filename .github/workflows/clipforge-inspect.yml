@@ -57,6 +57,14 @@ jobs:
           sed -n '880,960p' "$MAIN"
           echo "=== MEDIA3 DEPENDENCIES ==="
           grep -nEi 'media3|transformer|effect' "$ROOT/app/build.gradle.kts" "$ROOT/gradle/libs.versions.toml" 2>/dev/null || true
+          echo "=== FINAL UI TRACK / NATIVE EXPORT CONTRACT ==="
+          APP8="$ROOT/app/src/main/assets/www/app.js"
+          grep -nEi 'overlay|voiceover|audio.?track|video.?track|startNativeExport|payload' "$APP8" | tail -n 180
+          echo "=== FINAL UI EXPORT PAYLOAD BLOCK ==="
+          sed -n '650,820p' "$APP8"
+          echo "=== KOTLIN TRACK INPUT AND AUDIO FIELD DEFINITIONS ==="
+          grep -nE 'overlayJson|voiceoverUriText|voiceoverVolume|voiceoverAudioAvailable|voiceoverOffsetMs|originalVolume|musicVolume' "$MAIN" | head -n 160
+
           echo "=== MEDIA3 OVERLAY SYMBOL REFERENCES ==="
           grep -RniE 'OverlaySettings|TextureOverlay|StaticOverlay|setOverlay|VideoCompositorSettings' "$ROOT/app/src/main/java" | head -n 100
 
