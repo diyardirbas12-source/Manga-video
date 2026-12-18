@@ -332,7 +332,13 @@ female_root, female_arm, female_actions = import_actor(female_path, "Young woman
 def refine_actor_materials(roots):
     seen = set()
     for root in roots:
-        for obj in object_hierarchy(root):
+        pending = [root]
+        actor_objects = []
+        while pending:
+            current = pending.pop()
+            actor_objects.append(current)
+            pending.extend(list(current.children))
+        for obj in actor_objects:
             if obj.type != "MESH":
                 continue
             for mat in obj.data.materials:
