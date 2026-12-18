@@ -19,11 +19,11 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFont, features
 
 FPS = 24
-POSTPRODUCTION_VERSION = "cinematic-cut-v2-smoketest"
+POSTPRODUCTION_VERSION = "cinematic-cut-v3-canva-endcard"
 WIDTH, HEIGHT = 960, 540
 SR = 48000
 DURATION = 30.0
-FINAL_DURATION = 28.90
+FINAL_DURATION = 31.90
 
 def run(cmd: list[str]) -> None:
     subprocess.run(cmd, check=True)
@@ -251,6 +251,43 @@ def draw_title_plate(path: Path, title: str, subtitle: str, closing: bool = Fals
     path.parent.mkdir(parents=True, exist_ok=True)
     image.save(path)
 
+def draw_closing_card(path: Path) -> None:
+    """Render a full-frame closing slate matching the Canva title-card direction."""
+    width, height = 1280, 720
+    yy, xx = np.mgrid[0:height, 0:width]
+    blend = xx / max(1, width - 1)
+    radial = np.exp(-(((xx - 930) / 520) ** 2 + ((yy - 360) / 420) ** 2))
+    base = np.zeros((height, width, 3), dtype=np.uint8)
+    base[:, :, 0] = np.clip(5 + 9 * blend + 25 * radial, 0, 255)
+    base[:, :, 1] = np.clip(11 + 16 * blend + 38 * radial, 0, 255)
+    base[:, :, 2] = np.clip(19 + 27 * blend + 50 * radial, 0, 255)
+    image = Image.fromarray(base, "RGB").convert("RGBA")
+    draw = ImageDraw.Draw(image, "RGBA")
+    for x in range(-120, width + 160, 74):
+        draw.line((x, 0, x - 115, height), fill=(171, 203, 218, 24), width=2)
+    draw.rectangle((26, 26, width - 26, height - 26), outline=(216, 187, 144, 78), width=2)
+    draw.line((285, 420, 230, 620), fill=(75, 118, 83, 255), width=11)
+    draw.polygon([(266, 495), (177, 456), (184, 520)], fill=(61, 105, 72, 255))
+    draw.polygon([(255, 530), (345, 486), (335, 545)], fill=(75, 126, 80, 255))
+    draw.ellipse((160, 225, 355, 420), fill=(143, 34, 45, 255))
+    draw.ellipse((183, 247, 339, 402), fill=(185, 48, 57, 255))
+    draw.ellipse((206, 266, 320, 382), fill=(220, 73, 75, 255))
+    draw.arc((217, 276, 311, 370), 25, 300, fill=(246, 135, 120, 255), width=9)
+    draw.arc((177, 240, 344, 414), 205, 345, fill=(239, 106, 101, 220), width=7)
+    font_path = find_arabic_font()
+    if not features.check_feature("raqm"):
+        raise RuntimeError("Pillow RAQM is required for correctly shaped Arabic title text.")
+    title_font = ImageFont.truetype(font_path, 82)
+    sub_font = ImageFont.truetype(font_path, 29)
+    small_font = ImageFont.truetype(font_path, 18)
+    draw.text((850, 255), "حكاية قصيرة", font=small_font, fill=(197, 158, 111, 240), anchor="mm", direction="rtl", language="ar")
+    draw.line((620, 310, 1080, 310), fill=(197, 158, 111, 170), width=2)
+    draw.text((850, 390), "وردة في المطر", font=title_font, fill=(248, 242, 229, 255), anchor="mm", direction="rtl", language="ar", stroke_width=1, stroke_fill=(0, 0, 0, 120))
+    draw.text((850, 475), "قصة عن الحب والصمت والرحيل", font=sub_font, fill=(207, 198, 184, 255), anchor="mm", direction="rtl", language="ar")
+    draw.text((850, 570), "A STORY TOLD IN SILENCE", font=small_font, fill=(143, 154, 164, 235), anchor="mm")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    image.save(path)
+
 def finalize(source: Path, destination: Path) -> None:
     global WIDTH, HEIGHT
     for tool in ("ffmpeg", "ffprobe"):
@@ -270,10 +307,12 @@ def finalize(source: Path, destination: Path) -> None:
     opening = work / "opening_title.png"
     ending = work / "closing_title.png"
     preview = work / "final-preview.jpg"
+    closing_card = work / "canva-inspired-closing-card.png"
 
     make_original_score(score)
     draw_title_plate(opening, "وردة في المطر", "قصة عن الحب والصمت والرحيل")
     draw_title_plate(ending, "بعض الوداع لا يحتاج إلى كلمات", "تبقى الوردة شاهدةً على ما لم يُقَل", closing=True)
+    draw_closing_card(closing_card)
 
     # Camera edit cuts are at 7.5, 12.5, 18.75 and 21.25 seconds.
     # Four gentle transitions add rhythm without obscuring the performances.
@@ -298,9 +337,12 @@ def finalize(source: Path, destination: Path) -> None:
         "[3:v]format=rgba,fade=t=in:st=26.35:d=0.75:alpha=1,"
         "fade=t=out:st=28.1:d=0.55:alpha=1[cl];"
         "[graded][op]overlay=0:0:enable='between(t,0.85,4.8)'[v1];"
-        "[v1][cl]overlay=0:0:enable='gte(t,26.35)'[vout];"
+        "[v1][cl]overlay=0:0:enable='gte(t,26.35)'[vpre];"
+        "[vpre]tpad=stop_mode=clone:stop_duration=3[extended];"
+        "[4:v]scale={WIDTH}:{HEIGHT},format=rgba,fade=t=in:st=0:d=0.55:alpha=1,fade=t=out:st=2.45:d=0.45:alpha=1[card];"
+        "[extended][card]overlay=0:0:enable='gte(t,28.9)'[vout];"
         "[1:a]afade=t=in:st=0:d=1.2,afade=t=out:st=26.5:d=2.4,"
-        "loudnorm=I=-16:TP=-1.5:LRA=9[aout]"
+        "loudnorm=I=-16:TP=-1.5:LRA=9,apad=pad_dur=3,atrim=duration=31.9[aout]"
     )
     filters = filters.replace("scale=960:540", f"scale={WIDTH}:{HEIGHT}")
     filters = filters.replace("[2:v]format=rgba", f"[2:v]scale={WIDTH}:{HEIGHT},format=rgba")
@@ -311,6 +353,7 @@ def finalize(source: Path, destination: Path) -> None:
         "-i", str(score),
         "-loop", "1", "-framerate", "24", "-i", str(opening),
         "-loop", "1", "-framerate", "24", "-i", str(ending),
+        "-loop", "1", "-framerate", "24", "-i", str(closing_card),
         "-filter_complex", filters,
         "-map", "[vout]", "-map", "[aout]",
         "-t", f"{FINAL_DURATION:.2f}",
