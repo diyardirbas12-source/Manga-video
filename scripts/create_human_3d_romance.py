@@ -183,17 +183,17 @@ def import_street_building(path, label, center_x, center_y, target_height=10.0, 
 
 ENV_DIR = os.path.join("assets", "environment")
 import_street_building(os.path.join(ENV_DIR, "city-block-corner-building.glb"),
-                       "CC0 European corner block", -7.6, 8.5, 10.5, 0.0)
+                       "CC0 European corner block", -6.8, 5.5, 10.5, 0.0)
 import_street_building(os.path.join(ENV_DIR, "realistic-city-building.glb"),
-                       "CC0 weathered city facade", 7.6, 8.5, 9.5, 180.0)
+                       "CC0 weathered city facade", 6.8, 5.5, 9.5, 180.0)
 # A second, smaller row creates a real street canyon and closes the empty
 # black horizon; the road corridor itself remains unobstructed.
 import_street_building(os.path.join(ENV_DIR, "city-block-corner-building.glb"),
-                       "CC0 European corner block distant", -7.9, 22.0, 9.2, 0.0)
+                       "CC0 European corner block distant", -7.0, 16.5, 9.2, 0.0)
 import_street_building(os.path.join(ENV_DIR, "realistic-city-building.glb"),
-                       "CC0 weathered city facade distant", 7.9, 22.0, 9.0, 180.0)
+                       "CC0 weathered city facade distant", 7.0, 16.5, 9.0, 180.0)
 import_street_building(os.path.join(ENV_DIR, "city-block-corner-building.glb"),
-                       "CC0 street-end landmark", 0.0, 33.0, 11.0, 90.0)
+                       "CC0 street-end landmark", 0.0, 27.0, 11.0, 90.0)
 
 # Irregular shallow puddles add real wet-surface highlights near the actors
 # and especially around the rose hand-off point.
@@ -388,6 +388,10 @@ def add_actor_area_light(name, location, target, energy, color, size):
     return light
 
 add_actor_area_light("LOOKDEV | cool soft key for man", (-4.2, -3.2, 4.8), (-2.1, 0.0, 1.05), 520, (0.48, 0.66, 1.0), 3.8)
+# One soft key keeps readable facial/body shadows without re-enabling the full city shadow atlas.
+key_light = bpy.data.objects.get("LOOKDEV | cool soft key for man")
+if key_light and hasattr(key_light.data, "use_shadow"):
+    key_light.data.use_shadow = True
 add_actor_area_light("LOOKDEV | warm facial fill", (3.8, -4.0, 3.0), (0.5, 0.0, 1.12), 330, (1.0, 0.72, 0.52), 4.2)
 add_actor_area_light("LOOKDEV | amber rear rim", (-0.2, 2.4, 4.0), (-0.1, 0.0, 1.0), 680, (1.0, 0.36, 0.18), 3.0)
 add_actor_area_light("LOOKDEV | soft burgundy edge for woman", (3.8, 1.1, 2.8), (1.55, 0.0, 1.1), 300, (0.72, 0.40, 0.56), 2.8)
