@@ -6,7 +6,7 @@
   "params": {
     "name": "Young Man",
     "ageYears": 25,
-    "seed": 4127,
+    "seed": 4128,
     "muscle": 0.48,
     "weight": 0.46,
     "height": 0.56,
@@ -16,7 +16,7 @@
     "facialHair": "stubble",
     "beardColor": "#21170F",
     "eyes": "brown",
-    "outfit": "male_casualsuit01",
+    "outfit": "none",
     "outfitTint": "#28313D",
     "shoes": "oxfords",
     "detail": "high",
@@ -26,6 +26,9 @@
     "animations": true,
     "expression": "neutral",
     "faceShapes": true,
-    "speechShapes": true
+    "speechShapes": true,
+    "top": "suit_shirt_tie",
+    "jacket": "overcoat",
+    "bottom": "suit_trousers"
   }
 }
