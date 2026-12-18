@@ -6,7 +6,7 @@
   "params": {
     "name": "Young Woman",
     "ageYears": 23,
-    "seed": 8273,
+    "seed": 8274,
     "muscle": 0.34,
     "weight": 0.43,
     "height": 0.5,
@@ -15,7 +15,7 @@
     "hairColor": "#352016",
     "eyes": "darkbrown",
     "earrings": "small_hoops",
-    "outfit": "female_elegantsuit01",
+    "outfit": "none",
     "outfitTint": "#513344",
     "shoes": "heels",
     "detail": "high",
@@ -25,6 +25,9 @@
     "animations": true,
     "expression": "neutral",
     "faceShapes": true,
-    "speechShapes": true
+    "speechShapes": true,
+    "top": "silk_blouse",
+    "jacket": "overcoat",
+    "bottom": "pencil_skirt_maxi"
   }
 }
