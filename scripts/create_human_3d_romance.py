@@ -203,6 +203,13 @@ if water_bs and "Coat Weight" in water_bs.inputs:
     water_bs.inputs["Coat Weight"].default_value = 0.38
     water_bs.inputs["Coat Roughness"].default_value = 0.08
 
+# Increase reflection clarity in the wet street while keeping puddle highlights controlled.
+if water_bs:
+    if "Roughness" in water_bs.inputs:
+        water_bs.inputs["Roughness"].default_value = 0.11
+    if "Metallic" in water_bs.inputs:
+        water_bs.inputs["Metallic"].default_value = 0.22
+
 def create_puddle(name, center_x, center_y, radius_x, radius_y, seed):
     vertices = []
     count = 24
@@ -318,6 +325,66 @@ female_path = next((p for p in glbs if "young_woman" in normalized_stem(p)), nex
 print("ACTOR_GLB_SELECTION", {"male": male_path, "female": female_path})
 male_root, male_arm, male_actions = import_actor(male_path, "Young man", -2.35)
 female_root, female_arm, female_actions = import_actor(female_path, "Young woman", 1.55)
+
+# Character look-development pass guided by the coordinated Canva visual board.
+# Preserve the generated meshes, skinning and animation; improve only physically
+# based material response so the characters read as skin, wool, cloth and hair.
+def refine_actor_materials(roots):
+    seen = set()
+    for root in roots:
+        for obj in object_hierarchy(root):
+            if obj.type != "MESH":
+                continue
+            for mat in obj.data.materials:
+                if not mat or mat.name in seen or not mat.use_nodes:
+                    continue
+                seen.add(mat.name)
+                shader = next((node for node in mat.node_tree.nodes if node.type == "BSDF_PRINCIPLED"), None)
+                if shader is None:
+                    continue
+                name = mat.name.lower()
+                rough = shader.inputs.get("Roughness")
+                metallic_input = shader.inputs.get("Metallic")
+                if rough:
+                    if any(tag in name for tag in ("skin", "face", "body")):
+                        rough.default_value = min(max(rough.default_value, 0.42), 0.56)
+                    elif any(tag in name for tag in ("hair", "eyebrow")):
+                        rough.default_value = min(max(rough.default_value, 0.32), 0.48)
+                    else:
+                        rough.default_value = min(max(rough.default_value, 0.62), 0.84)
+                if metallic_input:
+                    metallic_input.default_value = min(metallic_input.default_value, 0.08)
+                subsurface = shader.inputs.get("Subsurface Weight")
+                if subsurface and any(tag in name for tag in ("skin", "face", "body")):
+                    subsurface.default_value = max(subsurface.default_value, 0.055)
+                sheen = shader.inputs.get("Sheen Weight")
+                if sheen and any(tag in name for tag in ("cloth", "coat", "shirt", "pants", "fabric")):
+                    sheen.default_value = max(sheen.default_value, 0.18)
+                coat = shader.inputs.get("Coat Weight")
+                if coat and any(tag in name for tag in ("hair", "leather", "shoe")):
+                    coat.default_value = max(coat.default_value, 0.12)
+    print("ACTOR_MATERIAL_LOOKDEV", {"unique_materials_refined": len(seen)})
+
+refine_actor_materials((male_root, female_root))
+
+# Soft three-point portrait lighting separates both actors from the rainy street.
+def add_actor_area_light(name, location, target, energy, color, size):
+    bpy.ops.object.light_add(type="AREA", location=location)
+    light = bpy.context.object
+    light.name = name
+    light.data.energy = energy
+    light.data.color = color
+    light.data.shape = "DISK"
+    light.data.size = size
+    light.rotation_euler = (Vector(target) - light.location).to_track_quat("-Z", "Y").to_euler()
+    if hasattr(light.data, "use_shadow"):
+        light.data.use_shadow = False
+    return light
+
+add_actor_area_light("LOOKDEV | cool soft key for man", (-4.2, -3.2, 4.8), (-2.1, 0.0, 1.05), 520, (0.48, 0.66, 1.0), 3.8)
+add_actor_area_light("LOOKDEV | warm facial fill", (3.8, -4.0, 3.0), (0.5, 0.0, 1.12), 330, (1.0, 0.72, 0.52), 4.2)
+add_actor_area_light("LOOKDEV | amber rear rim", (-0.2, 2.4, 4.0), (-0.1, 0.0, 1.0), 680, (1.0, 0.36, 0.18), 3.0)
+add_actor_area_light("LOOKDEV | soft burgundy edge for woman", (3.8, 1.1, 2.8), (1.55, 0.0, 1.1), 300, (0.72, 0.40, 0.56), 2.8)
 print("MALE_ANIMATION_CLIPS", [a.name for a in male_actions])
 print("FEMALE_ANIMATION_CLIPS", [a.name for a in female_actions])
 male_hand_bones = [b.name for b in male_arm.data.bones
@@ -683,7 +750,7 @@ for frame, beat, actors in [
 audit_path = os.path.join(OUT_DIR, "shot-framing.json")
 with open(audit_path, "w", encoding="utf-8") as audit_file:
     json.dump(shot_audit, audit_file, ensure_ascii=False, indent=2)
-print("CINEMATIC_SCENE_AUDIT_VERSION", "1.4")
+print("CINEMATIC_SCENE_AUDIT_VERSION", "1.5-canva-lookdev")
 print("SHOT_FRAMING_AUDIT", json.dumps(shot_audit, ensure_ascii=False))
 
 scene.frame_set(1)
