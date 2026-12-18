@@ -1,0 +1,173 @@
+name: ClipForge AI Studio 0.13.0 Android
+
+on:
+  push:
+    branches: [clipforge-ai-studio]
+    paths:
+      - "clipforge-ai-studio/upgrade-v0130/**"
+      - ".github/workflows/clipforge-ai-0130.yml"
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: read
+
+concurrency:
+  group: clipforge-0130-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-debug-apk:
+    name: Validate, test and build ClipForge 0.13.0
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+
+      - name: Install Android SDK packages
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdkmanager "platform-tools" "platforms;android-36" "build-tools;36.0.0"
+          set +o pipefail
+          yes | sdkmanager --licenses
+          set -o pipefail
+
+      - name: Set up Gradle 8.13
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.13"
+
+      - name: Set up Node 22 and Python 3.12
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Restore successful 0.12.0 source
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/previous" "$RUNNER_TEMP/clipforge-src"
+          if ! gh run download 50182687055 --repo "$GITHUB_REPOSITORY" \
+            --name "ClipForge-AI-Studio-0.12.0-Source" --dir "$RUNNER_TEMP/previous"; then
+            echo "gh download failed; using Actions artifact API"
+            curl -fsSL -H "Authorization: Bearer ${{ github.token }}" \
+              -H "Accept: application/vnd.github+json" \
+              "${{ github.api_url }}/repos/${GITHUB_REPOSITORY}/actions/artifacts/17175606519/zip" \
+              -o "$RUNNER_TEMP/source-artifact.zip"
+            mkdir -p "$RUNNER_TEMP/previous-api"
+            unzip -q "$RUNNER_TEMP/source-artifact.zip" -d "$RUNNER_TEMP/previous-api"
+            cp -a "$RUNNER_TEMP/previous-api/." "$RUNNER_TEMP/previous/"
+          fi
+          SOURCE_TAR="$(find "$RUNNER_TEMP/previous" -type f -name '*.tar.xz' -print -quit)"
+          test -n "$SOURCE_TAR" && test -s "$SOURCE_TAR"
+          xz -t "$SOURCE_TAR"
+          tar -xJf "$SOURCE_TAR" -C "$RUNNER_TEMP/clipforge-src" \
+            --exclude='ClipForge_AI_Android/.gradle' \
+            --exclude='ClipForge_AI_Android/.kotlin' \
+            --exclude='ClipForge_AI_Android/app/build'
+          PROJECT="$RUNNER_TEMP/clipforge-src/ClipForge_AI_Android"
+          test -f "$PROJECT/settings.gradle.kts"
+          test -f "$PROJECT/app/src/main/java/com/clipforge/ai/MainActivity.kt"
+          echo "CLIPFORGE_PROJECT=$PROJECT" >> "$GITHUB_ENV"
+
+      - name: Apply exact 0.12.0 to 0.13.0 patch
+        shell: bash
+        run: |
+          set -euo pipefail
+          PATCH_XZ="$RUNNER_TEMP/clipforge-0.12-to-0.13.patch.xz"
+          cat clipforge-ai-studio/upgrade-v0130/part-*.b64 | tr -d '\r\n ' | base64 --decode > "$PATCH_XZ"
+          echo "475c625034b0d1e71448e95a67ab59fbd0f103d71f9cbf89fa38197d158520e7  $PATCH_XZ" | sha256sum -c -
+          xz -t "$PATCH_XZ"
+          xz -dc "$PATCH_XZ" | patch -d "$CLIPFORGE_PROJECT" -p1 --batch --forward
+          grep -F 'versionCode = 15' "$CLIPFORGE_PROJECT/app/build.gradle.kts"
+          grep -F 'versionName = "0.13.0"' "$CLIPFORGE_PROJECT/app/build.gradle.kts"
+          test -s "$CLIPFORGE_PROJECT/app/src/main/assets/www/person-segmentation-engine.js"
+          test -s "$CLIPFORGE_PROJECT/app/src/main/assets/www/memory-governor.js"
+
+      - name: Check JavaScript syntax and run all unit tests
+        shell: bash
+        working-directory: ${{ runner.temp }}/clipforge-src/ClipForge_AI_Android
+        run: |
+          set -euo pipefail
+          find app/src/main/assets/www -maxdepth 1 -type f -name '*.js' -print0 | while IFS= read -r -d '' file; do
+            node --check "$file"
+          done
+          node --test app/src/main/assets/www/test/*.test.cjs
+
+      - name: Validate Android release contract and XML
+        shell: bash
+        working-directory: ${{ runner.temp }}/clipforge-src/ClipForge_AI_Android
+        run: |
+          set -euo pipefail
+          python scripts/validate-release.py
+          python - <<'PY'
+          import xml.etree.ElementTree as ET
+          ET.parse("app/src/main/AndroidManifest.xml")
+          ET.parse("app/src/main/res/xml/data_extraction_rules.xml")
+          print("Android XML: OK")
+          PY
+
+      - name: Build debug APK
+        shell: bash
+        working-directory: ${{ runner.temp }}/clipforge-src/ClipForge_AI_Android
+        run: gradle --no-daemon --stacktrace clean lintDebug testDebugUnitTest assembleDebug
+
+      - name: Verify APK, signature and package identity
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="$CLIPFORGE_PROJECT/app/build/outputs/apk/debug/app-debug.apk"
+          test -s "$APK"
+          unzip -t "$APK"
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs "$APK"
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$APK" | tee "$RUNNER_TEMP/clipforge-badging.txt"
+          grep -F "package: name='com.clipforge.ai.debug'" "$RUNNER_TEMP/clipforge-badging.txt"
+          grep -F "versionCode='15'" "$RUNNER_TEMP/clipforge-badging.txt"
+          grep -F "versionName='0.13.0-debug'" "$RUNNER_TEMP/clipforge-badging.txt"
+          ls -lh "$APK"
+          sha256sum "$APK"
+
+      - name: Package clean 0.13.0 source archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          SOURCE="$RUNNER_TEMP/ClipForge_AI_Studio_0.13.0_Source.tar.xz"
+          tar -cJf "$SOURCE" -C "$RUNNER_TEMP/clipforge-src" \
+            --exclude='*/.gradle' --exclude='*/.kotlin' --exclude='*/build' \
+            ClipForge_AI_Android
+          xz -t "$SOURCE"
+          test -s "$SOURCE"
+          sha256sum "$SOURCE"
+          ls -lh "$SOURCE"
+
+      - name: Upload installable debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: ClipForge-AI-Studio-0.13.0-APK
+          path: ${{ runner.temp }}/clipforge-src/ClipForge_AI_Android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload complete source archive
+        uses: actions/upload-artifact@v4
+        with:
+          name: ClipForge-AI-Studio-0.13.0-Source
+          path: ${{ runner.temp }}/ClipForge_AI_Studio_0.13.0_Source.tar.xz
+          if-no-files-found: error
+          retention-days: 30
