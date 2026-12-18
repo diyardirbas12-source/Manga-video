@@ -345,6 +345,7 @@ def finalize(source: Path, destination: Path) -> None:
         "loudnorm=I=-16:TP=-1.5:LRA=9,apad=pad_dur=3,atrim=duration=31.9[aout]"
     )
     filters = filters.replace("scale=960:540", f"scale={WIDTH}:{HEIGHT}")
+    filters = filters.replace("scale={WIDTH}:{HEIGHT}", f"scale={WIDTH}:{HEIGHT}")
     filters = filters.replace("[2:v]format=rgba", f"[2:v]scale={WIDTH}:{HEIGHT},format=rgba")
     filters = filters.replace("[3:v]format=rgba", f"[3:v]scale={WIDTH}:{HEIGHT},format=rgba")
     run([
