@@ -4,7 +4,7 @@ on:
   push:
     branches: [clipforge-ai-studio]
     paths:
-      - "clipforge-ai-studio/gpu-v015/**"
+      - "clipforge-ai-studio/gpu-v015/web/**"
       - ".github/workflows/clipforge-ai-0150.yml"
   workflow_dispatch:
 
@@ -139,6 +139,7 @@ jobs:
           cp clipforge-ai-studio/gpu-v015/README.md "$CLIPFORGE_PROJECT/gpu-prototype/"
           cp -r clipforge-ai-studio/gpu-v015/tools "$CLIPFORGE_PROJECT/gpu-prototype/"
           python -m py_compile "$CLIPFORGE_PROJECT/gpu-prototype/tools/benchmark.py"
+          cat clipforge-ai-studio/gpu-v015/web/gpu-transitions.js >> "$CLIPFORGE_PROJECT/app/src/main/assets/www/transition-engine.js"
 
       - name: Check JavaScript syntax and run all unit tests
         shell: bash
