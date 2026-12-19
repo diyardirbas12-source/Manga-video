@@ -1,0 +1,28 @@
+diff --git a/app/src/main/java/com/clipforge/ai/NativeMaskProcessor.kt b/app/src/main/java/com/clipforge/ai/NativeMaskProcessor.kt
+--- a/app/src/main/java/com/clipforge/ai/NativeMaskProcessor.kt
++++ b/app/src/main/java/com/clipforge/ai/NativeMaskProcessor.kt
+@@ -25,6 +25,7 @@
+ 
+         val safeThreshold = threshold.coerceIn(0.05f, 0.90f)
+         val raw = ByteArray(PIXEL_COUNT)
++        val hardBackground = if (channels == 6) BooleanArray(PIXEL_COUNT) else null
+ 
+         for (pixel in 0 until PIXEL_COUNT) {
+             val offset = pixel * channels
+@@ -47,6 +48,8 @@
+                 }
+                 val background = scores[offset]
+                 val margin = (bestForeground - background).takeIf { it.isFinite() } ?: 0f
++                hardBackground!![pixel] = background.isFinite() && bestForeground.isFinite() &&
++                    (background - bestForeground) >= 0.35f
+                 if (bestClass == 0) {
+                     // Near-boundary background pixels may retain a little alpha;
+@@ -112,7 +115,8 @@
+                 val old = previous?.get(y * SIDE + x)?.toInt()?.and(0xff)
+                 val stable = if (old == null || abs(current - old) >= 104) current
+                     else (current * 0.78f + old * 0.22f).roundToInt().coerceIn(0, 255)
+-                softened[y * SIDE + x] = stable.toByte()
++                val index = y * SIDE + x
++                softened[index] = if (hardBackground?.get(index) == true) 0 else stable.toByte()
+             }
+         }
