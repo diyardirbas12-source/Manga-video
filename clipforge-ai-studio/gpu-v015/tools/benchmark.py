@@ -29,7 +29,7 @@ with (out/"samples.csv").open("w",newline="") as f:
         (out/("thermal-%04d.txt"%i)).write_text(thermal,encoding="utf-8")
         def match(pattern,s):
             m=re.search(pattern,s,re.I|re.M);return m.group(1) if m else ""
-        w.writerow([round(time.monotonic()-start,2),match(r"TOTAL PSS:\\s*(\\d+)",mem) or match(r"^\\s*TOTAL\\s+(\\d+)",mem),match(r"temperature:\\s*(\\d+)",bat),match(r"mStatus=(\\d+)",thermal)])
+        w.writerow([round(time.monotonic()-start,2),match(r"TOTAL PSS:\s*(\d+)",mem) or match(r"^\s*TOTAL\s+(\d+)",mem),match(r"temperature:\s*(\d+)",bat),match(r"mStatus=(\d+)",thermal)])
         f.flush();i+=1
         time.sleep(max(0,min(a.interval,a.seconds-(time.monotonic()-start))))
 save("gfx-after.txt","shell","dumpsys","gfxinfo",a.package,"framestats")
