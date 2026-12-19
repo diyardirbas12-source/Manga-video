@@ -2,7 +2,7 @@ name: Inspect ClipForge native integration
 on:
   push:
     branches: [clipforge-ai-studio]
-    paths: ["clipforge-ai-studio/gpu-v015/inspect-trigger.txt"]
+    paths: ["clipforge-ai-studio/gpu-v015/inspect2-trigger.txt"]
   workflow_dispatch:
 permissions:
   actions: read
@@ -22,6 +22,6 @@ jobs:
           mkdir /tmp/src
           tar -xJf "$(find /tmp/inspect -name '*.tar.xz' -print -quit)" -C /tmp/src
           cd /tmp/src/ClipForge_AI_Android
-          cat app/src/main/java/com/clipforge/ai/MainActivity.kt
-          find app/src/main/assets/www -maxdepth 1 -name '*.js' -printf '%f\n'
-          grep -nEi 'canvas|render|export|bridge|Android\.' app/src/main/assets/www/*.js | cut -c1-220 | head -150 || true
+          find app/src/main/assets/www -maxdepth 1 -iname '*transition*' -print -exec cat {} \;
+          sed -n '975,1005p' app/src/main/assets/www/app.js
+          sed -n '1095,1118p' app/src/main/assets/www/app.js
