@@ -150,6 +150,18 @@ jobs:
         working-directory: ${{ runner.temp }}/clipforge-src/ClipForge_AI_Android
         run: gradle --no-daemon --stacktrace clean lintDebug testDebugUnitTest assembleDebug assembleOptimized
 
+      - name: Print Kotlin unit-test diagnostics
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          REPORT="$CLIPFORGE_PROJECT/app/build/test-results/testDebugUnitTest"
+          if [ -d "$REPORT" ]; then
+            find "$REPORT" -type f -name '*.xml' -print -exec cat {} \\\;
+          else
+            echo "No Kotlin unit-test XML report was generated."
+          fi
+
       - name: Verify APK signatures and package identities
         shell: bash
         run: |
