@@ -101,6 +101,13 @@ jobs:
           test -s "$CLIPFORGE_PROJECT/app/src/main/java/com/clipforge/ai/NativeMaskProcessor.kt"
           test -s "$CLIPFORGE_PROJECT/app/src/main/assets/www/native-segmentation-bridge.js"
 
+      - name: Align Kotlin compiler with LiteRT runtime metadata
+        shell: bash
+        run: |
+          set -euo pipefail
+          patch -d "$CLIPFORGE_PROJECT" -p1 --batch < clipforge-ai-studio/upgrade-v0140/kotlin-plugin.patch
+          grep -F 'id("org.jetbrains.kotlin.android") version "2.4.20"' "$CLIPFORGE_PROJECT/build.gradle.kts"
+
       - name: Check JavaScript syntax and run all unit tests
         shell: bash
         working-directory: ${{ runner.temp }}/clipforge-src/ClipForge_AI_Android
