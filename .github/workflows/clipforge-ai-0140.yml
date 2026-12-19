@@ -155,6 +155,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          echo "=== Native mask implementation ==="
+          nl -ba "$CLIPFORGE_PROJECT/app/src/main/java/com/clipforge/ai/NativeMaskProcessor.kt"
+          echo "=== Native mask unit tests ==="
+          nl -ba "$CLIPFORGE_PROJECT/app/src/test/java/com/clipforge/ai/NativeMaskProcessorTest.kt"
           REPORT="$CLIPFORGE_PROJECT/app/build/test-results/testDebugUnitTest"
           if [ -d "$REPORT" ]; then
             find "$REPORT" -type f -name '*.xml' -print -exec cat {} +
