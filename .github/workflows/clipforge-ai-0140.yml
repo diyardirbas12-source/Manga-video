@@ -122,6 +122,13 @@ jobs:
           patch -d "$CLIPFORGE_PROJECT" -p1 --batch < clipforge-ai-studio/upgrade-v0140/multiclass-test-data.patch
           grep -F 'scores[0] = 0.95f' "$CLIPFORGE_PROJECT/app/src/test/java/com/clipforge/ai/NativeMaskProcessorTest.kt"
 
+      - name: Preserve high-confidence background after mask feathering
+        shell: bash
+        run: |
+          set -euo pipefail
+          patch -d "$CLIPFORGE_PROJECT" -p1 --batch < clipforge-ai-studio/upgrade-v0140/high-confidence-background-guard.patch
+          grep -F 'background - bestForeground) >= 0.35f' "$CLIPFORGE_PROJECT/app/src/main/java/com/clipforge/ai/NativeMaskProcessor.kt"
+
       - name: Check JavaScript syntax and run all unit tests
         shell: bash
         working-directory: ${{ runner.temp }}/clipforge-src/ClipForge_AI_Android
