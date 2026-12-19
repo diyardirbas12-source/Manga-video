@@ -1,0 +1,9 @@
+diff --git a/app/src/test/java/com/clipforge/ai/NativeMaskProcessorTest.kt b/app/src/test/java/com/clipforge/ai/NativeMaskProcessorTest.kt
+--- a/app/src/test/java/com/clipforge/ai/NativeMaskProcessorTest.kt
++++ b/app/src/test/java/com/clipforge/ai/NativeMaskProcessorTest.kt
+@@ -23,3 +23,4 @@ class NativeMaskProcessorTest {
+         val scores = FloatArray(NativeMaskProcessor.PIXEL_COUNT * 6)
+-        for (pixel in 0 until 6) scores[pixel * 6] = 0.95f
++        for (pixel in 0 until 6) scores[pixel * 6] = 0.05f
++        scores[0] = 0.95f // Pixel zero is the background control sample.
+         scores[1 * 6 + 1] = 0.90f // hair
