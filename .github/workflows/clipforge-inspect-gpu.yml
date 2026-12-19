@@ -1,0 +1,27 @@
+name: Inspect ClipForge native integration
+on:
+  push:
+    branches: [clipforge-ai-studio]
+    paths: ["clipforge-ai-studio/gpu-v015/inspect-trigger.txt"]
+  workflow_dispatch:
+permissions:
+  actions: read
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Inspect source archive
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/inspect
+          gh run download 50484068388 --repo "$GITHUB_REPOSITORY" --name ClipForge-AI-Studio-0.14.0-Source --dir /tmp/inspect
+          find /tmp/inspect -type f
+          mkdir /tmp/src
+          tar -xJf "$(find /tmp/inspect -name '*.tar.xz' -print -quit)" -C /tmp/src
+          cd /tmp/src/ClipForge_AI_Android
+          cat app/src/main/java/com/clipforge/ai/MainActivity.kt
+          find app/src/main/assets/www -maxdepth 1 -name '*.js' -printf '%f\n'
+          grep -nEi 'canvas|render|export|bridge|Android\.' app/src/main/assets/www/*.js | cut -c1-220 | head -150 || true
