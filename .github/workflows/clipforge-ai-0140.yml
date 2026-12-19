@@ -108,6 +108,13 @@ jobs:
           patch -d "$CLIPFORGE_PROJECT" -p1 --batch < clipforge-ai-studio/upgrade-v0140/kotlin-plugin.patch
           grep -F 'id("org.jetbrains.kotlin.android") version "2.4.20"' "$CLIPFORGE_PROJECT/build.gradle.kts"
 
+      - name: Add JUnit dependency for native mask tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          patch -d "$CLIPFORGE_PROJECT" -p1 --batch < clipforge-ai-studio/upgrade-v0140/junit-test-dependency.patch
+          grep -F 'testImplementation("junit:junit:4.13.2")' "$CLIPFORGE_PROJECT/app/build.gradle.kts"
+
       - name: Check JavaScript syntax and run all unit tests
         shell: bash
         working-directory: ${{ runner.temp }}/clipforge-src/ClipForge_AI_Android
