@@ -154,7 +154,7 @@ jobs:
               marker = "  const win = {};"
               if marker not in source:
                   raise SystemExit("Cannot locate native bridge test window.")
-              source = source.replace(marker, marker + "\\n  if (gpuRefiner) win.ClipForgeGpuMaskRefiner = gpuRefiner;", 1)
+              source = source.replace(marker, marker + "\n  if (gpuRefiner) win.ClipForgeGpuMaskRefiner = gpuRefiner;", 1)
           if "gpuRefiner = null" not in source or "win.ClipForgeGpuMaskRefiner = gpuRefiner" not in source:
               raise SystemExit("Failed to prepare GPU refiner test injection.")
           test_file.write_text(source, encoding="utf-8")
