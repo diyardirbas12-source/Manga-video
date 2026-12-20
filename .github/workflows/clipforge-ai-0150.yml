@@ -95,8 +95,8 @@ jobs:
           echo "e4728add4e447457329cb110347518bae7aaccb906a4f6c1cda1c5548e5c81a5  $PATCH_XZ" | sha256sum -c -
           xz -t "$PATCH_XZ"
           xz -dc "$PATCH_XZ" | patch -d "$CLIPFORGE_PROJECT" -p1 --batch --forward
-          grep -F 'versionCode = 17' "$CLIPFORGE_PROJECT/app/build.gradle.kts"
-          grep -F 'versionName = "0.15.0"' "$CLIPFORGE_PROJECT/app/build.gradle.kts"
+          grep -F 'versionCode = 16' "$CLIPFORGE_PROJECT/app/build.gradle.kts"
+          grep -F 'versionName = "0.14.0"' "$CLIPFORGE_PROJECT/app/build.gradle.kts"
           test -s "$CLIPFORGE_PROJECT/app/src/main/java/com/clipforge/ai/NativeSegmentationEngine.kt"
           test -s "$CLIPFORGE_PROJECT/app/src/main/java/com/clipforge/ai/NativeMaskProcessor.kt"
           test -s "$CLIPFORGE_PROJECT/app/src/main/assets/www/native-segmentation-bridge.js"
@@ -207,7 +207,7 @@ jobs:
           grep -F "versionCode='17'" "$RUNNER_TEMP/debug-badging.txt"
           grep -F "versionName='0.15.0-debug'" "$RUNNER_TEMP/debug-badging.txt"
           grep -F "package: name='com.clipforge.ai.optimized'" "$RUNNER_TEMP/optimized-badging.txt"
-          grep -F "versionCode='16'" "$RUNNER_TEMP/optimized-badging.txt"
+          grep -F "versionCode='17'" "$RUNNER_TEMP/optimized-badging.txt"
           grep -F "versionName='0.15.0-optimized'" "$RUNNER_TEMP/optimized-badging.txt"
           ls -lh "$DEBUG_APK" "$OPT_APK"
           sha256sum "$DEBUG_APK" "$OPT_APK"
@@ -245,6 +245,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: ClipForge-GPU-0.15.0-Source
-          path: ${{ runner.temp }}/ClipForge_AI_Studio_0.14.0_Source.tar.xz
+          path: ${{ runner.temp }}/ClipForge_AI_Studio_0.15.0_Source.tar.xz
           if-no-files-found: error
           retention-days: 30
