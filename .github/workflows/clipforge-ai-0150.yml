@@ -1,4 +1,4 @@
-name: ClipForge GPU 0.15 prototype build
+name: ClipForge GPU-guided mask refinement 0.15.0
 
 on:
   push:
@@ -18,7 +18,7 @@ concurrency:
 
 jobs:
   build-apks:
-    name: Validate, test and build ClipForge 0.14.0
+    name: Validate, test and build ClipForge 0.15.0
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -95,8 +95,8 @@ jobs:
           echo "e4728add4e447457329cb110347518bae7aaccb906a4f6c1cda1c5548e5c81a5  $PATCH_XZ" | sha256sum -c -
           xz -t "$PATCH_XZ"
           xz -dc "$PATCH_XZ" | patch -d "$CLIPFORGE_PROJECT" -p1 --batch --forward
-          grep -F 'versionCode = 16' "$CLIPFORGE_PROJECT/app/build.gradle.kts"
-          grep -F 'versionName = "0.14.0"' "$CLIPFORGE_PROJECT/app/build.gradle.kts"
+          grep -F 'versionCode = 17' "$CLIPFORGE_PROJECT/app/build.gradle.kts"
+          grep -F 'versionName = "0.15.0"' "$CLIPFORGE_PROJECT/app/build.gradle.kts"
           test -s "$CLIPFORGE_PROJECT/app/src/main/java/com/clipforge/ai/NativeSegmentationEngine.kt"
           test -s "$CLIPFORGE_PROJECT/app/src/main/java/com/clipforge/ai/NativeMaskProcessor.kt"
           test -s "$CLIPFORGE_PROJECT/app/src/main/assets/www/native-segmentation-bridge.js"
@@ -129,17 +129,21 @@ jobs:
           patch -d "$CLIPFORGE_PROJECT" -p1 --batch < clipforge-ai-studio/upgrade-v0140/high-confidence-background-guard.patch
           grep -F 'background - bestForeground) >= 0.35f' "$CLIPFORGE_PROJECT/app/src/main/java/com/clipforge/ai/NativeMaskProcessor.kt"
 
-      - name: Include GPU compositor prototype in Android source set
+      - name: Integrate GPU-guided mask refinement with software fallback
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p "$CLIPFORGE_PROJECT/app/src/main/java/com/clipforge/gpu"
-          cp clipforge-ai-studio/gpu-v015/src/main/java/com/clipforge/gpu/GpuCompositor.java "$CLIPFORGE_PROJECT/app/src/main/java/com/clipforge/gpu/"
-          mkdir -p "$CLIPFORGE_PROJECT/gpu-prototype"
+          ASSETS="$CLIPFORGE_PROJECT/app/src/main/assets/www"
+          mkdir -p "$ASSETS/test" "$CLIPFORGE_PROJECT/gpu-prototype"
+          cp clipforge-ai-studio/gpu-v015/web/gpu-mask-refinement.js "$ASSETS/"
+          cp clipforge-ai-studio/gpu-v015/web/gpu-mask-refinement.test.cjs "$ASSETS/test/"
+          patch -d "$CLIPFORGE_PROJECT" -p1 --batch < clipforge-ai-studio/gpu-v015/web/gpu-mask-integration.patch
           cp clipforge-ai-studio/gpu-v015/README.md "$CLIPFORGE_PROJECT/gpu-prototype/"
           cp -r clipforge-ai-studio/gpu-v015/tools "$CLIPFORGE_PROJECT/gpu-prototype/"
           python -m py_compile "$CLIPFORGE_PROJECT/gpu-prototype/tools/benchmark.py"
-          cat clipforge-ai-studio/gpu-v015/web/gpu-transitions.js >> "$CLIPFORGE_PROJECT/app/src/main/assets/www/transition-engine.js"
+          grep -F 'gpu-mask-refinement.js' "$ASSETS/index.html"
+          grep -F 'versionName = "0.15.0"' "$CLIPFORGE_PROJECT/app/build.gradle.kts"
+          cat clipforge-ai-studio/gpu-v015/web/gpu-transitions.js >> "$ASSETS/transition-engine.js"
 
       - name: Check JavaScript syntax and run all unit tests
         shell: bash
@@ -200,19 +204,19 @@ jobs:
           "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$DEBUG_APK" | tee "$RUNNER_TEMP/debug-badging.txt"
           "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$OPT_APK" | tee "$RUNNER_TEMP/optimized-badging.txt"
           grep -F "package: name='com.clipforge.ai.debug'" "$RUNNER_TEMP/debug-badging.txt"
-          grep -F "versionCode='16'" "$RUNNER_TEMP/debug-badging.txt"
-          grep -F "versionName='0.14.0-debug'" "$RUNNER_TEMP/debug-badging.txt"
+          grep -F "versionCode='17'" "$RUNNER_TEMP/debug-badging.txt"
+          grep -F "versionName='0.15.0-debug'" "$RUNNER_TEMP/debug-badging.txt"
           grep -F "package: name='com.clipforge.ai.optimized'" "$RUNNER_TEMP/optimized-badging.txt"
           grep -F "versionCode='16'" "$RUNNER_TEMP/optimized-badging.txt"
-          grep -F "versionName='0.14.0-optimized'" "$RUNNER_TEMP/optimized-badging.txt"
+          grep -F "versionName='0.15.0-optimized'" "$RUNNER_TEMP/optimized-badging.txt"
           ls -lh "$DEBUG_APK" "$OPT_APK"
           sha256sum "$DEBUG_APK" "$OPT_APK"
 
-      - name: Package clean 0.14.0 source archive
+      - name: Package clean 0.15.0 source archive
         shell: bash
         run: |
           set -euo pipefail
-          SOURCE="$RUNNER_TEMP/ClipForge_AI_Studio_0.14.0_Source.tar.xz"
+          SOURCE="$RUNNER_TEMP/ClipForge_AI_Studio_0.15.0_Source.tar.xz"
           tar -cJf "$SOURCE" -C "$RUNNER_TEMP/clipforge-src" \
             --exclude='*/.gradle' --exclude='*/.kotlin' --exclude='*/build' \
             ClipForge_AI_Android
@@ -224,7 +228,7 @@ jobs:
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
-          name: ClipForge-GPU-prototype-APK-debug
+          name: ClipForge-GPU-0.15.0-APK-debug
           path: ${{ runner.temp }}/clipforge-src/ClipForge_AI_Android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 30
@@ -232,7 +236,7 @@ jobs:
       - name: Upload optimized QA APK
         uses: actions/upload-artifact@v4
         with:
-          name: ClipForge-GPU-prototype-APK-optimized
+          name: ClipForge-GPU-0.15.0-APK-optimized
           path: ${{ runner.temp }}/clipforge-src/ClipForge_AI_Android/app/build/outputs/apk/optimized/app-optimized.apk
           if-no-files-found: error
           retention-days: 30
@@ -240,7 +244,7 @@ jobs:
       - name: Upload complete source archive
         uses: actions/upload-artifact@v4
         with:
-          name: ClipForge-GPU-prototype-Source
+          name: ClipForge-GPU-0.15.0-Source
           path: ${{ runner.temp }}/ClipForge_AI_Studio_0.14.0_Source.tar.xz
           if-no-files-found: error
           retention-days: 30
