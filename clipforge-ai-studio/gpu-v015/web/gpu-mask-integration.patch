@@ -1,0 +1,186 @@
+--- a/app/src/main/assets/www/native-segmentation-bridge.js
++++ b/app/src/main/assets/www/native-segmentation-bridge.js
+@@ -2,16 +2,17 @@
+  'use strict';
+  const SIZE=256;
+  let sequence=0,activeModel=null,activeDelegate='none';
+- let inputCanvas=null,inputContext=null,sourceMaskCanvas=null,sourceMaskContext=null,outputMaskCanvas=null,outputMaskContext=null;
++ let inputCanvas=null,inputContext=null,sourceMaskCanvas=null,sourceMaskContext=null,outputMaskCanvas=null,outputMaskContext=null,guideFrameCanvas=null,guideFrameContext=null,segmentInFlight=false;
+  const pendingInitialization=new Map(),pendingFrames=new Map();
+  const timers=new Map();
+  function parse(payload){if(typeof payload==='string'){try{return JSON.parse(payload);}catch(_){return null;}}return payload||null;}
+  function makeCanvas(current,w,h){const canvas=current||document.createElement('canvas');if(canvas.width!==w)canvas.width=w;if(canvas.height!==h)canvas.height=h;return canvas;}
+  function getInput(){inputCanvas=makeCanvas(inputCanvas,SIZE,SIZE);inputContext=inputCanvas.getContext('2d',{alpha:false,willReadFrequently:false});if(!inputContext)throw new Error('تعذر إنشاء مخزن إطارات الفصل الأصلي.');return inputContext;}
+  function getMasks(w,h){sourceMaskCanvas=makeCanvas(sourceMaskCanvas,SIZE,SIZE);sourceMaskContext=sourceMaskCanvas.getContext('2d',{alpha:true});outputMaskCanvas=makeCanvas(outputMaskCanvas,w,h);outputMaskContext=outputMaskCanvas.getContext('2d',{alpha:true});if(!sourceMaskContext||!outputMaskContext)throw new Error('تعذر إنشاء مخزن قناع الفصل.');return {sourceMaskContext,outputMaskContext};}
++ function captureGuideFrame(video,w,h){guideFrameCanvas=makeCanvas(guideFrameCanvas,w,h);guideFrameContext=guideFrameCanvas.getContext('2d',{alpha:false});if(!guideFrameContext)throw new Error('تعذر إنشاء إطار الدليل عالي الدقة للقناع.');guideFrameContext.fillStyle='rgb(128,128,128)';guideFrameContext.fillRect(0,0,w,h);guideFrameContext.imageSmoothingEnabled=true;guideFrameContext.imageSmoothingQuality='high';guideFrameContext.drawImage(video,0,0,video.videoWidth,video.videoHeight,0,0,w,h);return guideFrameCanvas;}
+  function letterboxRect(sourceWidth,sourceHeight,size=SIZE){const width=Math.max(1,Number(sourceWidth)||1),height=Math.max(1,Number(sourceHeight)||1),scale=Math.min(size/width,size/height),drawWidth=width*scale,drawHeight=height*scale;return {x:(size-drawWidth)/2,y:(size-drawHeight)/2,width:drawWidth,height:drawHeight};}
+  function decodeMaskBase64(value){const binary=atob(value||'');if(binary.length!==SIZE*SIZE)throw new Error('أعاد محرك LiteRT قناعاً بحجم غير صحيح.');const data=new Uint8Array(binary.length);for(let i=0;i<binary.length;i++)data[i]=binary.charCodeAt(i);return data;}
+- function renderMask(mask,width,height,feather=1.2){
++ function renderMask(mask,width,height,feather=1.2,guideFrame=null){
+   const {sourceMaskContext:source,outputMaskContext:output}=getMasks(width,height);
+   source.clearRect(0,0,SIZE,SIZE);
+   const image=source.createImageData(SIZE,SIZE),pixels=image.data;
+@@ -19,6 +20,18 @@
+   source.putImageData(image,0,0);
+   const rect=letterboxRect(width,height,SIZE);
+   output.clearRect(0,0,width,height);
++  const gpuRefiner=root.ClipForgeGpuMaskRefiner;
++  if(gpuRefiner&&typeof gpuRefiner.refine==='function'){
++   try{
++    const refined=gpuRefiner.refine(guideFrame||inputCanvas,sourceMaskCanvas,width,height,rect);
++    if(refined){
++     output.save();output.filter=feather>0?`blur(${Math.min(2,Math.max(0,feather))}px)`:'none';
++     output.imageSmoothingEnabled=true;output.imageSmoothingQuality='high';
++     output.drawImage(refined,0,0,width,height);output.restore();
++     return outputMaskCanvas;
++    }
++   }catch(error){try{root.console?.warn?.('GPU mask refinement fallback',error);}catch(_){}}
++  }
+   output.save();output.filter=feather>0?`blur(${Math.min(4,Math.max(0,feather))}px)`:'none';
+   output.drawImage(sourceMaskCanvas,rect.x,rect.y,rect.width,rect.height,0,0,width,height);output.restore();
+   return outputMaskCanvas;
+@@ -37,26 +50,34 @@
+  function onProgress(raw){const result=parse(raw);if(!result?.requestId)return;try{root.dispatchEvent(new CustomEvent('clipforge-segmentation-progress',{detail:result}));}catch(_){}}
+  function onReady(raw){const result=parse(raw);if(!result?.requestId)return;const id=result.requestId;if(!result.success){settle(pendingInitialization,id,null,new Error(result.error||'تعذر تهيئة نموذج LiteRT.'));return;}activeModel=result.model||null;activeDelegate=result.delegate||'unknown';settle(pendingInitialization,id,result,null);}
+  async function segment(video,{width=Math.min(640,video.videoWidth),height=Math.round(video.videoHeight*width/video.videoWidth),feather=1.2}={}){
+-  if(!activeModel)throw new Error('يجب تنزيل وتهيئة نموذج LiteRT قبل فصل الخلفية.');
+-  if(!video||video.readyState<2||!video.videoWidth||!video.videoHeight)throw new Error('إطار الفيديو غير جاهز للفصل.');
+-  const outWidth=Math.max(2,Math.min(960,Math.round(width))),outHeight=Math.max(2,Math.min(960,Math.round(height)));
+-  const ctx=getInput();ctx.fillStyle='rgb(128,128,128)';ctx.fillRect(0,0,SIZE,SIZE);const rect=letterboxRect(video.videoWidth,video.videoHeight);ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.drawImage(video,0,0,video.videoWidth,video.videoHeight,rect.x,rect.y,rect.width,rect.height);
+-  const encoded=inputCanvas.toDataURL('image/jpeg',.82).split(',')[1];
+-  const bridge=root.AndroidBridge;if(!bridge||typeof bridge.segmentNativeFrame!=='function')throw new Error('واجهة الفصل الأصلي غير متاحة.');
+-  const requestId=`seg-frame-${++sequence}`;
+-  const result=await new Promise((resolve,reject)=>{
+-   pendingFrames.set(requestId,{resolve,reject});
+-   timers.set(requestId,setTimeout(()=>settle(pendingFrames,requestId,null,new Error('تجاوز تحليل إطار الفيديو المهلة المحددة.')),12000));
+-   try{if(!bridge.segmentNativeFrame(requestId,encoded))settle(pendingFrames,requestId,null,new Error('محرك الفصل مشغول؛ سيستخدم التصدير آخر قناع صالح.'));}
+-   catch(error){settle(pendingFrames,requestId,null,error);}
+-  });
+-  const mask=decodeMaskBase64(result.maskBase64);
+-  return {mask:renderMask(mask,outWidth,outHeight,feather),sequence:sequence,width:outWidth,height:outHeight,model:activeModel,delegate:activeDelegate,inferenceMs:Number(result.inferenceMs)||0,backend:'LiteRT-Native'};
++  if(segmentInFlight)throw new Error('تحليل الإطار السابق لم ينتهِ بعد؛ تم منع تداخل إطارات القناع.');
++  segmentInFlight=true;
++  try{
++   if(!activeModel)throw new Error('يجب تنزيل وتهيئة نموذج LiteRT قبل فصل الخلفية.');
++   if(!video||video.readyState<2||!video.videoWidth||!video.videoHeight)throw new Error('إطار الفيديو غير جاهز للفصل.');
++   const outWidth=Math.max(2,Math.min(960,Math.round(width))),outHeight=Math.max(2,Math.min(960,Math.round(height)));
++   const ctx=getInput();ctx.fillStyle='rgb(128,128,128)';ctx.fillRect(0,0,SIZE,SIZE);const rect=letterboxRect(video.videoWidth,video.videoHeight);ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.drawImage(video,0,0,video.videoWidth,video.videoHeight,rect.x,rect.y,rect.width,rect.height);
++   // Capture the same decoded frame at output resolution so GPU refinement can
++   // align uncertain mask edges with original high-frequency image boundaries.
++   const guideFrame=captureGuideFrame(video,outWidth,outHeight);
++   const encoded=inputCanvas.toDataURL('image/jpeg',.82).split(',')[1];
++   const bridge=root.AndroidBridge;if(!bridge||typeof bridge.segmentNativeFrame!=='function')throw new Error('واجهة الفصل الأصلي غير متاحة.');
++   const requestId=`seg-frame-${++sequence}`;
++   const result=await new Promise((resolve,reject)=>{
++    pendingFrames.set(requestId,{resolve,reject});
++    timers.set(requestId,setTimeout(()=>settle(pendingFrames,requestId,null,new Error('تجاوز تحليل إطار الفيديو المهلة المحددة.')),12000));
++    try{if(!bridge.segmentNativeFrame(requestId,encoded))settle(pendingFrames,requestId,null,new Error('محرك الفصل مشغول؛ سيستخدم التصدير آخر قناع صالح.'));}
++    catch(error){settle(pendingFrames,requestId,null,error);}
++   });
++   const mask=decodeMaskBase64(result.maskBase64);
++   return {mask:renderMask(mask,outWidth,outHeight,feather,guideFrame),sequence:sequence,width:outWidth,height:outHeight,model:activeModel,delegate:activeDelegate,inferenceMs:Number(result.inferenceMs)||0,backend:'LiteRT-Native'};
++  }finally{segmentInFlight=false;}
+  }
++
+  function onMask(raw){const result=parse(raw);if(!result?.requestId)return;if(!result.success){settle(pendingFrames,result.requestId,null,new Error(result.error||'فشل تحليل إطار الفيديو.'));return;}settle(pendingFrames,result.requestId,result,null);}
+  function onError(raw){const result=parse(raw);if(!result?.requestId)return;const error=new Error(result.error||'خطأ في محرك LiteRT.');if(pendingInitialization.has(result.requestId))settle(pendingInitialization,result.requestId,null,error);else settle(pendingFrames,result.requestId,null,error);}
+  function reset(){try{root.AndroidBridge?.resetNativeSegmentation?.();}catch(_){} }
+- function trim(){for(const [id,p] of pendingInitialization){settle(pendingInitialization,id,null,new Error('تم تحرير نموذج الفصل لتقليل استهلاك الذاكرة.'));}for(const [id,p] of pendingFrames){settle(pendingFrames,id,null,new Error('تم إيقاف تحليل الإطار لتحرير الذاكرة.'));}try{root.AndroidBridge?.releaseNativeSegmentation?.();}catch(_){}activeModel=null;activeDelegate='none';[inputCanvas,sourceMaskCanvas,outputMaskCanvas].forEach(c=>{if(c){c.width=1;c.height=1;}});inputCanvas=inputContext=sourceMaskCanvas=sourceMaskContext=outputMaskCanvas=outputMaskContext=null;}
++ function trim(){for(const [id,p] of pendingInitialization){settle(pendingInitialization,id,null,new Error('تم تحرير نموذج الفصل لتقليل استهلاك الذاكرة.'));}for(const [id,p] of pendingFrames){settle(pendingFrames,id,null,new Error('تم إيقاف تحليل الإطار لتحرير الذاكرة.'));}try{root.AndroidBridge?.releaseNativeSegmentation?.();}catch(_){}try{root.ClipForgeGpuMaskRefiner?.release?.();}catch(_){}activeModel=null;activeDelegate='none';[inputCanvas,sourceMaskCanvas,outputMaskCanvas,guideFrameCanvas].forEach(c=>{if(c){c.width=1;c.height=1;}});inputCanvas=inputContext=sourceMaskCanvas=sourceMaskContext=outputMaskCanvas=outputMaskContext=guideFrameCanvas=guideFrameContext=null;}
+  root.ClipForgeNativeSegmentation=Object.freeze({version:'1.0.0',initialize,segment,onReady,onMask,onError,reset,trim,get ready(){return !!activeModel;},get busy(){return pendingInitialization.size>0||pendingFrames.size>0;},get activeModel(){return activeModel;},get delegate(){return activeDelegate;},letterboxRect,decodeMaskBase64});
+  root.onNativeSegmentationReady=onReady;root.onNativeSegmentationMask=onMask;root.onNativeSegmentationError=onError;root.onNativeSegmentationProgress=onProgress;
+ })(typeof window!=='undefined'?window:globalThis);
+--- a/app/src/main/assets/www/index.html
++++ b/app/src/main/assets/www/index.html
+@@ -226,6 +226,7 @@
+   <script src="transition-engine.js"></script>
+   <script src="person-segmentation-engine.js"></script>
+   <script src="native-segmentation-bridge.js"></script>
++  <script src="gpu-mask-refinement.js"></script>
+   <script src="app.js"></script>
+   <script>if('serviceWorker' in navigator && location.protocol !== 'file:'){navigator.serviceWorker.register('./sw.js').catch(()=>{});}</script>
+ </body>
+--- a/app/src/main/assets/www/sw.js
++++ b/app/src/main/assets/www/sw.js
+@@ -1,5 +1,5 @@
+-const CACHE='clipforge-mobile-v52';
+-const CORE=['./','./index.html','./styles.css','./editor-core.js','./wedding-cinema-pro-v1.js','./wedding-fx-engine.js','./scene-intelligence.js','./ai-suite-engine.js','./cinema-fx-engine.js','./motion-engine.js','./export-stress-engine.js','./memory-governor.js','./transition-engine.js','./person-segmentation-engine.js','./native-segmentation-bridge.js','./app.js','./manifest.webmanifest','./icon.svg'];
++const CACHE='clipforge-mobile-v53';
++const CORE=['./','./index.html','./styles.css','./editor-core.js','./wedding-cinema-pro-v1.js','./wedding-fx-engine.js','./scene-intelligence.js','./ai-suite-engine.js','./cinema-fx-engine.js','motion-engine.js','export-stress-engine.js','./memory-governor.js','./transition-engine.js','./person-segmentation-engine.js','./native-segmentation-bridge.js','./gpu-mask-refinement.js','./app.js','./manifest.webmanifest','./icon.svg'];
+ self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(CORE))));
+ self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k!==CACHE).map(k=>caches.delete(k))))));
+ self.addEventListener('fetch',e=>{if(e.request.method!=='GET')return;e.respondWith(caches.match(e.request).then(hit=>hit||fetch(e.request).then(resp=>{const copy=resp.clone();caches.open(CACHE).then(c=>c.put(e.request,copy));return resp;}).catch(()=>caches.match('./index.html'))));});
+--- a/app/build.gradle.kts
++++ b/app/build.gradle.kts
+@@ -11,8 +11,8 @@
+         applicationId = "com.clipforge.ai"
+         minSdk = 29
+         targetSdk = 36
+-        versionCode = 16
+-        versionName = "0.14.0"
++        versionCode = 17
++        versionName = "0.15.0"
+     }
+ 
+     buildTypes {
+--- a/app/src/main/java/com/clipforge/ai/NativeSegmentationEngine.kt
++++ b/app/src/main/java/com/clipforge/ai/NativeSegmentationEngine.kt
+@@ -231,7 +231,7 @@
+             connectTimeout = 20_000
+             readTimeout = 45_000
+             instanceFollowRedirects = true
+-            setRequestProperty("User-Agent", "ClipForge-AI-Studio/0.14.0")
++            setRequestProperty("User-Agent", "ClipForge-AI-Studio/0.15.0")
+         }
+         try {
+             connection.connect()
+--- a/app/src/main/assets/www/test/native-segmentation-bridge.test.cjs
++++ b/app/src/main/assets/www/test/native-segmentation-bridge.test.cjs
+@@ -82,3 +82,47 @@
+   const { api } = loadBridge({ android: false });
+   await assert.rejects(api.initialize({ model: 'compact' }), /متاح داخل تطبيق Android فقط/);
+ });
++
++test('native mask bridge uses the GPU guided upsampler when it returns a frame', async () => {
++  const gpuCanvas = { width: 640, height: 360 };
++  const calls = {};
++  const gpuRefiner = {
++    refine(guide, mask, width, height) {
++      calls.refine = { guideWidth: guide.width, guideHeight: guide.height,
++        maskWidth: mask.width, maskHeight: mask.height, width, height };
++      return gpuCanvas;
++    },
++    release() { calls.release = true; },
++  };
++  const loaded = loadBridge({ gpuRefiner });
++  const init = loaded.api.initialize({ model: 'compact' });
++  loaded.api.onReady({ requestId: loaded.calls.initialize.id, success: true, model: 'compact', delegate: 'GPU' });
++  await init;
++  const video = { readyState: 2, videoWidth: 1920, videoHeight: 1080 };
++  const pending = loaded.api.segment(video, { width: 640, height: 360, feather: 0 });
++  const mask = new Uint8Array(256 * 256); mask.fill(255);
++  loaded.api.onMask({ requestId: loaded.calls.segment.id, success: true,
++    maskBase64: btoa(String.fromCharCode(...mask)), inferenceMs: 40 });
++  const result = await pending;
++  assert.equal(result.mask.width, 640);
++  assert.deepEqual(calls.refine, { guideWidth: 640, guideHeight: 360,
++    maskWidth: 256, maskHeight: 256, width: 640, height: 360 });
++  loaded.api.trim();
++  assert.equal(calls.release, true);
++});
++
++test('native mask bridge keeps the existing software upsampler when GPU refinement fails', async () => {
++  const gpuRefiner = { refine() { throw new Error('test GPU failure'); } };
++  const { api, calls } = loadBridge({ gpuRefiner });
++  const init = api.initialize({ model: 'compact' });
++  api.onReady({ requestId: calls.initialize.id, success: true, model: 'compact', delegate: 'CPU/XNNPACK' });
++  await init;
++  const pending = api.segment({ readyState: 2, videoWidth: 1280, videoHeight: 720 },
++    { width: 640, height: 360, feather: 0 });
++  const mask = new Uint8Array(256 * 256); mask.fill(255);
++  api.onMask({ requestId: calls.segment.id, success: true,
++    maskBase64: btoa(String.fromCharCode(...mask)), inferenceMs: 41 });
++  const result = await pending;
++  assert.equal(result.mask.width, 640);
++  assert.equal(result.mask.height, 360);
++});
