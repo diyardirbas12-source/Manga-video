@@ -184,3 +184,11 @@
 +  assert.equal(result.mask.width, 640);
 +  assert.equal(result.mask.height, 360);
 +});
+
+--- a/scripts/validate-release.py
++++ b/scripts/validate-release.py
+@@ -65,2 +65,2 @@
+-    (r"versionCode\\s*=\\s*16\\b", "versionCode 16"),
+-    (r'versionName\\s*=\\s*"0\\.14\\.0"', "versionName 0.14.0"),
++    (r"versionCode\\s*=\\s*17\\b", "versionCode 17"),
++    (r'versionName\\s*=\\s*"0\\.15\\.0"', "versionName 0.15.0"),
