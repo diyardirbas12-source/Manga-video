@@ -160,7 +160,6 @@ jobs:
               raise SystemExit("Failed to prepare GPU refiner test injection.")
           test_file.write_text(source, encoding="utf-8")
           PY
-          PY
           cp clipforge-ai-studio/gpu-v015/README.md "$CLIPFORGE_PROJECT/gpu-prototype/"
           cp -r clipforge-ai-studio/gpu-v015/tools "$CLIPFORGE_PROJECT/gpu-prototype/"
           python -m py_compile "$CLIPFORGE_PROJECT/gpu-prototype/tools/benchmark.py"
