@@ -138,6 +138,27 @@ jobs:
           cp clipforge-ai-studio/gpu-v015/web/gpu-mask-refinement.js "$ASSETS/"
           cp clipforge-ai-studio/gpu-v015/web/gpu-mask-refinement.test.cjs "$ASSETS/test/"
           patch -d "$CLIPFORGE_PROJECT" -p1 --batch < clipforge-ai-studio/gpu-v015/web/gpu-mask-integration.patch
+          python - <<'PY'
+          from pathlib import Path
+          import re
+          test_file = Path("app/src/main/assets/www/test/native-segmentation-bridge.test.cjs")
+          source = test_file.read_text(encoding="utf-8")
+          signature = re.search(r"function loadBridge\\(\\{([^}]*)\\} = \\{\\}\\)", source)
+          if not signature:
+              raise SystemExit("Cannot locate native bridge test loader.")
+          params = signature.group(1)
+          if "gpuRefiner" not in params:
+              updated = "function loadBridge({" + params.rstrip() + ", gpuRefiner = null} = {})"
+              source = source[:signature.start()] + updated + source[signature.end():]
+          if "if (gpuRefiner) win.ClipForgeGpuMaskRefiner = gpuRefiner;" not in source:
+              marker = "  const win = {};"
+              if marker not in source:
+                  raise SystemExit("Cannot locate native bridge test window.")
+              source = source.replace(marker, marker + "\\n  if (gpuRefiner) win.ClipForgeGpuMaskRefiner = gpuRefiner;", 1)
+          if "gpuRefiner = null" not in source or "win.ClipForgeGpuMaskRefiner = gpuRefiner" not in source:
+              raise SystemExit("Failed to prepare GPU refiner test injection.")
+          test_file.write_text(source, encoding="utf-8")
+          PY
           cp clipforge-ai-studio/gpu-v015/README.md "$CLIPFORGE_PROJECT/gpu-prototype/"
           cp -r clipforge-ai-studio/gpu-v015/tools "$CLIPFORGE_PROJECT/gpu-prototype/"
           python -m py_compile "$CLIPFORGE_PROJECT/gpu-prototype/tools/benchmark.py"
