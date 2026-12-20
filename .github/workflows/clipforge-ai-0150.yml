@@ -140,7 +140,8 @@ jobs:
           patch -d "$CLIPFORGE_PROJECT" -p1 --batch < clipforge-ai-studio/gpu-v015/web/gpu-mask-integration.patch
           python - <<'PY'
           from pathlib import Path
-          test_file = Path("app/src/main/assets/www/test/native-segmentation-bridge.test.cjs")
+          import os
+          test_file = Path(os.environ["CLIPFORGE_PROJECT"]) / "app/src/main/assets/www/test/native-segmentation-bridge.test.cjs"
           source = test_file.read_text(encoding="utf-8")
           function_start = source.find("function loadBridge(")
           signature_end = source.find("} = {})", function_start)
