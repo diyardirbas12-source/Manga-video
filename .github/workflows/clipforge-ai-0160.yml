@@ -178,6 +178,8 @@ jobs:
           base64 --decode clipforge-ai-studio/gpu-v016/source-bundle.tar.gz.b64 | tar -xz -C "$BUNDLE_DIR"
           cp "$BUNDLE_DIR/gpu-v016/web/gpu-renderer.js" "$ASSETS/"
           cp "$BUNDLE_DIR/gpu-v016/web/gpu-renderer.test.cjs" "$ASSETS/test/"
+          cp "$BUNDLE_DIR/gpu-v016/web/gpu-mask-refinement.js" "$ASSETS/"
+          cp "$BUNDLE_DIR/gpu-v016/web/gpu-mask-refinement.test.cjs" "$ASSETS/test/"
           python "$BUNDLE_DIR/gpu-v016/apply.py" "$CLIPFORGE_PROJECT"
           cat "$BUNDLE_DIR/gpu-v016/web/gpu-renderer.transitions.js" >> "$ASSETS/transition-engine.js"
           cp clipforge-ai-studio/gpu-v016/README.md "$CLIPFORGE_PROJECT/gpu-prototype/README-0.16.0.md"
