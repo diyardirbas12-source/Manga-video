@@ -129,6 +129,45 @@ jobs:
           patch -d "$CLIPFORGE_PROJECT" -p1 --batch < clipforge-ai-studio/upgrade-v0140/high-confidence-background-guard.patch
           grep -F 'background - bestForeground) >= 0.35f' "$CLIPFORGE_PROJECT/app/src/main/java/com/clipforge/ai/NativeMaskProcessor.kt"
 
+      - name: Integrate GPU-guided mask refinement with software fallback
+        shell: bash
+        run: |
+          set -euo pipefail
+          ASSETS="$CLIPFORGE_PROJECT/app/src/main/assets/www"
+          mkdir -p "$ASSETS/test" "$CLIPFORGE_PROJECT/gpu-prototype"
+          cp clipforge-ai-studio/gpu-v015/web/gpu-mask-refinement.js "$ASSETS/"
+          cp clipforge-ai-studio/gpu-v015/web/gpu-mask-refinement.test.cjs "$ASSETS/test/"
+          patch -d "$CLIPFORGE_PROJECT" -p1 --batch < clipforge-ai-studio/gpu-v015/web/gpu-mask-integration.patch
+          python - <<'PY'
+          from pathlib import Path
+          import os
+          test_file = Path(os.environ["CLIPFORGE_PROJECT"]) / "app/src/main/assets/www/test/native-segmentation-bridge.test.cjs"
+          source = test_file.read_text(encoding="utf-8")
+          function_start = source.find("function loadBridge(")
+          signature_end = source.find("} = {})", function_start)
+          if function_start < 0 or signature_end < 0:
+              raise SystemExit("Cannot locate native bridge test loader.")
+          params_start = source.find("{", function_start) + 1
+          params = source[params_start:signature_end]
+          if "gpuRefiner" not in params:
+              source = source[:signature_end] + ", gpuRefiner = null" + source[signature_end:]
+          marker = "  const win = {};"
+          injection = "  if (gpuRefiner) win.ClipForgeGpuMaskRefiner = gpuRefiner;"
+          if injection not in source:
+              if marker not in source:
+                  raise SystemExit("Cannot locate native bridge test window.")
+              source = source.replace(marker, marker + chr(10) + injection, 1)
+          if "gpuRefiner = null" not in source or injection not in source:
+              raise SystemExit("Failed to prepare GPU refiner test injection.")
+          test_file.write_text(source, encoding="utf-8")
+          PY
+          cp clipforge-ai-studio/gpu-v015/README.md "$CLIPFORGE_PROJECT/gpu-prototype/"
+          cp -r clipforge-ai-studio/gpu-v015/tools "$CLIPFORGE_PROJECT/gpu-prototype/"
+          python -m py_compile "$CLIPFORGE_PROJECT/gpu-prototype/tools/benchmark.py"
+          grep -F 'gpu-mask-refinement.js' "$ASSETS/index.html"
+          grep -F 'versionName = "0.15.0"' "$CLIPFORGE_PROJECT/app/build.gradle.kts"
+          cat clipforge-ai-studio/gpu-v015/web/gpu-transitions.js >> "$ASSETS/transition-engine.js"
+
       - name: Integrate shared GPU composite renderer with original Canvas fallback
         shell: bash
         run: |
