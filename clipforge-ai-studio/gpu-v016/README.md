@@ -5,7 +5,7 @@
 - A single shared WebGL 1 renderer handles the final composite-frame pass and supported transitions. It uploads the completed V1/V2/V3/effects canvas, renders the final pass on the GPU, then copies the completed GPU canvas back into the existing capture canvas.
 - Preview and browser-based export use the same GPU pass after layers and transitions have been composed. This avoids separate preview/export render behavior.
 - The GPU transition adapter reuses the shared renderer instead of creating another independent WebGL context. It accelerates crossfade, directional wipes, diagonal, iris/circle-open and dip-to-black/white transitions; other transitions remain on the existing Canvas 2D renderer.
-- The 0.15 GPU-guided mask refinement stays in place. Android LiteRT GPU/CPU inference remains a separate native path.
+- GPU-guided 5×5 mask refinement, final composite frames and supported transitions now reuse the same browser WebGL context and texture pool. Android LiteRT GPU/CPU inference remains a separate native model runtime.
 - A user-facing GPU toggle allows the feature to be disabled without changing the existing project or editor settings.
 
 ## Fallback contract
@@ -16,11 +16,11 @@ If WebGL is missing, shader compilation/linking fails, the context is lost, a GP
 
 ## Resource limits
 
-The shared renderer caps output at the device-reported maximum texture size and 3,145,728 pixels per pass. Larger exports use the existing Canvas/native route. Texture storage is reused for consecutive frames of the same dimensions. The renderer measures a conservative per-pass round trip (texture upload + GPU draw + completion wait), not a pure hardware GPU timer. If it exceeds 44 ms on five consecutive passes, GPU is disabled before copying the fifth output and the original Canvas frame remains intact. GPU objects are released on critical memory pressure and page teardown.
+The former separate WebGL context for mask refinement has been replaced by a small adapter to the shared renderer; the mask shader preserves its alpha output and converts the letterbox rectangle from top-origin to GL texture coordinates. The shared renderer caps output at the device-reported maximum texture size and 3,145,728 pixels per pass. Larger exports use the existing Canvas/native route. Texture storage is reused for consecutive frames of the same dimensions. The renderer measures a conservative per-pass round trip (texture upload + GPU draw + completion wait), not a pure hardware GPU timer. If it exceeds 44 ms on five consecutive passes, GPU is disabled before copying the fifth output and the original Canvas frame remains intact. GPU objects are released on critical memory pressure and page teardown.
 
 ## Validation
 
-The new WebGL tests check frame rendering, texture reuse, shared transition rendering, no-WebGL fallback, shader/draw-error fallback, oversized-frame bypass, manual disable/re-enable, resource release and automatic disable after five consecutive slow passes without overwriting the final failing frame. The application validation script checks the GPU assets, script ordering, user controls and offline service-worker cache. These tests use a mock WebGL context; they do not prove real shader output, device FPS, temperature, battery drain or visual quality on the Infinix HOT 60i.
+The WebGL tests check frame rendering, texture reuse, shared mask refinement/context reuse, shared transition rendering, no-WebGL fallback, shader/draw-error fallback, oversized-frame bypass, manual disable/re-enable, resource release and automatic disable after five consecutive slow passes without overwriting the final failing frame. The application validation script checks the GPU assets, script ordering, user controls and offline service-worker cache. These tests use a mock WebGL context; they do not prove real shader output, device FPS, temperature, battery drain or visual quality on the Infinix HOT 60i.
 
 ## Required physical-device checks
 
