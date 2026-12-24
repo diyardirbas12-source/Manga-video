@@ -194,8 +194,8 @@ jobs:
           set -euo pipefail
           python clipforge-ai-studio/gpu-v016/single-apk-v017.py "$CLIPFORGE_PROJECT"
           grep -F 'applicationId = "com.clipforge.ai"' "$CLIPFORGE_PROJECT/app/build.gradle.kts"
-          grep -F 'versionCode = 20' "$CLIPFORGE_PROJECT/app/build.gradle.kts"
-          grep -F 'versionName = "0.18.0"' "$CLIPFORGE_PROJECT/app/build.gradle.kts"
+          grep -F 'versionCode = 19' "$CLIPFORGE_PROJECT/app/build.gradle.kts"
+          grep -F 'versionName = "0.17.0"' "$CLIPFORGE_PROJECT/app/build.gradle.kts"
           ! grep -F 'create("optimized")' "$CLIPFORGE_PROJECT/app/build.gradle.kts"
 
       - name: Harden WebView startup and show diagnostic failures
