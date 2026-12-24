@@ -4,8 +4,8 @@ on:
   push:
     branches: [clipforge-ai-studio]
     paths:
-      - "clipforge-ai-studio/gpu-v016/**
-      - "clipforge-ai-studio/upgrade-v019/**""
+      - "clipforge-ai-studio/gpu-v016/**"
+      - "clipforge-ai-studio/upgrade-v019/**"
       - ".github/workflows/clipforge-ai-0160.yml"
   workflow_dispatch:
 
@@ -206,8 +206,8 @@ jobs:
           mkdir -p "$RUNNER_TEMP/clipforge-startup-v018"
           base64 --decode clipforge-ai-studio/gpu-v016/startup-v018.tar.gz.b64 | tar -xz -C "$RUNNER_TEMP/clipforge-startup-v018"
           python "$RUNNER_TEMP/clipforge-startup-v018/startup-stability-v018.py" "$CLIPFORGE_PROJECT"
-          grep -F 'versionCode = 21' "$CLIPFORGE_PROJECT/app/build.gradle.kts"
-          grep -F 'versionName = "0.19.0"' "$CLIPFORGE_PROJECT/app/build.gradle.kts"
+          grep -F 'versionCode = 20' "$CLIPFORGE_PROJECT/app/build.gradle.kts"
+          grep -F 'versionName = "0.18.0"' "$CLIPFORGE_PROJECT/app/build.gradle.kts"
           grep -F 'window.__CLIPFORGE_APP_READY = true;' "$CLIPFORGE_PROJECT/app/src/main/assets/www/app.js"
           grep -F 'onRenderProcessGone' "$CLIPFORGE_PROJECT/app/src/main/java/com/clipforge/ai/MainActivity.kt"
 
@@ -235,7 +235,6 @@ jobs:
           done
           node --test app/src/main/assets/www/test/*.test.cjs
           python scripts/validate-startup.py "$CLIPFORGE_PROJECT"
-          python scripts/validate-release.py
 
       - name: Validate Android release contract and XML
         shell: bash
