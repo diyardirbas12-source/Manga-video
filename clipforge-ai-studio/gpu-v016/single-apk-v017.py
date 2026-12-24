@@ -11,30 +11,30 @@ module = root / "app/build.gradle.kts"
 module_text = module.read_text(encoding="utf-8")
 
 module_text, app_count = re.subn(
-    r'applicationId\\s*=\\s*"com\\.clipforge\\.ai"',
+    r'applicationId\s*=\s*"com\.clipforge\.ai"',
     'applicationId = "com.clipforge.ai"',
     module_text,
     count=1,
 )
 if app_count != 1:
     raise SystemExit("Expected exactly one base applicationId declaration")
-module_text, code_count = re.subn(r"versionCode\\s*=\\s*18\\b", "versionCode = 19", module_text, count=1)
-module_text, name_count = re.subn(r'versionName\\s*=\\s*"0\\.16\\.0"', 'versionName = "0.17.0"', module_text, count=1)
+module_text, code_count = re.subn(r"versionCode\s*=\s*18\b", "versionCode = 19", module_text, count=1)
+module_text, name_count = re.subn(r'versionName\s*=\s*"0\.16\.0"', 'versionName = "0.17.0"', module_text, count=1)
 if code_count != 1 or name_count != 1:
     raise SystemExit("Unexpected app version; refusing a blind version bump")
 
-optimized_pattern = re.compile(r"\\n        create\\(\\"optimized\\"\\) \\{.*?\\n        \\}\\n", re.S)
-module_text, optimized_count = optimized_pattern.subn("\\n", module_text, count=1)
+optimized_pattern = re.compile(r"\n        create\(\"optimized\"\) \{.*?\n        \}\n", re.S)
+module_text, optimized_count = optimized_pattern.subn("\n", module_text, count=1)
 if optimized_count != 1:
     raise SystemExit("Could not find the duplicate optimized build type")
 
-release_pattern = re.compile(r"        release \\{(.*?)\\n        \\}", re.S)
+release_pattern = re.compile(r"        release \{(.*?)\n        \}", re.S)
 match = release_pattern.search(module_text)
 if not match:
     raise SystemExit("Release build type not found")
 release_body = match.group(1)
 if 'signingConfig = signingConfigs.getByName("debug")' not in release_body:
-    release_body = release_body.rstrip() + '\\n            signingConfig = signingConfigs.getByName("debug")'
+    release_body = release_body.rstrip() + '\n            signingConfig = signingConfigs.getByName("debug")'
     module_text = module_text[:match.start(1)] + release_body + module_text[match.end(1):]
 if 'applicationIdSuffix = ".optimized"' in module_text:
     raise SystemExit("Optimized application suffix must not remain")
@@ -42,14 +42,14 @@ module.write_text(module_text, encoding="utf-8")
 
 validator = root / "scripts/validate-release.py"
 source = validator.read_text(encoding="utf-8")
-old_code = r"versionCode\\s*=\\s*18\\b"
-new_code = r"versionCode\\s*=\\s*19\\b"
+old_code = r"versionCode\s*=\s*18\b"
+new_code = r"versionCode\s*=\s*19\b"
 if old_code not in source:
     raise SystemExit("Release validator versionCode 18 contract not found")
 source = source.replace(old_code, new_code, 1)
 source = source.replace("versionCode 18", "versionCode 19", 1)
-old_name = r'versionName\\s*=\\s*"0\\.16\\.0"'
-new_name = r'versionName\\s*=\\s*"0\\.17\\.0"'
+old_name = r'versionName\s*=\s*"0\.16\.0"'
+new_name = r'versionName\s*=\s*"0\.17\.0"'
 if old_name not in source:
     raise SystemExit("Release validator versionName 0.16.0 contract not found")
 source = source.replace(old_name, new_name, 1)
