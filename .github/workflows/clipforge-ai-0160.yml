@@ -1,4 +1,4 @@
-name: ClipForge Shared GPU Composite 0.16.0
+name: ClipForge Unified Single APK 0.17.0
 
 on:
   push:
@@ -18,7 +18,7 @@ concurrency:
 
 jobs:
   build-apks:
-    name: Validate, test and build ClipForge 0.16.0
+    name: Validate, test and build one ClipForge 0.17.0 APK
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -188,6 +188,16 @@ jobs:
           grep -F 'versionName = "0.16.0"' "$CLIPFORGE_PROJECT/app/build.gradle.kts"
           grep -F 'slowPassThresholdMs' "$ASSETS/gpu-renderer.js"
 
+      - name: Normalize source to one installable application and APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          python clipforge-ai-studio/gpu-v016/single-apk-v017.py "$CLIPFORGE_PROJECT"
+          grep -F 'applicationId = "com.clipforge.ai"' "$CLIPFORGE_PROJECT/app/build.gradle.kts"
+          grep -F 'versionCode = 19' "$CLIPFORGE_PROJECT/app/build.gradle.kts"
+          grep -F 'versionName = "0.17.0"' "$CLIPFORGE_PROJECT/app/build.gradle.kts"
+          ! grep -F 'create("optimized")' "$CLIPFORGE_PROJECT/app/build.gradle.kts"
+
       - name: Check JavaScript syntax and run all unit tests
         shell: bash
         working-directory: ${{ runner.temp }}/clipforge-src/ClipForge_AI_Android
@@ -211,10 +221,10 @@ jobs:
           print("Android XML: OK")
           PY
 
-      - name: Build debug and optimized QA APKs
+      - name: Build one optimized release APK
         shell: bash
         working-directory: ${{ runner.temp }}/clipforge-src/ClipForge_AI_Android
-        run: gradle --no-daemon --stacktrace clean lintDebug testDebugUnitTest assembleDebug assembleOptimized
+        run: gradle --no-daemon --stacktrace clean lintDebug testDebugUnitTest assembleRelease
 
       - name: Print Kotlin unit-test diagnostics
         if: always()
@@ -232,34 +242,30 @@ jobs:
             echo "No Kotlin unit-test XML report was generated."
           fi
 
-      - name: Verify APK signatures and package identities
+      - name: Verify the single APK, identity and signature
         shell: bash
         run: |
           set -euo pipefail
-          DEBUG_APK="$CLIPFORGE_PROJECT/app/build/outputs/apk/debug/app-debug.apk"
-          OPT_APK="$CLIPFORGE_PROJECT/app/build/outputs/apk/optimized/app-optimized.apk"
-          test -s "$DEBUG_APK"
-          test -s "$OPT_APK"
-          unzip -t "$DEBUG_APK"
-          unzip -t "$OPT_APK"
-          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs "$DEBUG_APK"
-          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs "$OPT_APK"
-          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$DEBUG_APK" | tee "$RUNNER_TEMP/debug-badging.txt"
-          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$OPT_APK" | tee "$RUNNER_TEMP/optimized-badging.txt"
-          grep -F "package: name='com.clipforge.ai.debug'" "$RUNNER_TEMP/debug-badging.txt"
-          grep -F "versionCode='18'" "$RUNNER_TEMP/debug-badging.txt"
-          grep -F "versionName='0.16.0-debug'" "$RUNNER_TEMP/debug-badging.txt"
-          grep -F "package: name='com.clipforge.ai.optimized'" "$RUNNER_TEMP/optimized-badging.txt"
-          grep -F "versionCode='18'" "$RUNNER_TEMP/optimized-badging.txt"
-          grep -F "versionName='0.16.0-optimized'" "$RUNNER_TEMP/optimized-badging.txt"
-          ls -lh "$DEBUG_APK" "$OPT_APK"
-          sha256sum "$DEBUG_APK" "$OPT_APK"
+          APK="$CLIPFORGE_PROJECT/app/build/outputs/apk/release/app-release.apk"
+          test -s "$APK"
+          mapfile -t APKS < <(find "$CLIPFORGE_PROJECT/app/build/outputs/apk" -type f -name '*.apk' -print)
+          test "${#APKS[@]}" -eq 1
+          test "${APKS[0]}" = "$APK"
+          unzip -t "$APK"
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs "$APK"
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$APK" | tee "$RUNNER_TEMP/single-apk-badging.txt"
+          grep -F "package: name='com.clipforge.ai'" "$RUNNER_TEMP/single-apk-badging.txt"
+          grep -F "versionCode='19'" "$RUNNER_TEMP/single-apk-badging.txt"
+          grep -F "versionName='0.17.0'" "$RUNNER_TEMP/single-apk-badging.txt"
+          ls -lh "$APK"
+          sha256sum "$APK"
 
-      - name: Package clean 0.16.0 source archive
+
+      - name: Package clean 0.17.0 source archive
         shell: bash
         run: |
           set -euo pipefail
-          SOURCE="$RUNNER_TEMP/ClipForge_AI_Studio_0.16.0_Source.tar.xz"
+          SOURCE="$RUNNER_TEMP/ClipForge_AI_Studio_0.17.0_Source.tar.xz"
           tar -cJf "$SOURCE" -C "$RUNNER_TEMP/clipforge-src" \
             --exclude='*/.gradle' --exclude='*/.kotlin' --exclude='*/build' \
             ClipForge_AI_Android
@@ -268,26 +274,18 @@ jobs:
           sha256sum "$SOURCE"
           ls -lh "$SOURCE"
 
-      - name: Upload debug APK
+      - name: Upload single installable APK
         uses: actions/upload-artifact@v4
         with:
-          name: ClipForge-GPU-0.16.0-APK-debug
-          path: ${{ runner.temp }}/clipforge-src/ClipForge_AI_Android/app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: error
-          retention-days: 30
-
-      - name: Upload optimized QA APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: ClipForge-GPU-0.16.0-APK-optimized
-          path: ${{ runner.temp }}/clipforge-src/ClipForge_AI_Android/app/build/outputs/apk/optimized/app-optimized.apk
+          name: ClipForge-AI-Studio-0.17.0-APK
+          path: ${{ runner.temp }}/clipforge-src/ClipForge_AI_Android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 30
 
       - name: Upload complete source archive
         uses: actions/upload-artifact@v4
         with:
-          name: ClipForge-GPU-0.16.0-Source
+          name: ClipForge-AI-Studio-0.17.0-Source
           path: ${{ runner.temp }}/ClipForge_AI_Studio_0.16.0_Source.tar.xz
           if-no-files-found: error
           retention-days: 30
