@@ -2,7 +2,7 @@ name: Build ClipForge 0.21 APK
 on:
   push:
     branches: [clipforge-ai-studio]
-    paths: [ClipForge-AI-Studio-0.21.0-Source.zip.parts/part-15.txt]
+    paths: [ClipForge-AI-Studio-0.21.0-Source.tar.xz.parts/part-15.txt]
   workflow_dispatch:
 permissions:
   contents: read
@@ -22,10 +22,11 @@ jobs:
       - name: Reassemble and extract source
         run: |
           set -euo pipefail
-          cat ClipForge-AI-Studio-0.21.0-Source.zip.parts/part-* | tr -d '\r\n ' | base64 --decode > "$RUNNER_TEMP/ClipForge-AI-Studio-0.21.0-Source.zip"
-          test -s "$RUNNER_TEMP/ClipForge-AI-Studio-0.21.0-Source.zip"
-          unzip -tq "$RUNNER_TEMP/ClipForge-AI-Studio-0.21.0-Source.zip"
-          unzip -q "$RUNNER_TEMP/ClipForge-AI-Studio-0.21.0-Source.zip" -d "$RUNNER_TEMP/source"
+          cat ClipForge-AI-Studio-0.21.0-Source.tar.xz.parts/part-* | tr -d '\r\n ' | base64 --decode > "$RUNNER_TEMP/ClipForge-AI-Studio-0.21.0-Source.tar.xz"
+          test -s "$RUNNER_TEMP/ClipForge-AI-Studio-0.21.0-Source.tar.xz"
+          tar -tJf "$RUNNER_TEMP/ClipForge-AI-Studio-0.21.0-Source.tar.xz" >/dev/null
+          mkdir -p "$RUNNER_TEMP/source"
+          tar -xJf "$RUNNER_TEMP/ClipForge-AI-Studio-0.21.0-Source.tar.xz" -C "$RUNNER_TEMP/source"
           test -f "$RUNNER_TEMP/source/ClipForge_AI_Android/settings.gradle.kts"
       - name: Install Android SDK
         run: sdkmanager "platforms;android-36" "build-tools;35.0.0"
