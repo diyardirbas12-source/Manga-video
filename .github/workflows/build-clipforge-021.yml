@@ -2,7 +2,9 @@ name: Build ClipForge 0.21 APK
 on:
   push:
     branches: [clipforge-ai-studio]
-    paths: [ClipForge-AI-Studio-0.21.0-Source.tar.xz.parts/part-15.txt]
+    paths:
+      - 'ClipForge-AI-Studio-0.21.0-Source.tar.xz.parts/part-*.txt'
+      - '.github/workflows/build-clipforge-021.yml'
   workflow_dispatch:
 permissions:
   contents: read
@@ -22,6 +24,9 @@ jobs:
       - name: Reassemble and extract source
         run: |
           set -euo pipefail
+          for n in $(seq -w 1 15); do
+            test -s "ClipForge-AI-Studio-0.21.0-Source.tar.xz.parts/part-$n.txt" || { echo "Missing source part $n"; exit 1; }
+          done
           cat ClipForge-AI-Studio-0.21.0-Source.tar.xz.parts/part-* | tr -d '\r\n ' | base64 --decode > "$RUNNER_TEMP/ClipForge-AI-Studio-0.21.0-Source.tar.xz"
           test -s "$RUNNER_TEMP/ClipForge-AI-Studio-0.21.0-Source.tar.xz"
           tar -tJf "$RUNNER_TEMP/ClipForge-AI-Studio-0.21.0-Source.tar.xz" >/dev/null
