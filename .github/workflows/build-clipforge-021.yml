@@ -2,7 +2,7 @@ name: Build ClipForge 0.21 APK
 on:
   push:
     branches: [clipforge-ai-studio]
-    paths: [ClipForge-AI-Studio-0.21.0-Source.zip]
+    paths: [ClipForge-AI-Studio-0.21.0-Source.zip.parts/part-15.txt]
   workflow_dispatch:
 permissions:
   contents: read
@@ -19,17 +19,31 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.13'
-      - name: Extract source
+      - name: Reassemble and extract source
         run: |
-          unzip -q ClipForge-AI-Studio-0.21.0-Source.zip -d "$RUNNER_TEMP/source"
+          set -euo pipefail
+          cat ClipForge-AI-Studio-0.21.0-Source.zip.parts/part-* | tr -d '\r\n ' | base64 --decode > "$RUNNER_TEMP/ClipForge-AI-Studio-0.21.0-Source.zip"
+          test -s "$RUNNER_TEMP/ClipForge-AI-Studio-0.21.0-Source.zip"
+          unzip -tq "$RUNNER_TEMP/ClipForge-AI-Studio-0.21.0-Source.zip"
+          unzip -q "$RUNNER_TEMP/ClipForge-AI-Studio-0.21.0-Source.zip" -d "$RUNNER_TEMP/source"
           test -f "$RUNNER_TEMP/source/ClipForge_AI_Android/settings.gradle.kts"
       - name: Install Android SDK
         run: sdkmanager "platforms;android-36" "build-tools;35.0.0"
       - name: Build APK
         working-directory: ${{ runner.temp }}/source/ClipForge_AI_Android
         run: gradle :app:testReleaseUnitTest :app:assembleRelease --no-daemon --stacktrace
+      - name: Verify APK archive
+        run: |
+          set -euo pipefail
+          APK="$RUNNER_TEMP/source/ClipForge_AI_Android/app/build/outputs/apk/release/app-release.apk"
+          test -s "$APK"
+          unzip -tq "$APK"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$APK"
+          sha256sum "$APK"
+          ls -lh "$APK"
       - uses: actions/upload-artifact@v4
         with:
           name: ClipForge-0.21.0-APK
           path: ${{ runner.temp }}/source/ClipForge_AI_Android/app/build/outputs/apk/release/*.apk
           if-no-files-found: error
+          retention-days: 30
